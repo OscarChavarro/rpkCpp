@@ -53,9 +53,9 @@ Halton::getCoordinate(unsigned long index, int i) const {
 }
 
 void
-Halton::getPoint(unsigned long index, double x[]) const {
+Halton::getPoint(unsigned long index, double xRef[]) const {
     int i;
     for ( i = 0; i < dimension; i++ ) {
-        x[i] = getCoordinate(index, i);
+        xRef[i] = getCoordinate(index, i);
     }
 }

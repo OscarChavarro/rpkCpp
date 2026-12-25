@@ -15,14 +15,14 @@
 Parse current input line
 */
 int
-MgfReader::parseCurrentLine(_MgfReaderState *state) {
+MgfReader::parseCurrentLine(_MgfReaderState *stateRef) {
     // The words of the line are local to each call: the lines of an included
     // file are parsed while the words of its "i" entity are still in use
     ArrayList<String> words;
 
     // Copy line, removing the continuations
     StringBuilder buffer;
-    const String &inputLine = state->getInputs().getCurrent()->getInputLine();
+    const String &inputLine = stateRef->getInputs().getCurrent()->getInputLine();
     for ( int i = 0; i < inputLine.length(); i++ ) {
         const char current = inputLine.charAt(i);
         if ( current == '\\' && i + 1 < inputLine.length() && inputLine.charAt(i + 1) == '\n' ) {
@@ -40,69 +40,72 @@ MgfReader::parseCurrentLine(_MgfReaderState *state) {
         // No words in line
         return MgfError::MGF_OK;
     }
-    return _MgfEntityControl::mgfHandle(words, state);
+    return _MgfEntityControl::mgfHandle(words, stateRef);
 }
 
 int
-MgfReader::handleIncludedFile(const ArrayList<String> &av, _MgfReaderState *state) {
+MgfReader::handleIncludedFile(const ArrayList<String> &av, _MgfReaderState *stateRef) {
     const int ac = (int)(av.size());
     // Entity "xf arguments...", the transform arguments of the include
     ArrayList<String> transformArgument;
     ArrayList<String> transformClose;
-    const _MgfTransformContext *originTransform = state->getTransforms().getCurrent();
+    /// BORROW: result of `_MgfTransformStack::getCurrent`; valid in this function; never deleted
+    /// here.
+    const _MgfTransformContext *originTransformRef = stateRef->getTransforms().getCurrent();
 
     if ( ac < 2 ) {
         return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGS;
     }
 
-    int rv = _MgfEntityControl::mgfOpen(av.get(1), state);
+    int rv = _MgfEntityControl::mgfOpen(av.get(1), stateRef);
     if ( rv != MgfError::MGF_OK ) {
         return rv;
     }
-    const _MgfInput *included = state->getInputs().getCurrent();
+    /// BORROW: result of `_MgfInputStack::getCurrent`; valid in this function; never deleted here.
+    const _MgfInput *includedRef = stateRef->getInputs().getCurrent();
     if ( ac > 2 ) {
         transformArgument.add(_MgfEntity::name(_MgfEntity::TRANSFORM));
         transformClose.add(_MgfEntity::name(_MgfEntity::TRANSFORM));
         for ( int i = 1; i < ac - 1; i++ ) {
             transformArgument.add(av.get(i + 1));
         }
-        rv = _MgfEntityControl::mgfHandle(transformArgument, state);
+        rv = _MgfEntityControl::mgfHandle(transformArgument, stateRef);
         if ( rv != MgfError::MGF_OK ) {
-            state->getInputs().pop();
+            stateRef->getInputs().pop();
             return rv;
         }
     }
     do {
-        while ( state->getInputs().getCurrent()->readNextLine() ) {
-            rv = parseCurrentLine(state);
+        while ( stateRef->getInputs().getCurrent()->readNextLine() ) {
+            rv = parseCurrentLine(stateRef);
             if ( rv != MgfError::MGF_OK ) {
                 // C++ port note: no String::format: the message is concatenated
                 Logger::reportMessage("MgfReader", Logger::ERROR, "handleIncludedFile",
-                    included->getFileName() + ": " + String::valueOf(included->getLineNumber()) + ": " +
-                    MgfError::message(rv) + ":\n" + included->getInputLine());
-                state->getInputs().pop();
+                    includedRef->getFileName() + ": " + String::valueOf(includedRef->getLineNumber()) + ": " +
+                    MgfError::message(rv) + ":\n" + includedRef->getInputLine());
+                stateRef->getInputs().pop();
                 return MgfError::MGF_ERROR_IN_INCLUDED_FILE;
             }
         }
         if ( ac > 2 ) {
-            rv = _MgfEntityControl::mgfHandle(transformClose, state);
+            rv = _MgfEntityControl::mgfHandle(transformClose, stateRef);
             if ( rv != MgfError::MGF_OK ) {
-                state->getInputs().pop();
+                stateRef->getInputs().pop();
                 return rv;
             }
         }
-    } while ( state->getTransforms().getCurrent() != originTransform );
-    state->getInputs().pop();
+    } while ( stateRef->getTransforms().getCurrent() != originTransformRef );
+    stateRef->getInputs().pop();
     return MgfError::MGF_OK;
 }
 
 int
 MgfReader::read(
-    PersistenceElement *source,
+    PersistenceElement *sourceRef,
     const String &sourceName,
-    MgfIncludeResolver *includes,
+    MgfIncludeResolver *includesRef,
     const MgfReaderConfiguration &configuration,
-    MgfSceneBuilder *builder)
+    MgfSceneBuilder *builderRef)
 {
     if ( configuration.getLightQuarterCircleDivs() <= 0 ) {
         // C++ port note: no String::format: the messages are concatenated
@@ -111,18 +114,18 @@ MgfReader::read(
     if ( configuration.getReflectorQuarterCircleDivs() <= 0 ) {
         Logger::reportMessage("MgfReader", Logger::ERROR, "", String("Number of quarter circle divisions of the reflectors (") + String::valueOf(configuration.getReflectorQuarterCircleDivs()) + ") should be positive");
     }
-    if ( source == NULL ) {
+    if ( sourceRef == NULL ) {
         Logger::reportMessage("MgfReader", Logger::ERROR, "", sourceName + ": " +
             MgfError::message(MgfError::MGF_ERROR_CAN_NOT_OPEN_INPUT));
         return MgfError::MGF_ERROR_CAN_NOT_OPEN_INPUT;
     }
 
-    _MgfReaderState state(configuration, includes, builder);
-    builder->beginScene();
+    _MgfReaderState state(configuration, includesRef, builderRef);
+    builderRef->beginScene();
 
     _MgfObjectNameSupport::mgfObjectNewSurface(&state);
 
-    state.getInputs().push(sourceName, source, FALSE);
+    state.getInputs().pushReference(sourceName, sourceRef);
     int status = MgfError::MGF_OK;
     while ( status == MgfError::MGF_OK ) {
         if ( !state.getInputs().getCurrent()->readNextLine() ) {
@@ -146,6 +149,6 @@ MgfReader::read(
     if ( state.getGeometry().isInSurface() ) {
         _MgfObjectNameSupport::mgfObjectSurfaceDone(&state);
     }
-    builder->endScene();
+    builderRef->endScene();
     return status;
 }

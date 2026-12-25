@@ -20,12 +20,17 @@
 // Line xCoefficient*x + yCoefficient*y + constantCoefficient = 0 through two points.
 // Its coefficients are rounded.
 class _PlanarLine {
-public:
+private:
     double xCoefficient;
     double yCoefficient;
     double constantCoefficient;
 
+public:
     _PlanarLine(const Vector2Dd& p, const Vector2Dd& q);
+
+    double getXCoefficient() const { return xCoefficient; }
+    double getYCoefficient() const { return yCoefficient; }
+    double getConstantCoefficient() const { return constantCoefficient; }
 };
 
 #endif

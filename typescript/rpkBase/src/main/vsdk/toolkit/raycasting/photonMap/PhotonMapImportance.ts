@@ -34,7 +34,7 @@ Store a importon/poton. Some acceptance tests are performed first
 
   private static bounceDiffuseOrGlossy(node: SimpleRaytracingPathNode): boolean {
     const mask = ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY;
-    return (node.usedComponents & mask) !== 0;
+    return (node.getUsedComponents() & mask) !== 0;
   }
 
   private static doImportanceStore(map: ImportanceMap, node: SimpleRaytracingPathNode, importance: ColorRgbMutable, epsilon: number): boolean {
@@ -43,7 +43,7 @@ Store a importon/poton. Some acceptance tests are performed first
       const potentialF = 1.0;
       const footprintF = 1.0;
 
-      const importon = new Importon(node.hit.getPoint(), importanceF, potentialF, footprintF, node.inDirF);
+      const importon = new Importon(node.hit.getPoint(), importanceF, potentialF, footprintF, node.getInDirF());
 
       return map.addPhoton(importon, node.hit.getNormal(), 0);
     }
@@ -76,7 +76,7 @@ Store a importon/poton. Some acceptance tests are performed first
     const accImportance = new ColorRgbMutable();
     accImportance.setMonochrome(1.0);
 
-    let factor = path.geometricFactor / path.pdfFromPrev;
+    let factor = path.getGeometricFactor() / path.getPdfFromPrev();
     accImportance.scale(factor);
 
     let indirectImportance = false;
@@ -103,14 +103,14 @@ Store a importon/poton. Some acceptance tests are performed first
       const prev = node.previous() as SimpleRaytracingPathNode;
 
       const didDG = PhotonMapImportance.bounceDiffuseOrGlossy(prev);
-      const tooClose = node.geometricFactor > photonMapState.gThreshold;
+      const tooClose = node.getGeometricFactor() > photonMapState.gThreshold;
 
       if (didDG && !tooClose) {
         indirectImportance = true;
       }
 
-      accImportance.selfScalarProduct(prev.bsdfEval);
-      factor = node.geometricFactor / node.pdfFromPrev;
+      accImportance.selfScalarProduct(prev.getBsdfEval());
+      factor = node.getGeometricFactor() / node.getPdfFromPrev();
       accImportance.scale(factor);
 
       const imap = indirectImportance ? photonMapConfig.importanceMap : photonMapConfig.importanceCMap;

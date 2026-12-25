@@ -9,8 +9,8 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 
 BOOLEAN _PolyhedralBoundedSolidBooleanTopologyPredicates::planesCoincidentIgnoringOrientation(
-    const InfinitePlane* a,
-    const InfinitePlane* b,
+    const InfinitePlane* aRef,
+    const InfinitePlane* bRef,
     double tolerance)
 {
     double a1;
@@ -24,18 +24,18 @@ BOOLEAN _PolyhedralBoundedSolidBooleanTopologyPredicates::planesCoincidentIgnori
     double l1;
     double l2;
 
-    if ( a == 0 || b == 0 ) {
+    if ( aRef == 0 || bRef == 0 ) {
         return FALSE;
     }
 
-    a1 = a->getA();
-    b1 = a->getB();
-    c1 = a->getC();
-    d1 = a->getD();
-    a2 = b->getA();
-    b2 = b->getB();
-    c2 = b->getC();
-    d2 = b->getD();
+    a1 = aRef->getA();
+    b1 = aRef->getB();
+    c1 = aRef->getC();
+    d1 = aRef->getD();
+    a2 = bRef->getA();
+    b2 = bRef->getB();
+    c2 = bRef->getC();
+    d2 = bRef->getD();
 
     l1 = sqrt(a1*a1 + b1*b1 + c1*c1);
     l2 = sqrt(a2*a2 + b2*b2 + c2*c2);
@@ -68,58 +68,67 @@ BOOLEAN _PolyhedralBoundedSolidBooleanTopologyPredicates::planesCoincidentIgnori
 }
 
 BOOLEAN _PolyhedralBoundedSolidBooleanTopologyPredicates::loopsCoincidentFrom(
-    _PolyhedralBoundedSolidHalfEdge* startA,
-    _PolyhedralBoundedSolidHalfEdge* startB,
+    _PolyhedralBoundedSolidHalfEdge* startARef,
+    _PolyhedralBoundedSolidHalfEdge* startBRef,
     BOOLEAN reverse,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext)
 {
-    _PolyhedralBoundedSolidHalfEdge* heA;
-    _PolyhedralBoundedSolidHalfEdge* heB;
+    /// BORROW: parameter `startARef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in
+    /// this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heARef;
+    /// BORROW: parameter `startBRef`, result of `_PolyhedralBoundedSolidHalfEdge::previous`, result
+    /// of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heBRef;
 
-    heA = startA;
-    heB = startB;
+    heARef = startARef;
+    heBRef = startBRef;
     do {
         if ( !PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
-            heA->startingVertex->position, heB->startingVertex->position,
+            heARef->getStartingVertex()->getPosition(), heBRef->getStartingVertex()->getPosition(),
             numericContext) ) {
             return FALSE;
         }
-        heA = heA->next();
-        heB = reverse ? heB->previous() : heB->next();
-    } while ( heA != startA );
+        heARef = heARef->next();
+        heBRef = reverse ? heBRef->previous() : heBRef->next();
+    } while ( heARef != startARef );
 
     return TRUE;
 }
 
 BOOLEAN _PolyhedralBoundedSolidBooleanTopologyPredicates::loopsCoincident(
-    _PolyhedralBoundedSolidLoop* a,
-    _PolyhedralBoundedSolidLoop* b,
+    _PolyhedralBoundedSolidLoop* aRef,
+    _PolyhedralBoundedSolidLoop* bRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext)
 {
     long int i;
-    _PolyhedralBoundedSolidHalfEdge* startA;
-    _PolyhedralBoundedSolidHalfEdge* scanB;
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* startARef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+    /// `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* scanBRef;
 
-    if ( a == 0 || b == 0 ||
-         a->boundaryStartHalfEdge == 0 || b->boundaryStartHalfEdge == 0 ) {
+    if ( aRef == 0 || bRef == 0 ||
+         aRef->getBoundaryStartHalfEdge() == 0 || bRef->getBoundaryStartHalfEdge() == 0 ) {
         return FALSE;
     }
-    if ( a->halfEdgesList.size() != b->halfEdgesList.size() ) {
+    if ( aRef->getHalfEdgesList().size() != bRef->getHalfEdgesList().size() ) {
         return FALSE;
     }
 
-    startA = a->boundaryStartHalfEdge;
-    scanB = b->boundaryStartHalfEdge;
-    for ( i = 0; i < b->halfEdgesList.size(); i++ ) {
+    startARef = aRef->getBoundaryStartHalfEdge();
+    scanBRef = bRef->getBoundaryStartHalfEdge();
+    for ( i = 0; i < bRef->getHalfEdgesList().size(); i++ ) {
         if ( PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
-            startA->startingVertex->position, scanB->startingVertex->position,
+            startARef->getStartingVertex()->getPosition(), scanBRef->getStartingVertex()->getPosition(),
             numericContext) ) {
-            if ( loopsCoincidentFrom(startA, scanB, FALSE, numericContext) ||
-                 loopsCoincidentFrom(startA, scanB, TRUE, numericContext) ) {
+            if ( loopsCoincidentFrom(startARef, scanBRef, FALSE, numericContext) ||
+                 loopsCoincidentFrom(startARef, scanBRef, TRUE, numericContext) ) {
                 return TRUE;
             }
         }
-        scanB = scanB->next();
+        scanBRef = scanBRef->next();
     }
 
     return FALSE;

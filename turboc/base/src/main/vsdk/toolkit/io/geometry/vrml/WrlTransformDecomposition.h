@@ -31,8 +31,10 @@ class WrlTransformDecomposition {
     Vector3Dd scaleOrientationAxis;
     double scaleOrientationAngle;
 
-    static void symmetricEigen(double matrix[3][3], double values[3], double vectors[3][3]);
-    static Matrix4x4d matrixOf(const double values[3][3]);
+    /// BORROW: `matrixRef`, `valuesRef`, `vectorsRef`: valid during the call; never deleted here.
+    static void symmetricEigen(double matrixRef[3][3], double valuesRef[3], double vectorsRef[3][3]);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    static Matrix4x4d matrixOf(const double valuesRef[3][3]);
 
   public:
     explicit WrlTransformDecomposition(const Matrix4x4d &map);
@@ -51,10 +53,11 @@ class WrlTransformDecomposition {
 
     /**
     Axis and angle of a rotation matrix (its upper left 3 x 3 part).
-    @param axis a unit axis; (0, 0, 1) for no rotation
-    @param angle in [0, pi]
+    @param axisRef a unit axis; (0, 0, 1) for no rotation
+    @param angleRef in [0, pi]
     */
-    static void axisAngleOf(const Matrix4x4d &rotation, Vector3Dd *axis, double *angle);
+    /// BORROW: `axisRef`, `angleRef`: valid during the call; never deleted here.
+    static void axisAngleOf(const Matrix4x4d &rotation, Vector3Dd *axisRef, double *angleRef);
 };
 
 #endif

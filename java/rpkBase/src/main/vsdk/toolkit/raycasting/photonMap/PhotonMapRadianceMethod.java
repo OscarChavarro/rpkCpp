@@ -244,27 +244,27 @@ Adapted from bi-directional path, this is a bit overkill for here
         eyePrevNode = eyeEndNode.previous();
         lightPrevNode = lightEndNode.previous();
 
-        oldBsdfL = cloneColor(lightEndNode.bsdfEval);
+        oldBsdfL = cloneColor(lightEndNode.getBsdfEval());
         oldBsdfCompL = cloneBsdfComp(lightEndNode.bsdfComp);
 
-        oldBsdfE = cloneColor(eyeEndNode.bsdfEval);
+        oldBsdfE = cloneColor(eyeEndNode.getBsdfEval());
         oldBsdfCompE = cloneBsdfComp(eyeEndNode.bsdfComp);
 
-        oldPdfL = lightEndNode.pdfFromNext;
+        oldPdfL = lightEndNode.getPdfFromNext();
 
-        oldRRPdfL = lightEndNode.rrPdfFromNext;
+        oldRRPdfL = lightEndNode.getRrPdfFromNext();
 
         if ( lightPrevNode != null ) {
-            oldPdfLP = lightPrevNode.pdfFromNext;
-            oldRRPdfLP = lightPrevNode.rrPdfFromNext;
+            oldPdfLP = lightPrevNode.getPdfFromNext();
+            oldRRPdfLP = lightPrevNode.getRrPdfFromNext();
         }
 
-        oldPdfE = eyeEndNode.pdfFromNext;
-        oldRRPdfE = eyeEndNode.rrPdfFromNext;
+        oldPdfE = eyeEndNode.getPdfFromNext();
+        oldRRPdfE = eyeEndNode.getRrPdfFromNext();
 
         if ( eyePrevNode != null ) {
-            oldPdfEP = eyePrevNode.pdfFromNext;
-            oldRRPdfEP = eyePrevNode.rrPdfFromNext;
+            oldPdfEP = eyePrevNode.getPdfFromNext();
+            oldRRPdfEP = eyePrevNode.getRrPdfFromNext();
         }
 
         // Connect the sub-paths
@@ -287,26 +287,26 @@ Adapted from bi-directional path, this is a bit overkill for here
         f = f.multiply(factor); // Flux estimate
 
         // Restore old values
-        lightEndNode.bsdfEval = new ColorRgb(oldBsdfL.getR(), oldBsdfL.getG(), oldBsdfL.getB());
+        lightEndNode.setBsdfEval(new ColorRgb(oldBsdfL.getR(), oldBsdfL.getG(), oldBsdfL.getB()));
         lightEndNode.bsdfComp = oldBsdfCompL;
 
-        eyeEndNode.bsdfEval = new ColorRgb(oldBsdfE.getR(), oldBsdfE.getG(), oldBsdfE.getB());
+        eyeEndNode.setBsdfEval(new ColorRgb(oldBsdfE.getR(), oldBsdfE.getG(), oldBsdfE.getB()));
         eyeEndNode.bsdfComp = oldBsdfCompE;
 
-        lightEndNode.pdfFromNext = oldPdfL;
-        lightEndNode.rrPdfFromNext = oldRRPdfL;
+        lightEndNode.setPdfFromNext(oldPdfL);
+        lightEndNode.setRrPdfFromNext(oldRRPdfL);
 
         if ( lightPrevNode != null ) {
-            lightPrevNode.pdfFromNext = oldPdfLP;
-            lightPrevNode.rrPdfFromNext = oldRRPdfLP;
+            lightPrevNode.setPdfFromNext(oldPdfLP);
+            lightPrevNode.setRrPdfFromNext(oldRRPdfLP);
         }
 
-        eyeEndNode.pdfFromNext = oldPdfE;
-        eyeEndNode.rrPdfFromNext = oldRRPdfE;
+        eyeEndNode.setPdfFromNext(oldPdfE);
+        eyeEndNode.setRrPdfFromNext(oldRRPdfE);
 
         if ( eyePrevNode != null ) {
-            eyePrevNode.pdfFromNext = oldPdfEP;
-            eyePrevNode.rrPdfFromNext = oldRRPdfEP;
+            eyePrevNode.setPdfFromNext(oldPdfEP);
+            eyePrevNode.setRrPdfFromNext(oldRRPdfEP);
         }
 
         return f;
@@ -387,12 +387,12 @@ Store a photon. Some acceptance tests are performed first
 
             if ( !PhotonMap.zeroAlbedo(bsdf, node.hit,
                     ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY, epsilon) ) {
-                Photon photon = new Photon(node.hit.getPoint(), power, node.inDirF);
+                Photon photon = new Photon(node.hit.getPoint(), power, node.getInDirF());
 
                 // Determine photon flags
                 short flags = 0;
 
-                if ( node.depth == 1 ) {
+                if ( node.getDepth() == 1 ) {
                     // Direct light photon
                     flags |= PhotonFlags.DIRECT_LIGHT_PHOTON;
                 }
@@ -447,7 +447,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
 
         while ( !lDone ) {
             // Adjust accPower
-            factor = (double)(currentNode.geometricFactor / currentNode.pdfFromPrev);
+            factor = (double)(currentNode.getGeometricFactor() / currentNode.getPdfFromPrev());
             accPower = accPower.multiply(factor);
 
             // Store photon, but not emitted light
@@ -472,7 +472,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
             // Account for bsdf, node that for the first node, this accounts
             // for the emitted radiance.
             if ( !currentNode.ends() ) {
-                accPower = accPower.multiply(currentNode.bsdfEval);
+                accPower = accPower.multiply(currentNode.getBsdfEval());
 
                 currentNode = currentNode.next();
                 bp.lightSize++;
@@ -677,7 +677,7 @@ Returns the radiance emitted in the node related direction
 */
     public ColorRgb getNodeGRadiance(SimpleRaytracingPathNode node, double epsilon) {
         photonMapConfig.map.doBalancing(photonMapState.balanceKDTree != 0);
-        return photonMapConfig.map.reconstruct(node.hit, node.inDirF,
+        return photonMapConfig.map.reconstruct(node.hit, node.getInDirF(),
             node.useBsdf,
             node.inBsdf, node.outBsdf, epsilon);
     }
@@ -688,7 +688,7 @@ Returns the radiance emitted in the node related direction
     public ColorRgb getNodeCRadiance(SimpleRaytracingPathNode node, double epsilon) {
         photonMapConfig.causticMap.doBalancing(photonMapState.balanceKDTree != 0);
 
-        return photonMapConfig.causticMap.reconstruct(node.hit, node.inDirF,
+        return photonMapConfig.causticMap.reconstruct(node.hit, node.getInDirF(),
             node.useBsdf,
             node.inBsdf, node.outBsdf, epsilon);
     }

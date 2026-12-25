@@ -34,23 +34,27 @@ class OccluderIndex {
     OccluderIndex &operator=(const OccluderIndex &);
 
     int buildNode(int first, int count);
-    static BOOLEAN overlaps(const double *box, const Vector3Dd &minimum, const Vector3Dd &maximum, double margin);
-    static void sortAscending(ArrayList<int> *values, ArrayList<int> *buffer);
+    /// BORROW: `boxRef`: valid during the call; never deleted here.
+    static BOOLEAN overlaps(const double *boxRef, const Vector3Dd &minimum, const Vector3Dd &maximum, double margin);
+    /// BORROW: `valuesRef`, `bufferRef`: valid during the call; never deleted here.
+    static void sortAscending(ArrayList<int> *valuesRef, ArrayList<int> *bufferRef);
 
   public:
-    explicit OccluderIndex(const ArrayList<PatchMesh *> *meshes);
+    /// BORROW: `meshesRef`: valid during the call; never deleted here.
+    explicit OccluderIndex(const ArrayList<PatchMesh *> *meshesRef);
 
     /**
     The positions in the patch list of the patches whose box meets the query
     box enlarged by margin, ascending
-    @param buffer scratch space of the caller
+    @param bufferRef scratch space of the caller
     */
+    /// BORROW: `resultRef`, `bufferRef`: valid during the call; never deleted here.
     void query(
         const Vector3Dd &minimum,
         const Vector3Dd &maximum,
         double margin,
-        ArrayList<int> *result,
-        ArrayList<int> *buffer) const;
+        ArrayList<int> *resultRef,
+        ArrayList<int> *bufferRef) const;
 };
 
 #endif

@@ -128,7 +128,7 @@ emitted by a patch. The result is filled in toneMapOptions.realWorldAdaptionLumi
         sceneRadiometry = radiometry;
         final int numberOfPatches = scenePatches != null ? scenePatches.size() : 0;
 
-        switch ( toneMapOptions.staticAdaptationMethod ) {
+        switch ( toneMapOptions.getStaticAdaptationMethod() ) {
             case TMA_NONE:
                 break;
             case TMA_AVERAGE: {
@@ -145,8 +145,8 @@ emitted by a patch. The result is filled in toneMapOptions.realWorldAdaptionLumi
                 // as the original RenderPark code, averages natural logarithms and
                 // adds 0.84 to the natural logarithm: L_wa comes out e^0.84 (2.3)
                 // times the geometric mean, not 10^0.84 (6.9) times as in [TUMB1993]
-                toneMapOptions.realWorldAdaptionLuminance =
-                    (double)Math.exp((double)logAreaLum / radiometry.getTotalArea() + 0.84);
+                toneMapOptions.setRealWorldAdaptionLuminance(
+                    (double)Math.exp((double)logAreaLum / radiometry.getTotalArea() + 0.84));
                 break;
             }
             case TMA_MEDIAN: {
@@ -166,11 +166,11 @@ emitted by a patch. The result is filled in toneMapOptions.realWorldAdaptionLumi
                 for ( int i = 0; scenePatches != null && i < scenePatches.size(); i++ ) {
                     Adaptation.patchFillLumArea(scenePatches.get(i), toneMapOptions.getColorSpace(), epsilon);
                 }
-                toneMapOptions.realWorldAdaptionLuminance = Adaptation.meanAreaWeightedLuminance(la, numberOfPatches, radiometry.getTotalArea());
+                toneMapOptions.setRealWorldAdaptionLuminance(Adaptation.meanAreaWeightedLuminance(la, numberOfPatches, radiometry.getTotalArea()));
                 break;
             }
             default:
-                Logger.reportMessage(null, Logger.ERROR, "sceneBuilderComputeStats", String.format("unknown static adaptation method %s", toneMapOptions.staticAdaptationMethod));
+                Logger.reportMessage(null, Logger.ERROR, "sceneBuilderComputeStats", String.format("unknown static adaptation method %s", toneMapOptions.getStaticAdaptationMethod()));
         }
     }
 

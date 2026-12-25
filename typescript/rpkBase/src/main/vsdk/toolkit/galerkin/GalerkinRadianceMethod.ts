@@ -144,7 +144,7 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     // Input: the direct potentials of the faces, recomputed for the first
     // iteration and after each change of the camera of an importance-driven
     // solve, and the radiometry of the scene
-    const directPotentialsUpdated = this.solver.getState().importanceDriven !== 0
+    const directPotentialsUpdated = this.solver.getState().getImportanceDriven() !== 0
       && (this.solver.getIterationNumber() < 1 || scene.isCameraChanged());
     if (directPotentialsUpdated) {
       Potential.updateDirectPotential(scene, backfaceCulling, epsilon);
@@ -208,15 +208,15 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     const colorSpace = this.toneMapOptions!.getColorSpace();
     const maxRadiance = radiometry.getMaxSelfEmittedRadiance();
     const maxPower = radiometry.getMaxSelfEmittedPower();
-    const radianceNorm = galerkinState.errorNorm === GalerkinErrorNorm.RADIANCE_ERROR;
+    const radianceNorm = galerkinState.getErrorNorm() === GalerkinErrorNorm.RADIANCE_ERROR;
     const linkErrorThreshold = radianceNorm
-      ? Math.PI * (galerkinState.relLinkErrorThreshold
+      ? Math.PI * (galerkinState.getRelLinkErrorThreshold()
         * colorSpace.spectrumLuminance(maxRadiance.getR(), maxRadiance.getG(), maxRadiance.getB()))
-      : galerkinState.relLinkErrorThreshold
+      : galerkinState.getRelLinkErrorThreshold()
         * colorSpace.spectrumLuminance(maxPower.getR(), maxPower.getG(), maxPower.getB());
     let stats = "";
     stats += "Galerkin Radiosity Statistics:\n\n";
-    stats += JavaString.format("Iteration: %d\n\n", galerkinState.iterationNumber).toString();
+    stats += JavaString.format("Iteration: %d\n\n", galerkinState.getIterationNumber()).toString();
     stats += JavaString.format("Nr. elements: %d\n", GalerkinElement.getNumberOfElements()).toString();
     stats += JavaString.format("clusters: %d\n", GalerkinElement.getNumberOfClusters()).toString();
     stats += JavaString.format("surface elements: %d\n\n", GalerkinElement.getNumberOfSurfaceElements()).toString();
@@ -227,8 +227,8 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     stats += JavaString.format("surface to surface: %d\n", Interaction.getNumberOfSurfaceToSurfaceInteractions()).toString();
     stats += JavaString.format("shadow hits: %d\n", galerkinState.getShadowStatistics().getShadowRays()).toString();
     stats += JavaString.format("shadow hits cached: %d\n", galerkinState.getShadowStatistics().getShadowCacheHits()).toString();
-    stats += JavaString.format("CPU time: %g secs.\n", galerkinState.cpuSeconds).toString();
-    stats += JavaString.format("Minimum element area: %g m^2\n", radiometry.getTotalArea() * galerkinState.relMinElemArea).toString();
+    stats += JavaString.format("CPU time: %g secs.\n", galerkinState.getCpuSeconds()).toString();
+    stats += JavaString.format("Minimum element area: %g m^2\n", radiometry.getTotalArea() * galerkinState.getRelMinElemArea()).toString();
     stats += JavaString.format("Link error threshold: %g %s\n\n", linkErrorThreshold, radianceNorm ? "lux" : "lumen").toString();
     return stats;
   }

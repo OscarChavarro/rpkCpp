@@ -52,7 +52,9 @@ void
 Prism::addControlSpecifications()
 {
     // Turbo C++ 3.0 crashes with the new of a template class as an argument
+    /// OWN: handed to list `controlAccessors`.
     MemberEntityControlAccessor<Prism, int> *sidesAccessor;
+    /// OWN: handed to list `controlAccessors`.
     MemberEntityControlAccessor<Prism, double> *accessor;
     sidesAccessor = new MemberEntityControlAccessor<Prism, int>(
         &Prism::getNumberOfSides, &Prism::setNumberOfSides);
@@ -87,7 +89,7 @@ Prism::setBase(const ArrayList<Vector2Dd>& value)
     for ( i = 0; i < n; i++ ) {
         const Vector2Dd& a = value.get(i);
         const Vector2Dd& b = value.get((i + 1) % n);
-        twiceArea += a.x * b.y - b.x * a.y;
+        twiceArea += a.x() * b.y() - b.x() * a.y();
     }
     base.clear();
     if ( twiceArea < 0.0 ) {
@@ -181,34 +183,34 @@ BOOLEAN
 Prism::segmentsIntersect(const Vector2Dd& a, const Vector2Dd& b,
     const Vector2Dd& c, const Vector2Dd& d)
 {
-    double d1 = cross(b.x - a.x, b.y - a.y, c.x - a.x, c.y - a.y);
-    double d2 = cross(b.x - a.x, b.y - a.y, d.x - a.x, d.y - a.y);
-    double d3 = cross(d.x - c.x, d.y - c.y, a.x - c.x, a.y - c.y);
-    double d4 = cross(d.x - c.x, d.y - c.y, b.x - c.x, b.y - c.y);
+    double d1 = cross(b.x() - a.x(), b.y() - a.y(), c.x() - a.x(), c.y() - a.y());
+    double d2 = cross(b.x() - a.x(), b.y() - a.y(), d.x() - a.x(), d.y() - a.y());
+    double d3 = cross(d.x() - c.x(), d.y() - c.y(), a.x() - c.x(), a.y() - c.y());
+    double d4 = cross(d.x() - c.x(), d.y() - c.y(), b.x() - c.x(), b.y() - c.y());
 
     if ( ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
          ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0)) ) {
         return TRUE;
     }
     // Collinear cases: an endpoint on the other segment
-    double minX1 = Math::min(a.x, b.x);
-    double maxX1 = Math::max(a.x, b.x);
-    double minY1 = Math::min(a.y, b.y);
-    double maxY1 = Math::max(a.y, b.y);
-    double minX2 = Math::min(c.x, d.x);
-    double maxX2 = Math::max(c.x, d.x);
-    double minY2 = Math::min(c.y, d.y);
-    double maxY2 = Math::max(c.y, d.y);
-    if ( d1 == 0 && c.x >= minX1 && c.x <= maxX1 && c.y >= minY1 && c.y <= maxY1 ) {
+    double minX1 = Math::min(a.x(), b.x());
+    double maxX1 = Math::max(a.x(), b.x());
+    double minY1 = Math::min(a.y(), b.y());
+    double maxY1 = Math::max(a.y(), b.y());
+    double minX2 = Math::min(c.x(), d.x());
+    double maxX2 = Math::max(c.x(), d.x());
+    double minY2 = Math::min(c.y(), d.y());
+    double maxY2 = Math::max(c.y(), d.y());
+    if ( d1 == 0 && c.x() >= minX1 && c.x() <= maxX1 && c.y() >= minY1 && c.y() <= maxY1 ) {
         return TRUE;
     }
-    if ( d2 == 0 && d.x >= minX1 && d.x <= maxX1 && d.y >= minY1 && d.y <= maxY1 ) {
+    if ( d2 == 0 && d.x() >= minX1 && d.x() <= maxX1 && d.y() >= minY1 && d.y() <= maxY1 ) {
         return TRUE;
     }
-    if ( d3 == 0 && a.x >= minX2 && a.x <= maxX2 && a.y >= minY2 && a.y <= maxY2 ) {
+    if ( d3 == 0 && a.x() >= minX2 && a.x() <= maxX2 && a.y() >= minY2 && a.y() <= maxY2 ) {
         return TRUE;
     }
-    if ( d4 == 0 && b.x >= minX2 && b.x <= maxX2 && b.y >= minY2 && b.y <= maxY2 ) {
+    if ( d4 == 0 && b.x() >= minX2 && b.x() <= maxX2 && b.y() >= minY2 && b.y() <= maxY2 ) {
         return TRUE;
     }
     return FALSE;
@@ -225,13 +227,13 @@ Prism::updateBaseCache()
     maxX = maxY = Double::NEGATIVE_INFINITY;
     for ( i = 0; i < n; i++ ) {
         const Vector2Dd& p = base.get(i);
-        if ( !Double::isFinite(p.x) || !Double::isFinite(p.y) ) {
+        if ( !Double::isFinite(p.x()) || !Double::isFinite(p.y()) ) {
             validBase = FALSE;
         }
-        minX = Math::min(minX, p.x);
-        minY = Math::min(minY, p.y);
-        maxX = Math::max(maxX, p.x);
-        maxY = Math::max(maxY, p.y);
+        minX = Math::min(minX, p.x());
+        minY = Math::min(minY, p.y());
+        maxX = Math::max(maxX, p.x());
+        maxY = Math::max(maxY, p.y());
     }
     if ( !validBase ) {
         return;
@@ -242,7 +244,7 @@ Prism::updateBaseCache()
     for ( i = 0; i < n; i++ ) {
         const Vector2Dd& a = base.get(i);
         const Vector2Dd& b = base.get((i + 1) % n);
-        twiceArea += a.x * b.y - b.x * a.y;
+        twiceArea += a.x() * b.y() - b.x() * a.y();
     }
     if ( !(twiceArea > 0.0) ) {
         validBase = FALSE;
@@ -267,10 +269,10 @@ Prism::updateBaseCache()
                 const Vector2Dd& shared = (j == i + 1) ? b : a;
                 const Vector2Dd& other1 = (j == i + 1) ? a : b;
                 const Vector2Dd& other2 = (j == i + 1) ? d : c;
-                double side = cross(other1.x - shared.x, other1.y - shared.y,
-                    other2.x - shared.x, other2.y - shared.y);
-                double dot = (other1.x - shared.x) * (other2.x - shared.x) +
-                    (other1.y - shared.y) * (other2.y - shared.y);
+                double side = cross(other1.x() - shared.x(), other1.y() - shared.y(),
+                    other2.x() - shared.x(), other2.y() - shared.y());
+                double dot = (other1.x() - shared.x()) * (other2.x() - shared.x()) +
+                    (other1.y() - shared.y()) * (other2.y() - shared.y());
                 if ( side == 0 && dot > 0 ) {
                     validBase = FALSE;
                     break;
@@ -312,7 +314,7 @@ Prism::triangulateBase(ArrayList<int>& outTriangles) const
             const Vector2Dd& b = base.get(remaining.get(i));
             const Vector2Dd& c = base.get(remaining.get((i + 1) % m));
             // Convex corner of a counterclockwise polygon
-            if ( !(cross(b.x - a.x, b.y - a.y, c.x - b.x, c.y - b.y) > 0) ) {
+            if ( !(cross(b.x() - a.x(), b.y() - a.y(), c.x() - b.x(), c.y() - b.y()) > 0) ) {
                 continue;
             }
             BOOLEAN ear = TRUE;
@@ -324,9 +326,9 @@ Prism::triangulateBase(ArrayList<int>& outTriangles) const
                 if ( p == a || p == b || p == c ) {
                     continue;
                 }
-                double s1 = cross(b.x - a.x, b.y - a.y, p.x - a.x, p.y - a.y);
-                double s2 = cross(c.x - b.x, c.y - b.y, p.x - b.x, p.y - b.y);
-                double s3 = cross(a.x - c.x, a.y - c.y, p.x - c.x, p.y - c.y);
+                double s1 = cross(b.x() - a.x(), b.y() - a.y(), p.x() - a.x(), p.y() - a.y());
+                double s2 = cross(c.x() - b.x(), c.y() - b.y(), p.x() - b.x(), p.y() - b.y());
+                double s3 = cross(a.x() - c.x(), a.y() - c.y(), p.x() - c.x(), p.y() - c.y());
                 if ( s1 >= 0 && s2 >= 0 && s3 >= 0 ) {
                     ear = FALSE;
                 }
@@ -364,19 +366,19 @@ Prism::distanceToBaseBoundary(double x, double y, int& closestEdge) const
     for ( i = 0; i < n; i++ ) {
         const Vector2Dd& a = base.get(i);
         const Vector2Dd& b = base.get((i + 1) % n);
-        double ex = b.x - a.x;
-        double ey = b.y - a.y;
+        double ex = b.x() - a.x();
+        double ey = b.y() - a.y();
         double lengthSquared = ex * ex + ey * ey;
         double s = lengthSquared > 0 ?
-            ((x - a.x) * ex + (y - a.y) * ey) / lengthSquared : 0.0;
+            ((x - a.x()) * ex + (y - a.y()) * ey) / lengthSquared : 0.0;
         if ( s < 0 ) {
             s = 0;
         }
         else if ( s > 1 ) {
             s = 1;
         }
-        double dx = x - (a.x + s * ex);
-        double dy = y - (a.y + s * ey);
+        double dx = x - (a.x() + s * ex);
+        double dy = y - (a.y() + s * ey);
         double d = Math::sqrt(dx * dx + dy * dy);
         if ( d < best ) {
             best = d;
@@ -395,15 +397,15 @@ Prism::classifyBasePoint(double x, double y) const
     for ( i = 0; i < n; i++ ) {
         const Vector2Dd& a = base.get(i);
         const Vector2Dd& b = base.get((i + 1) % n);
-        double side = cross(b.x - a.x, b.y - a.y, x - a.x, y - a.y);
+        double side = cross(b.x() - a.x(), b.y() - a.y(), x - a.x(), y - a.y());
         if ( side == 0 &&
-             x >= Math::min(a.x, b.x) && x <= Math::max(a.x, b.x) &&
-             y >= Math::min(a.y, b.y) && y <= Math::max(a.y, b.y) ) {
+             x >= Math::min(a.x(), b.x()) && x <= Math::max(a.x(), b.x()) &&
+             y >= Math::min(a.y(), b.y()) && y <= Math::max(a.y(), b.y()) ) {
             return 0;
         }
         // Crossing number with the half-open rule on y
-        if ( (a.y > y) != (b.y > y) ) {
-            double xCross = a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y);
+        if ( (a.y() > y) != (b.y() > y) ) {
+            double xCross = a.x() + (y - a.y()) * (b.x() - a.x()) / (b.y() - a.y());
             if ( xCross > x ) {
                 inside = !inside;
             }
@@ -473,8 +475,8 @@ Prism::computeInteriorIntervals(const Vector3Dd& origin,
         for ( i = 0; i < n; i++ ) {
             const Vector2Dd& a = base.get(i);
             const Vector2Dd& b = base.get((i + 1) % n);
-            double sideA = cross(dx, dy, a.x - ox, a.y - oy);
-            double sideB = cross(dx, dy, b.x - ox, b.y - oy);
+            double sideA = cross(dx, dy, a.x() - ox, a.y() - oy);
+            double sideB = cross(dx, dy, b.x() - ox, b.y() - oy);
             if ( sideA == 0.0 && sideB == 0.0 ) {
                 // The edge is on the line: the line (which crosses the
                 // slab) runs along its wall
@@ -484,9 +486,9 @@ Prism::computeInteriorIntervals(const Vector3Dd& origin,
             if ( (sideA < 0.0) == (sideB < 0.0) ) {
                 continue;
             }
-            double ex = b.x - a.x;
-            double ey = b.y - a.y;
-            double t = cross(a.x - ox, a.y - oy, ex, ey) / cross(dx, dy, ex, ey);
+            double ex = b.x() - a.x();
+            double ey = b.y() - a.y();
+            double t = cross(a.x() - ox, a.y() - oy, ex, ey) / cross(dx, dy, ex, ey);
             // Insertion in increasing order of t
             long int position = crossings.size();
             crossings.add(EdgeCrossing(t, (int)i));
@@ -577,7 +579,7 @@ Prism::doIntersectionFirstHit(const Ray& inOutRay) const
 }
 
 BOOLEAN
-Prism::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const
+Prism::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef) const
 {
     if ( !hasValidParameters() ) {
         return FALSE;
@@ -589,28 +591,28 @@ Prism::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const
     if ( Double::isNaN(t) ) {
         return FALSE;
     }
-    if ( outHit != NULL ) {
-        if ( outHit->shouldStoreRay() || outHit->needsAnySurfaceData() ) {
-            outHit->setRay(inOutRay.withT(t));
+    if ( outHitRef != NULL ) {
+        if ( outHitRef->shouldStoreRay() || outHitRef->needsAnySurfaceData() ) {
+            outHitRef->setRay(inOutRay.withT(t));
         }
         else {
-            outHit->setHitDistance(t);
+            outHitRef->setHitDistance(t);
         }
-        if ( outHit->needsAnySurfaceData() ) {
-            fillSurfaceData(inOutRay, t, surface, outHit);
+        if ( outHitRef->needsAnySurfaceData() ) {
+            fillSurfaceData(inOutRay, t, surface, outHitRef);
         }
     }
     return TRUE;
 }
 
 void
-Prism::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
+Prism::doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const
 {
-    if ( outData == NULL ) {
+    if ( outDataRef == NULL ) {
         return;
     }
     Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
-    fillSurfaceData(inRay, inT, surfaceAt(p), outData);
+    fillSurfaceData(inRay, inT, surfaceAt(p), outDataRef);
 }
 
 int
@@ -635,9 +637,9 @@ Prism::surfaceAt(const Vector3Dd& p) const
 
 void
 Prism::fillSurfaceData(const Ray& ray, double t, int surface,
-    RayHit* outData) const
+    RayHit* outDataRef) const
 {
-    outData->beginDetailEvaluation();
+    outDataRef->beginDetailEvaluation();
     Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(t));
     Vector3Dd normal;
     Vector3Dd tangent;
@@ -660,34 +662,34 @@ Prism::fillSurfaceData(const Ray& ray, double t, int surface,
         }
         const Vector2Dd& a = base.get(edge);
         const Vector2Dd& b = base.get((edge + 1) % n);
-        double ex = b.x - a.x;
-        double ey = b.y - a.y;
+        double ex = b.x() - a.x();
+        double ey = b.y() - a.y();
         double length = Math::sqrt(ex * ex + ey * ey);
         // Counterclockwise base: the exterior is on the right of each edge
         normal = Vector3Dd(ey / length, -ex / length, 0);
         tangent = Vector3Dd(ex / length, ey / length, 0);
-        double s = ((p.x() - a.x) * ex + (p.y() - a.y) * ey) /
+        double s = ((p.x() - a.x()) * ex + (p.y() - a.y()) * ey) /
             (length * length);
         u = (edge + s) / ((double)n);
         v = height > 0 ? p.z() / height : 0;
     }
 
-    if ( outData->needsPoint() ) {
-        outData->point = p;
-        outData->markDetailAvailable(RayHit::DETAIL_POINT);
+    if ( outDataRef->needsPoint() ) {
+        outDataRef->setPoint(p);
+        outDataRef->markDetailAvailable(RayHit::DETAIL_POINT);
     }
-    if ( outData->needsNormal() ) {
-        outData->normal = normal;
-        outData->markDetailAvailable(RayHit::DETAIL_NORMAL);
+    if ( outDataRef->needsNormal() ) {
+        outDataRef->setNormal(normal);
+        outDataRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
     }
-    if ( outData->needsTangent() ) {
-        outData->tangent = tangent;
-        outData->markDetailAvailable(RayHit::DETAIL_TANGENT);
+    if ( outDataRef->needsTangent() ) {
+        outDataRef->setTangent(tangent);
+        outDataRef->markDetailAvailable(RayHit::DETAIL_TANGENT);
     }
-    if ( outData->needsTextureCoordinates() ) {
-        outData->u = u;
-        outData->v = v;
-        outData->markDetailAvailable(RayHit::DETAIL_UV);
+    if ( outDataRef->needsTextureCoordinates() ) {
+        outDataRef->setU(u);
+        outDataRef->setV(v);
+        outDataRef->markDetailAvailable(RayHit::DETAIL_UV);
     }
 }
 
@@ -697,16 +699,16 @@ BOOLEAN
 Prism::validateQuery(const Ray& ray, const RayCrossingQuery& query,
     RayFirstHitStatus::Value& failure) const
 {
-    if ( Double::isNaN(query.minT) || Double::isNaN(query.maxT) ||
-         query.minT > query.maxT ||
-         !Double::isFinite(query.minimumChordSquared) ||
-         query.minimumChordSquared < 0 ||
-         Double::isNaN(query.minimumExteriorApproach) ) {
+    if ( Double::isNaN(query.getMinT()) || Double::isNaN(query.getMaxT()) ||
+         query.getMinT() > query.getMaxT() ||
+         !Double::isFinite(query.getMinimumChordSquared()) ||
+         query.getMinimumChordSquared() < 0 ||
+         Double::isNaN(query.getMinimumExteriorApproach()) ) {
         failure = RayFirstHitStatus::InvalidInput;
         return TRUE;
     }
-    if ( query.minimumChordSquared != 0 ||
-         query.minimumExteriorApproach != Double::NEGATIVE_INFINITY ) {
+    if ( query.getMinimumChordSquared() != 0 ||
+         query.getMinimumExteriorApproach() != Double::NEGATIVE_INFINITY ) {
         failure = RayFirstHitStatus::Unsupported;
         return TRUE;
     }
@@ -753,14 +755,14 @@ Prism::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
     for ( i = 0; i < intervals.size(); i++ ) {
         double entry = intervals.get(i).start;
         double exit = intervals.get(i).end;
-        if ( entry >= query.minT && entry <= query.maxT ) {
+        if ( entry >= query.getMinT() && entry <= query.getMaxT() ) {
             RayCrossing crossing(entry, this, RayCrossingKind::Entering);
-            crossing.surfaceIndex = intervals.get(i).startSurface;
+            crossing.setSurfaceIndex(intervals.get(i).startSurface);
             sink.crossing(crossing);
         }
-        if ( exit >= query.minT && exit <= query.maxT ) {
+        if ( exit >= query.getMinT() && exit <= query.getMaxT() ) {
             RayCrossing crossing(exit, this, RayCrossingKind::Leaving);
-            crossing.surfaceIndex = intervals.get(i).endSurface;
+            crossing.setSurfaceIndex(intervals.get(i).endSurface);
             sink.crossing(crossing);
         }
     }
@@ -769,13 +771,13 @@ Prism::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
 
 RayFirstHitStatus::Value
 Prism::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* result, RayBoundary* boundary) const
+    RayHit* resultRef, RayBoundary* boundaryRef) const
 {
-    if ( result != NULL ) {
-        result->clear();
+    if ( resultRef != NULL ) {
+        resultRef->clear();
     }
-    if ( boundary != NULL ) {
-        *boundary = RayBoundary();
+    if ( boundaryRef != NULL ) {
+        *boundaryRef = RayBoundary();
     }
     RayFirstHitStatus::Value invalid;
     if ( validateQuery(ray, query, invalid) ) {
@@ -787,25 +789,25 @@ Prism::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
     int surface = SURFACE_NONE;
     BOOLEAN overlap = FALSE;
     double t = firstSurfaceHit(ray,
-        Math::nextAfter(query.minT, Double::NEGATIVE_INFINITY),
+        Math::nextAfter(query.getMinT(), Double::NEGATIVE_INFINITY),
         surface, overlap);
 
     if ( overlap ) {
         return RayFirstHitStatus::Indeterminate;
     }
-    if ( Double::isNaN(t) || t > query.maxT ) {
+    if ( Double::isNaN(t) || t > query.getMaxT() ) {
         return RayFirstHitStatus::Miss;
     }
-    if ( boundary != NULL ) {
-        *boundary = RayBoundary(t, this, FALSE, surface);
+    if ( boundaryRef != NULL ) {
+        *boundaryRef = RayBoundary(t, this, FALSE, surface);
     }
-    if ( result != NULL ) {
-        result->setHitDistance(t);
-        if ( result->shouldStoreRay() ) {
-            result->setRay(ray.withT(t));
+    if ( resultRef != NULL ) {
+        resultRef->setHitDistance(t);
+        if ( resultRef->shouldStoreRay() ) {
+            resultRef->setRay(ray.withT(t));
         }
-        if ( result->needsAnySurfaceData() ) {
-            fillSurfaceData(ray, t, surface, result);
+        if ( resultRef->needsAnySurfaceData() ) {
+            fillSurfaceData(ray, t, surface, resultRef);
         }
     }
     return RayFirstHitStatus::Hit;
@@ -813,13 +815,13 @@ Prism::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
 
 RayFirstHitStatus::Value
 Prism::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-    RayHit* hit) const
+    RayHit* hitRef) const
 {
-    if ( hit != NULL ) {
-        hit->clear();
+    if ( hitRef != NULL ) {
+        hitRef->clear();
     }
-    if ( hit == NULL || boundary.geometry != this ||
-         !Double::isFinite(boundary.t) ) {
+    if ( hitRef == NULL || boundary.getGeometry() != this ||
+         !Double::isFinite(boundary.getT()) ) {
         return RayFirstHitStatus::InvalidInput;
     }
     if ( boundary.getInstanceCount() != 0 ) {
@@ -827,21 +829,21 @@ Prism::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
     }
     RayBoundary found;
     RayFirstHitStatus::Value status = queryFirstHit(ray,
-        RayCrossingQuery(boundary.t, boundary.t), NULL, &found);
+        RayCrossingQuery(boundary.getT(), boundary.getT()), NULL, &found);
     if ( status != RayFirstHitStatus::Hit ) {
         return status;
     }
-    hit->setHitDistance(boundary.t);
-    if ( hit->shouldStoreRay() ) {
-        hit->setRay(ray.withT(boundary.t));
+    hitRef->setHitDistance(boundary.getT());
+    if ( hitRef->shouldStoreRay() ) {
+        hitRef->setRay(ray.withT(boundary.getT()));
     }
-    int surface = boundary.surfaceIndex >= SURFACE_BOTTOM &&
-        boundary.surfaceIndex < SURFACE_FIRST_WALL + base.size() ?
-        (int)boundary.surfaceIndex : (int)found.surfaceIndex;
-    fillSurfaceData(ray, boundary.t, surface, hit);
-    if ( boundary.normalReversed && hit->needsNormal() &&
-         (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL) != 0 ) {
-        hit->normal = hit->normal.multiply(-1);
+    int surface = boundary.getSurfaceIndex() >= SURFACE_BOTTOM &&
+        boundary.getSurfaceIndex() < SURFACE_FIRST_WALL + base.size() ?
+        (int)boundary.getSurfaceIndex() : (int)found.getSurfaceIndex();
+    fillSurfaceData(ray, boundary.getT(), surface, hitRef);
+    if ( boundary.isNormalReversed() && hitRef->needsNormal() &&
+         (hitRef->getAvailableDetailMask() & RayHit::DETAIL_NORMAL) != 0 ) {
+        hitRef->setNormal(hitRef->getNormal().multiply(-1));
     }
     return RayFirstHitStatus::Hit;
 }
@@ -852,7 +854,7 @@ Prism::classifyRay(const Ray& ray, const RayCrossingQuery& query,
 {
     long int i;
     result.clear();
-    if ( query.minT >= query.maxT ) {
+    if ( query.getMinT() >= query.getMaxT() ) {
         return RaySolidQueryStatus::InvalidInput;
     }
     RayFirstHitStatus::Value invalid;
@@ -870,29 +872,29 @@ Prism::classifyRay(const Ray& ray, const RayCrossingQuery& query,
     BOOLEAN startsInside = FALSE;
 
     for ( i = 0; i < intervals.size(); i++ ) {
-        if ( query.minT > intervals.get(i).start &&
-             query.minT <= intervals.get(i).end ) {
+        if ( query.getMinT() > intervals.get(i).start &&
+             query.getMinT() <= intervals.get(i).end ) {
             startsInside = TRUE;
         }
     }
-    if ( !result.insideSegments.add(startsInside) ) {
+    if ( !result.getInsideSegments().add(startsInside) ) {
         return RaySolidQueryStatus::Indeterminate;
     }
     for ( i = 0; i < intervals.size(); i++ ) {
         double entry = intervals.get(i).start;
         double exit = intervals.get(i).end;
-        if ( entry >= query.minT && entry <= query.maxT ) {
-            if ( !result.boundaries.add(RaySolidBoundary(entry, this, FALSE,
+        if ( entry >= query.getMinT() && entry <= query.getMaxT() ) {
+            if ( !result.getBoundaries().add(RaySolidBoundary(entry, this, FALSE,
                      intervals.get(i).startSurface)) ||
-                 !result.insideSegments.add(TRUE) ) {
+                 !result.getInsideSegments().add(TRUE) ) {
                 result.clear();
                 return RaySolidQueryStatus::Indeterminate;
             }
         }
-        if ( exit >= query.minT && exit <= query.maxT ) {
-            if ( !result.boundaries.add(RaySolidBoundary(exit, this, FALSE,
+        if ( exit >= query.getMinT() && exit <= query.getMaxT() ) {
+            if ( !result.getBoundaries().add(RaySolidBoundary(exit, this, FALSE,
                      intervals.get(i).endSurface)) ||
-                 !result.insideSegments.add(FALSE) ) {
+                 !result.getInsideSegments().add(FALSE) ) {
                 result.clear();
                 return RaySolidQueryStatus::Indeterminate;
             }
@@ -963,6 +965,7 @@ Prism::getBounds(GeometryBounds& result) const
 double*
 Prism::getMinMax() const
 {
+    /// OWN: returned to the caller.
     double* minmax = new double[6];
 
     minmax[0] = minX;
@@ -985,15 +988,16 @@ Prism::exportToPolyhedralBoundedSolid()
 PolyhedralBoundedSolid*
 Prism::buildPolyhedralBoundedSolid()
 {
+    /// OWN: handed to `parentSolidRef`, returned to the caller.
     PolyhedralBoundedSolid* solid = new PolyhedralBoundedSolid();
     int n = (int)base.size();
     int i;
 
     PolyhedralBoundedSolidEulerOperators::mvfs(solid,
-        Vector3Dd(base.get(0).x, base.get(0).y, 0.0), 1, 1);
+        Vector3Dd(base.get(0).x(), base.get(0).y(), 0.0), 1, 1);
     for ( i = 1; i < n; i++ ) {
         PolyhedralBoundedSolidEulerOperators::smev(solid, 1, i, i + 1,
-            Vector3Dd(base.get(i).x, base.get(i).y, 0.0));
+            Vector3Dd(base.get(i).x(), base.get(i).y(), 0.0));
     }
     PolyhedralBoundedSolidEulerOperators::smef(solid, 1, n, 1, 2);
     Matrix4x4d t;

@@ -25,18 +25,33 @@ public:
     the standard error. While the log is closed they go to the standard error
     too. The log stays owned by the caller.
     */
-    static void setOutput(LogFile *log);
+    /// BORROW: `logRef`: log of the caller, or null; must live until it is replaced; never deleted
+    /// here.
+    static void setOutput(LogFile *logRef);
+    /// BORROW (return): attribute `outputRef`; never deleted by the caller.
     static LogFile *getOutput();
+    /**
+    Makes the reports go to the standard error again if `logRef` is the
+    current output. The destructor of LogFile calls it, so a deleted log is
+    never used.
+    */
+    /// BORROW: `logRef`: only compared; never deleted here.
+    static void forgetOutput(const LogFile *logRef);
 
     static void reportMessage(const String& className, int level, const String& method, const String& message);
-    static void reportMessageWithException(const String& className, int level, const String& method, const String& message, const Throwable* cause);
+    /// BORROW: `causeRef`: valid during the call; never deleted here.
+    static void reportMessageWithException(const String& className, int level, const String& method, const String& message, const Throwable* causeRef);
 
 private:
     static BOOLEAN withSystemExit;
     static BOOLEAN withFatalExceptions;
-    static LogFile *output;
+    /// BORROW: log of the program, or null; the destructor of the log sets it to null. Thread
+    /// safety: not protected; set it before starting threads that report, and delete the log after
+    /// they end.
+    static LogFile *outputRef;
     static void println(const String& line);
-    static void processFatalError(const String& method, const String& message, const Throwable* cause);
+    /// BORROW: `causeRef`: valid during the call; never deleted here.
+    static void processFatalError(const String& method, const String& message, const Throwable* causeRef);
 };
 
 

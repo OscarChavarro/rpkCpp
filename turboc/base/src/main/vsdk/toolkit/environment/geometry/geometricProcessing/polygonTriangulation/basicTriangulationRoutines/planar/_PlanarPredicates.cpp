@@ -160,14 +160,18 @@ public:
 // Coordinates of a point, or of the vector between two points.
 template <class Number>
 class _Coordinates {
-public:
+private:
     Number x;
     Number y;
 
-    explicit _Coordinates(const Vector2Dd& point) : x(point.x), y(point.y) {}
+public:
+    explicit _Coordinates(const Vector2Dd& point) : x(point.x()), y(point.y()) {}
 
     _Coordinates(const _Coordinates& from, const _Coordinates& to)
         : x(to.x - from.x), y(to.y - from.y) {}
+
+    Number getX() const { return x; }
+    Number getY() const { return y; }
 };
 
 // The polynomials of the predicates. Each `find...` function returns false when the number does not
@@ -177,12 +181,12 @@ class _PlanarPolynomials {
 public:
     static Number determinant(const _Coordinates<Number>& u, const _Coordinates<Number>& v)
     {
-        return u.x * v.y - u.y * v.x;
+        return u.getX() * v.getY() - u.getY() * v.getX();
     }
 
     static Number dotProduct(const _Coordinates<Number>& u, const _Coordinates<Number>& v)
     {
-        return u.x * v.x + u.y * v.y;
+        return u.getX() * v.getX() + u.getY() * v.getY();
     }
 
     static BOOLEAN findOrientation(const Vector2Dd& p, const Vector2Dd& q, const Vector2Dd& r, int& sign)
@@ -234,12 +238,12 @@ public:
         // Everything is relative to the first corner of the triangle, where the
         // circumcenter is (q2*r.y - r2*q.y, r2*q.x - q2*r.x) / (2*determinant(q, r)),
         // with q2 and r2 the squared lengths of q and r.
-        const _Coordinates<Number> origin(triangle.corners[0]);
-        const _Coordinates<Number> q(origin, _Coordinates<Number>(triangle.corners[1]));
-        const _Coordinates<Number> r(origin, _Coordinates<Number>(triangle.corners[2]));
-        const _Coordinates<Number> source(segment.source);
+        const _Coordinates<Number> origin(triangle.getCorners()[0]);
+        const _Coordinates<Number> q(origin, _Coordinates<Number>(triangle.getCorners()[1]));
+        const _Coordinates<Number> r(origin, _Coordinates<Number>(triangle.getCorners()[2]));
+        const _Coordinates<Number> source(segment.getSource());
         const _Coordinates<Number> start(origin, source);
-        const _Coordinates<Number> direction(source, _Coordinates<Number>(segment.target));
+        const _Coordinates<Number> direction(source, _Coordinates<Number>(segment.getTarget()));
         const Number doubleArea = determinant(q, r);
         const Number result =
             dotProduct(r, r) * dotProduct(direction, q) -
@@ -266,18 +270,18 @@ static double larger(double a, double b)
 
 int _PlanarPredicates::compareX(const Vector2Dd& p, const Vector2Dd& q)
 {
-    return compare(p.x, q.x);
+    return compare(p.x(), q.x());
 }
 
 int _PlanarPredicates::compareY(const Vector2Dd& p, const Vector2Dd& q)
 {
-    return compare(p.y, q.y);
+    return compare(p.y(), q.y());
 }
 
 int _PlanarPredicates::compareXY(const Vector2Dd& p, const Vector2Dd& q)
 {
-    const int order = compare(p.x, q.x);
-    return order != 0 ? order : compare(p.y, q.y);
+    const int order = compare(p.x(), q.x());
+    return order != 0 ? order : compare(p.y(), q.y());
 }
 
 /**
@@ -295,10 +299,10 @@ int _PlanarPredicates::compareXY(const Vector2Dd& p, const Vector2Dd& q)
  */
 int _PlanarPredicates::orientation(const Vector2Dd& p, const Vector2Dd& q, const Vector2Dd& r)
 {
-    const double pqx = q.x - p.x;
-    const double pqy = q.y - p.y;
-    const double prx = r.x - p.x;
-    const double pry = r.y - p.y;
+    const double pqx = q.x() - p.x();
+    const double pqy = q.y() - p.y();
+    const double prx = r.x() - p.x();
+    const double pry = r.y() - p.y();
     const double xExtent = larger(fabs(pqx), fabs(prx));
     const double yExtent = larger(fabs(pqy), fabs(pry));
     const double smallest = smaller(xExtent, yExtent);
@@ -334,16 +338,16 @@ int _PlanarPredicates::orientation(const Vector2Dd& p, const Vector2Dd& q, const
 int _PlanarPredicates::sideOfOrientedCircle(const Vector2Dd& p, const Vector2Dd& q,
     const Vector2Dd& r, const Vector2Dd& t)
 {
-    const double pqx = q.x - p.x;
-    const double pqy = q.y - p.y;
-    const double prx = r.x - p.x;
-    const double pry = r.y - p.y;
-    const double ptx = t.x - p.x;
-    const double pty = t.y - p.y;
-    const double qtx = t.x - q.x;
-    const double qty = t.y - q.y;
-    const double qrx = r.x - q.x;
-    const double qry = r.y - q.y;
+    const double pqx = q.x() - p.x();
+    const double pqy = q.y() - p.y();
+    const double prx = r.x() - p.x();
+    const double pry = r.y() - p.y();
+    const double ptx = t.x() - p.x();
+    const double pty = t.y() - p.y();
+    const double qtx = t.x() - q.x();
+    const double qty = t.y() - q.y();
+    const double qrx = r.x() - q.x();
+    const double qry = r.y() - q.y();
     double xExtent = larger(fabs(pqx), fabs(prx));
     xExtent = larger(xExtent, larger(fabs(ptx), larger(fabs(qtx), fabs(qrx))));
     double yExtent = larger(fabs(pqy), fabs(pry));
@@ -405,18 +409,18 @@ int _PlanarPredicates::sideOfCircumcenter(const _PlanarSegment& segment, const _
 
 BOOLEAN _PlanarPredicates::intersects(const _PlanarBox& box, const _PlanarSegment& segment)
 {
-    const Vector2Dd& p = segment.source;
-    const Vector2Dd& q = segment.target;
-    if (larger(p.x, q.x) < box.xMin || smaller(p.x, q.x) > box.xMax ||
-        larger(p.y, q.y) < box.yMin || smaller(p.y, q.y) > box.yMax) {
+    const Vector2Dd& p = segment.getSource();
+    const Vector2Dd& q = segment.getTarget();
+    if (larger(p.x(), q.x()) < box.getXMin() || smaller(p.x(), q.x()) > box.getXMax() ||
+        larger(p.y(), q.y()) < box.getYMin() || smaller(p.y(), q.y()) > box.getYMax()) {
         return FALSE;
     }
 
     // The line of the segment only misses the box when it leaves the four
     // corners strictly on the same side.
-    const int side = orientation(p, q, Vector2Dd(box.xMin, box.yMin));
+    const int side = orientation(p, q, Vector2Dd(box.getXMin(), box.getYMin()));
     return side == 0 ||
-        side != orientation(p, q, Vector2Dd(box.xMax, box.yMin)) ||
-        side != orientation(p, q, Vector2Dd(box.xMax, box.yMax)) ||
-        side != orientation(p, q, Vector2Dd(box.xMin, box.yMax));
+        side != orientation(p, q, Vector2Dd(box.getXMax(), box.getYMin())) ||
+        side != orientation(p, q, Vector2Dd(box.getXMax(), box.getYMax())) ||
+        side != orientation(p, q, Vector2Dd(box.getXMin(), box.getYMax()));
 }

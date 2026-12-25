@@ -39,6 +39,7 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     RGBImageFloatUncompressed();
@@ -46,7 +47,9 @@ public:
 
     virtual int getSizeInBytes() const;
     /** Also moves the pixels the image holds to the new allocator */
-    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this image; never
+    /// deleted here.
+    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef);
 
     /// Allocates the image with all of its components set to zero
     virtual BOOLEAN init(int width, int height);
@@ -57,11 +60,14 @@ public:
     void putPixel(int x, int y, const ColorRgb& color);
     ColorRgb getPixel(int x, int y) const;
 
-    virtual void putPixelRgb(int x, int y, RGBPixel* p);
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    virtual void putPixelRgb(int x, int y, RGBPixel* pRef);
 
+    /// OWN (return): new object; the caller deletes it.
     virtual RGBPixel* getPixelRgb(int x, int y) const;
 
-    virtual void getPixelRgb(int x, int y, RGBPixel* p) const;
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    virtual void getPixelRgb(int x, int y, RGBPixel* pRef) const;
 
     virtual int getXSize() const;
 

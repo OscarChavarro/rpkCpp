@@ -135,6 +135,7 @@ public:
     */
     inline double component(int axis) const { return axis == 0 ? x_ : (axis == 1 ? y_ : z_); }
 
+    /// OWN (return): new array; the caller releases it with `delete[]`.
     float* exportToFloatArrayVector() const;
     double obtainSphericalThetaAngle() const;
     double obtainSphericalPhiAngle() const;
@@ -158,6 +159,7 @@ public:
         result = 31u * result + hashDouble(z_);
         return (int)result;
     }
+    /// OWN (return): new object; the caller deletes it.
     String* toString() const;
 
 private:

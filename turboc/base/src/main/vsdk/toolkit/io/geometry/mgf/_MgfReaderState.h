@@ -37,7 +37,11 @@ class _MgfReaderState : public MgfWarningReporter {
     _MgfReaderState &operator=(const _MgfReaderState &);
 
   public:
-    _MgfReaderState(const MgfReaderConfiguration &inConfiguration, MgfIncludeResolver *includes, MgfSceneBuilder *builder);
+    /// BORROW: `includesRef`: resolver of the caller of `MgfReader::read`, or null; must outlive
+    /// this state; never deleted here.
+    /// BORROW: `builderRef`: scene builder of the caller of `MgfReader::read`; must outlive this
+    /// state; never deleted here.
+    _MgfReaderState(const MgfReaderConfiguration &inConfiguration, MgfIncludeResolver *includesRef, MgfSceneBuilder *builderRef);
 
     const MgfReaderConfiguration &getConfiguration() const;
     _MgfInputStack &getInputs();
@@ -57,7 +61,8 @@ class _MgfReaderState : public MgfWarningReporter {
     _MgfTransformStack &getTransforms();
     const _MgfTransformStack &getTransforms() const;
 
-    void warning(const char *message);
+    /// BORROW: `messageRef`: valid during the call; never deleted here.
+    void warning(const char *messageRef);
 };
 
 #endif

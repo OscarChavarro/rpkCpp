@@ -26,8 +26,8 @@ export abstract class Sampler {
     ray = ray.withOrigin(thisNode.hit.getPoint());
     ray = ray.withDirection(dir);
 
-    newNode.depth = thisNode.depth + 1;
-    newNode.rayType = PathRayType.STOPS;
+    newNode.setDepth(thisNode.getDepth() + 1);
+    newNode.setRayType(PathRayType.STOPS);
     const hit = RayTools.findRayIntersection(
       sceneQuery,
       sceneSceneQueryWorkspace,
@@ -40,14 +40,14 @@ export abstract class Sampler {
     if (hit === null) {
       if (sceneBackground !== null) {
         newNode.hit.init(sceneBackground.bkgPatch, null, dir, null);
-        newNode.inDirT = dir;
-        newNode.inDirF = new Vector3Dd(dir.x(), dir.y(), dir.z());
-        newNode.pdfFromPrev = pdfDir;
-        newNode.geometricFactor = globalThis.Math.abs(thisNode.hit.getNormal().dotProduct(newNode.inDirT));
+        newNode.setInDirT(dir);
+        newNode.setInDirF(new Vector3Dd(dir.x(), dir.y(), dir.z()));
+        newNode.setPdfFromPrev(pdfDir);
+        newNode.setGeometricFactor(globalThis.Math.abs(thisNode.hit.getNormal().dotProduct(newNode.getInDirT())));
         newNode.inBsdf = thisNode.outBsdf;
         newNode.useBsdf = null;
         newNode.outBsdf = null;
-        newNode.rayType = PathRayType.ENVIRONMENT;
+        newNode.setRayType(PathRayType.ENVIRONMENT);
         const newFlags = newNode.hit.getFlags() | RayHitFlag.FRONT;
         newNode.hit.setFlags(newFlags);
 
@@ -62,17 +62,17 @@ export abstract class Sampler {
       newNode.hit.setNormal(normal);
     }
 
-    newNode.inDirT = ray.getDirection();
-    newNode.inDirF = newNode.inDirT.multiply(-1.0);
+    newNode.setInDirT(ray.getDirection());
+    newNode.setInDirF(newNode.getInDirT().multiply(-1.0));
 
-    if (newNode.hit.getNormal().dotProduct(newNode.inDirF) < 0.0) {
+    if (newNode.hit.getNormal().dotProduct(newNode.getInDirF()) < 0.0) {
       return false;
     }
 
     let tmpVec = new Vector3Dd();
 
-    const cosA = globalThis.Math.abs(thisNode.hit.getNormal().dotProduct(newNode.inDirT));
-    const cosB = globalThis.Math.abs(newNode.hit.getNormal().dotProduct(newNode.inDirT));
+    const cosA = globalThis.Math.abs(thisNode.hit.getNormal().dotProduct(newNode.getInDirT()));
+    const cosB = globalThis.Math.abs(newNode.hit.getNormal().dotProduct(newNode.getInDirT()));
     tmpVec = newNode.hit.getPoint().subtract(thisNode.hit.getPoint());
     const dist2 = tmpVec.lengthSquared();
 

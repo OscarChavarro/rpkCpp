@@ -55,7 +55,7 @@ Transforms, clips and projects the polygon to the viewport and depth range.
 The result is empty when nothing of the polygon is to be drawn.
 */
 ScreenPolygon
-PolygonRasterContext::projectPolygon(int numberOfVertices, const Vector3Dd *vertices) const {
+PolygonRasterContext::projectPolygon(int numberOfVertices, const Vector3Dd *verticesRef) const {
     const PolygonBox clipBox(-1.0, 1.0, -1.0, 1.0, -1.0, 1.0);
 
     if ( numberOfVertices < 3 || numberOfVertices > ScreenPolygon::MAXIMUM_SIDES_PER_POLYGON - 6 ) {
@@ -68,7 +68,7 @@ PolygonRasterContext::projectPolygon(int numberOfVertices, const Vector3Dd *vert
     PolygonVertex transformed[ScreenPolygon::MAXIMUM_SIDES_PER_POLYGON];
     for ( i = 0; i < numberOfVertices; i++ ) {
         const Vector4Dd v = transform.multiply(
-            Vector4Dd(vertices[i].x(), vertices[i].y(), vertices[i].z(), 1.0));
+            Vector4Dd(verticesRef[i].x(), verticesRef[i].y(), verticesRef[i].z(), 1.0));
         transformed[i] = PolygonVertex(v.x(), v.y(), v.z(), v.w(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     }
     const unsigned long mask =

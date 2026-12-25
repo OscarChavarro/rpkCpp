@@ -101,7 +101,7 @@ double CameraRaySampler::getViewPlaneHeight() const
     return upWithScale.length() / frontWithScale.length();
 }
 
-BOOLEAN CameraRaySampler::projectDirection(const Vector3Dd& direction, double* outX, double* outY) const
+BOOLEAN CameraRaySampler::projectDirection(const Vector3Dd& direction, double* outXRef, double* outYRef) const
 {
     if ( projectionMode == Camera::PROJECTION_MODE_ORTHOGONAL ) {
         return FALSE;
@@ -120,7 +120,7 @@ BOOLEAN CameraRaySampler::projectDirection(const Vector3Dd& direction, double* o
         return FALSE;
     }
 
-    *outX = viewportXSize/2.0 + u * viewportXSize;
-    *outY = viewportYSize/2.0 - v * viewportYSize;
+    *outXRef = viewportXSize/2.0 + u * viewportXSize;
+    *outYRef = viewportYSize/2.0 - v * viewportYSize;
     return TRUE;
 }

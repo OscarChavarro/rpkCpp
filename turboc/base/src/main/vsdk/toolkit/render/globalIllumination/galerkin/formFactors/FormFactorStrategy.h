@@ -20,100 +20,122 @@ class FormFactorStrategy {
     // Start of the search of the minimum and maximum of the kernel over the cubature nodes
     static const double KERNEL_BOUND_START;
 
+    /// BORROW: `rayRef`, `candidatesRef`, `visibilityWorkspaceRef`, `formFactorWorkspaceRef`,
+    /// `shadowCacheRef`, `galerkinStateRef`: valid during the call; never deleted here.
     static int
     shadowTestDiscretization(
-        Ray *ray,
-        const GalerkinCandidateList *candidates,
-        GalerkinVisibilityWorkspace *visibilityWorkspace,
-        FormFactorWorkspace *formFactorWorkspace,
-        ShadowCache *shadowCache,
+        Ray *rayRef,
+        const GalerkinCandidateList *candidatesRef,
+        GalerkinVisibilityWorkspace *visibilityWorkspaceRef,
+        FormFactorWorkspace *formFactorWorkspaceRef,
+        ShadowCache *shadowCacheRef,
         double minimumDistance,
         BOOLEAN isSceneGeometry,
         BOOLEAN isClusteredGeometry,
-        const GalerkinState *galerkinState,
+        const GalerkinState *galerkinStateRef,
         const GalerkinRayExclusions &exclusions,
         double epsilon);
 
+    /// BORROW: `elementRef`, `galerkinStateRef`, `crRef`, `xRef`: valid during the call; never
+    /// deleted here.
     static void
     determineNodes(
-        const GalerkinElement *element,
+        const GalerkinElement *elementRef,
         GalerkinRole role,
-        const GalerkinState *galerkinState,
-        const CubatureRule **cr,
-        Vector3Dd x[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES]);
+        const GalerkinState *galerkinStateRef,
+        const CubatureRule **crRef,
+        Vector3Dd xRef[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES]);
 
+    /// BORROW: `shadowCacheRef`, `visibilityWorkspaceRef`, `formFactorWorkspaceRef`, `xRef`,
+    /// `yRef`, `shadowGeometryListRef`, `galerkinStateRef`: valid during the call; never deleted
+    /// here.
+    /// ARENA: `receiverElementRef`, `sourceElementRef`: element of the `GalerkinElementTable` of
+    /// the state; deleted with its tree by the solver.
     static double
     evaluatePointsPairKernel(
-        ShadowCache *shadowCache,
-        GalerkinVisibilityWorkspace *visibilityWorkspace,
-        FormFactorWorkspace *formFactorWorkspace,
-        const Vector3Dd *x,
-        const Vector3Dd *y,
-        const GalerkinElement *receiverElement,
-        const GalerkinElement *sourceElement,
-        const GalerkinCandidateList *shadowGeometryList,
+        ShadowCache *shadowCacheRef,
+        GalerkinVisibilityWorkspace *visibilityWorkspaceRef,
+        FormFactorWorkspace *formFactorWorkspaceRef,
+        const Vector3Dd *xRef,
+        const Vector3Dd *yRef,
+        const GalerkinElement *receiverElementRef,
+        const GalerkinElement *sourceElementRef,
+        const GalerkinCandidateList *shadowGeometryListRef,
         BOOLEAN isSceneGeometry,
         BOOLEAN isClusteredGeometry,
-        const GalerkinState *galerkinState,
+        const GalerkinState *galerkinStateRef,
         const GalerkinRayExclusions &exclusions,
         double epsilon);
 
+    /// BORROW: `twoPatchesInteractionRef`, `receiverCubatureRuleRef`, `sourceCubatureRuleRef`,
+    /// `GxyRef`, `galerkinStateRef`: valid during the call; never deleted here.
     static void
     dHighOrdAreaTAreaFormFactor(
-        Interaction *twoPatchesInteraction,
-        const CubatureRule *receiverCubatureRule,
-        const CubatureRule *sourceCubatureRule,
-        const double Gxy[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES],
-        const GalerkinState *galerkinState);
+        Interaction *twoPatchesInteractionRef,
+        const CubatureRule *receiverCubatureRuleRef,
+        const CubatureRule *sourceCubatureRuleRef,
+        const double GxyRef[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES],
+        const GalerkinState *galerkinStateRef);
 
+    /// BORROW: `receiverCubatureRuleRef`, `receiverElementRef`, `sourceRadianceRef`,
+    /// `deltaRadianceRef`, `linkRef`: valid during the call; never deleted here.
     static inline void
     computeInteractionError(
-        const CubatureRule *receiverCubatureRule,
-        const GalerkinElement *receiverElement,
+        const CubatureRule *receiverCubatureRuleRef,
+        const GalerkinElement *receiverElementRef,
         double gMin,
         double gMax,
-        const ColorRgb *sourceRadiance,
-        double deltaRadiance[][3],
-        Interaction *link);
+        const ColorRgb *sourceRadianceRef,
+        double deltaRadianceRef[][3],
+        Interaction *linkRef);
 
+    /// BORROW: `receiverCubatureRuleRef`, `sourceCubatureRuleRef`, `GxyRef`: valid during the call;
+    /// never deleted here.
     static void
     boundPointToAreaFormFactors(
-        const CubatureRule *receiverCubatureRule,
-        const CubatureRule *sourceCubatureRule,
+        const CubatureRule *receiverCubatureRuleRef,
+        const CubatureRule *sourceCubatureRuleRef,
         double sourceArea,
-        double Gxy[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES]);
+        double GxyRef[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES]);
 
+    /// BORROW: `receiverCubatureRuleRef`, `sourceCubatureRuleRef`, `GxyRef`, `sourceElementRef`,
+    /// `receiverElementRef`, `sourceBasisRef`, `receiverBasisRef`, `sourceRadianceRef`, `gMinRef`,
+    /// `gMaxRef`, `deltaRadianceRef`, `twoPatchesInteractionRef`: valid during the call; never
+    /// deleted here.
     static inline void
     computeInteractionFormFactor(
-        const CubatureRule *receiverCubatureRule,
-        const CubatureRule *sourceCubatureRule,
-        const double Gxy[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES],
-        const GalerkinElement *sourceElement,
-        const GalerkinElement *receiverElement,
-        const GalerkinBasis *sourceBasis,
-        const GalerkinBasis *receiverBasis,
-        const ColorRgb *sourceRadiance,
-        double *gMin,
-        double *gMax,
-        double deltaRadiance[][3],
-        Interaction *twoPatchesInteraction);
+        const CubatureRule *receiverCubatureRuleRef,
+        const CubatureRule *sourceCubatureRuleRef,
+        const double GxyRef[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES],
+        const GalerkinElement *sourceElementRef,
+        const GalerkinElement *receiverElementRef,
+        const GalerkinBasis *sourceBasisRef,
+        const GalerkinBasis *receiverBasisRef,
+        const ColorRgb *sourceRadianceRef,
+        double *gMinRef,
+        double *gMaxRef,
+        double deltaRadianceRef[][3],
+        Interaction *twoPatchesInteractionRef);
 
   public:
     /**
     Warns that two cubature nodes of an element pair are too close to interact
     */
+    /// BORROW: `receiverElementRef`, `sourceElementRef`: valid during the call; never deleted here.
     static void
-    reportNodesTooClose(const GalerkinElement *receiverElement, const GalerkinElement *sourceElement);
+    reportNodesTooClose(const GalerkinElement *receiverElementRef, const GalerkinElement *sourceElementRef);
 
+    /// BORROW: `visibilityWorkspaceRef`, `formFactorWorkspaceRef`, `geometryShadowListRef`,
+    /// `linkRef`, `galerkinStateRef`: valid during the call; never deleted here.
     static void
     cmptAreaTAreaFormFactorVis(
-        GalerkinVisibilityWorkspace *visibilityWorkspace,
-        FormFactorWorkspace *formFactorWorkspace,
-        const GalerkinCandidateList *geometryShadowList,
+        GalerkinVisibilityWorkspace *visibilityWorkspaceRef,
+        FormFactorWorkspace *formFactorWorkspaceRef,
+        const GalerkinCandidateList *geometryShadowListRef,
         BOOLEAN isSceneGeometry,
         BOOLEAN isClusteredGeometry,
-        Interaction *link,
-        const GalerkinState *galerkinState,
+        Interaction *linkRef,
+        const GalerkinState *galerkinStateRef,
         double epsilon);
 };
 

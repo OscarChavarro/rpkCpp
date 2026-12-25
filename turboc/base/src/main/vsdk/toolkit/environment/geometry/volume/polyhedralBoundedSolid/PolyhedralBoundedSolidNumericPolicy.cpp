@@ -52,13 +52,14 @@ double PolyhedralBoundedSolidNumericPolicy::clamp(double value, double min,
 }
 
 double PolyhedralBoundedSolidNumericPolicy::estimateSolidScale(
-    const PolyhedralBoundedSolid* solid)
+    const PolyhedralBoundedSolid* solidRef)
 {
-    if ( solid == NULL ) {
+    if ( solidRef == NULL ) {
         return DEFAULT_SCALE;
     }
 
-    double* minMax = solid->getMinMax();
+    /// OWN: deleted in this function.
+    double* minMax = solidRef->getMinMax();
     if ( minMax == NULL ) {
         return DEFAULT_SCALE;
     }
@@ -109,9 +110,9 @@ double PolyhedralBoundedSolidNumericPolicy::diagonalSize(double minX, double min
     return sanitizeScale(sqrt(dx*dx + dy*dy + dz*dz));
 }
 
-double PolyhedralBoundedSolidNumericPolicy::estimateFaceScale(_PolyhedralBoundedSolidFace* face)
+double PolyhedralBoundedSolidNumericPolicy::estimateFaceScale(_PolyhedralBoundedSolidFace* faceRef)
 {
-    if ( face == 0 ) {
+    if ( faceRef == 0 ) {
         return DEFAULT_SCALE;
     }
 
@@ -123,17 +124,20 @@ double PolyhedralBoundedSolidNumericPolicy::estimateFaceScale(_PolyhedralBounded
     double maxZ = -HUGE_VAL;
     BOOLEAN found = FALSE;
 
-    for ( long int i = 0; i < face->boundariesList.size(); ++i ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        if ( loop == 0 ) {
+    for ( long int i = 0; i < faceRef->getBoundariesList().size(); ++i ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(i);
+        if ( loopRef == 0 ) {
             continue;
         }
-        for ( long int j = 0; j < loop->halfEdgesList.size(); ++j ) {
-            _PolyhedralBoundedSolidHalfEdge* he = loop->halfEdgesList.get(j);
-            if ( he == 0 || he->startingVertex == 0 ) {
+        for ( long int j = 0; j < loopRef->getHalfEdgesList().size(); ++j ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidHalfEdge* heRef = loopRef->getHalfEdgesList().get(j);
+            if ( heRef == 0 || heRef->getStartingVertex() == 0 ) {
                 continue;
             }
-            Vector3Dd p = he->startingVertex->position;
+            Vector3Dd p = heRef->getStartingVertex()->getPosition();
             found = TRUE;
             if ( p.x() < minX ) minX = p.x();
             if ( p.y() < minY ) minY = p.y();
@@ -188,22 +192,22 @@ PolyhedralBoundedSolidNumericPolicy::fromScale(double modelScale)
 }
 
 PolyhedralBoundedSolidNumericPolicy::ToleranceContext
-PolyhedralBoundedSolidNumericPolicy::forSolid(const PolyhedralBoundedSolid* solid)
+PolyhedralBoundedSolidNumericPolicy::forSolid(const PolyhedralBoundedSolid* solidRef)
 {
-    return fromScale(estimateSolidScale(solid));
+    return fromScale(estimateSolidScale(solidRef));
 }
 
 PolyhedralBoundedSolidNumericPolicy::ToleranceContext
-PolyhedralBoundedSolidNumericPolicy::forSolids(const PolyhedralBoundedSolid* a,
-                                               const PolyhedralBoundedSolid* b)
+PolyhedralBoundedSolidNumericPolicy::forSolids(const PolyhedralBoundedSolid* aRef,
+                                               const PolyhedralBoundedSolid* bRef)
 {
-    return fromScale(Math::max(estimateSolidScale(a), estimateSolidScale(b)));
+    return fromScale(Math::max(estimateSolidScale(aRef), estimateSolidScale(bRef)));
 }
 
 PolyhedralBoundedSolidNumericPolicy::ToleranceContext
-PolyhedralBoundedSolidNumericPolicy::forFace(_PolyhedralBoundedSolidFace* face)
+PolyhedralBoundedSolidNumericPolicy::forFace(_PolyhedralBoundedSolidFace* faceRef)
 {
-    return fromScale(estimateFaceScale(face));
+    return fromScale(estimateFaceScale(faceRef));
 }
 
 PolyhedralBoundedSolidNumericPolicy::ToleranceContext
@@ -250,10 +254,10 @@ BOOLEAN PolyhedralBoundedSolidNumericPolicy::pointsSeparated(const Vector3Dd& a,
 }
 
 int PolyhedralBoundedSolidNumericPolicy::testPointInside(
-    _PolyhedralBoundedSolidFace* face, const Vector3Dd& point,
+    _PolyhedralBoundedSolidFace* faceRef, const Vector3Dd& point,
     const ToleranceContext& context)
 {
-    return face->testPointInside(point, context.bigEpsilon());
+    return faceRef->testPointInside(point, context.bigEpsilon());
 }
 
 BOOLEAN PolyhedralBoundedSolidNumericPolicy::vectorsColinear(const Vector3Dd& a,
@@ -284,12 +288,12 @@ double PolyhedralBoundedSolidNumericPolicy::orientationTolerance2D(
     const Vector2Dd& a, const Vector2Dd& b, const Vector2Dd& c,
     const ToleranceContext& context)
 {
-    double lx = Math::max(Math::max(Cpp98Support::abs(a.x - b.x),
-                                  Cpp98Support::abs(a.x - c.x)),
-                         Cpp98Support::abs(b.x - c.x));
-    double ly = Math::max(Math::max(Cpp98Support::abs(a.y - b.y),
-                                  Cpp98Support::abs(a.y - c.y)),
-                         Cpp98Support::abs(b.y - c.y));
+    double lx = Math::max(Math::max(Cpp98Support::abs(a.x() - b.x()),
+                                  Cpp98Support::abs(a.x() - c.x())),
+                         Cpp98Support::abs(b.x() - c.x()));
+    double ly = Math::max(Math::max(Cpp98Support::abs(a.y() - b.y()),
+                                  Cpp98Support::abs(a.y() - c.y())),
+                         Cpp98Support::abs(b.y() - c.y()));
     // The orientation is a cross product, |b - a| times the distance of
     // c from the line: a distance tolerance times the span. The span
     // used to be at least 1, which below unit size made the tolerance

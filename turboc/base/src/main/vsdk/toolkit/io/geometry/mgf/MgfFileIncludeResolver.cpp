@@ -6,6 +6,7 @@
 
 PersistenceElement *
 MgfFileIncludeResolver::open(const String &name) {
+    /// OWN: deleted in this function, handed to `compressed`, returned to the caller.
     FilePersistenceElement *file = FilePersistenceElement::open(name.c_str(), FilePersistenceElement::OPEN_READ);
     if ( file == NULL ) {
         // C++ port note: no String::format: the message is concatenated

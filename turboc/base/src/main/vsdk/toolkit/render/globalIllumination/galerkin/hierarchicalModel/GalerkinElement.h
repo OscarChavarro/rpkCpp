@@ -53,9 +53,14 @@ class GalerkinElement {
     static const Matrix2x2 quadToParentTransformMatrix[4];
     static const Matrix2x2 triangleToParentTransformMatrix[4];
 
-    explicit GalerkinElement(GalerkinState *inGalerkinState, int inNumber);
+    /// BORROW: `inGalerkinStateRef`: kept in attribute `galerkinStateRef` (see its owner); never
+    /// deleted here.
+    explicit GalerkinElement(GalerkinState *inGalerkinStateRef, int inNumber);
 
-    GalerkinElement *regularSubElementAtPoint(double *u, double *v);
+    /// BORROW: `uRef`, `vRef`: valid during the call; never deleted here.
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
+    GalerkinElement *regularSubElementAtPoint(double *uRef, double *vRef);
     void initTopLevel(int inFaceIndex);
     void initCluster(int inNode);
 
@@ -63,19 +68,28 @@ class GalerkinElement {
     // cannot be columns of a flat (shareable) table yet
     int faceIndex; // The face of a surface element in the face table of the state, -1 for a cluster
     int node; // The node of a cluster element in the geometry table of the state, -1 for a surface element
-    GalerkinState *galerkinState;
-    GalerkinElementTable *table; // The element table of galerkinState, where the row lives
+    /// BORROW: state of the solver; outlives its elements; never deleted here.
+    GalerkinState *galerkinStateRef;
+    /// BORROW: element table of the state; outlives its elements; never deleted here.
+    GalerkinElementTable *tableRef; // The element table of galerkinState, where the row lives
     int number; // The row of the element in the table
-    GalerkinLinkListTable *linkLists; // The link list table of galerkinState, where the list of
+    /// BORROW: link list table of the state; outlives its elements; never deleted here.
+    GalerkinLinkListTable *linkListsRef; // The link list table of galerkinState, where the list of
     int id; // Unique id of the element, from 1
-    GalerkinElement *parent; // Parent element in the hierarchy, or nullptr
+    /// ARENA: parent in the element or cluster tree of the solver, or null; never deleted here.
+    GalerkinElement *parentRef; // Parent element in the hierarchy, or NULL
     // The four regular sub-elements of a surface element (triangles and
-    // quadrilaterals are subdivided in four), or nullptr when not subdivided
+    // quadrilaterals are subdivided in four), or NULL when not subdivided
+    /// OWN: array and its 4 elements; deleted in the destructor.
     GalerkinElement **regularSubElements;
-    ArrayList<GalerkinElement *> *irregularSubElements; // Sub-elements of a cluster, or nullptr
+    /// OWN: the list only, deleted in the destructor; its clusters are deleted by
+    /// `ClusterCreationStrategy::destroyClusterHierarchy`, and its surface elements belong to the
+    /// state.
+    ArrayList<GalerkinElement *> *irregularSubElements; // Sub-elements of a cluster, or NULL
     // Relates the (u, v) parameters of a regular sub-element to those of its
-    // parent, nullptr for a top-level element
-    const Matrix2x2 *transformToParent;
+    // parent, NULL for a top-level element
+    /// BORROW: entry of the static transform tables of this class, or null; never deleted.
+    const Matrix2x2 *transformToParentRef;
 
     // Not copyable: declared, not defined
     GalerkinElement(const GalerkinElement &);
@@ -86,28 +100,45 @@ class GalerkinElement {
     int getNumber() const;
 
     /** Creates the top-level (surface) element of a face of the face table of the state */
-    static GalerkinElement *createTopLevel(GalerkinState *inGalerkinState, int inFaceIndex);
+    /// BORROW: `inGalerkinStateRef`: kept in attribute `galerkinStateRef` (see its owner); never
+    /// deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static GalerkinElement *createTopLevel(GalerkinState *inGalerkinStateRef, int inFaceIndex);
     /**
     Creates the cluster element of a node of the geometry table of the state;
     its area still needs to be determined
     */
-    static GalerkinElement *createCluster(GalerkinState *inGalerkinState, int inNode);
+    /// BORROW: `inGalerkinStateRef`: kept in attribute `galerkinStateRef` (see its owner); never
+    /// deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static GalerkinElement *createCluster(GalerkinState *inGalerkinStateRef, int inNode);
     ~GalerkinElement();
 
     static int getNumberOfElements();
     static int getNumberOfClusters();
     static int getNumberOfSurfaceElements();
     /** The top-level element of a face; a missing element is a fatal error */
-    static GalerkinElement *fromFaceIndex(const GalerkinState *galerkinState, int faceIndex);
+    /// BORROW: `galerkinStateRef`: valid during the call; never deleted here.
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
+    static GalerkinElement *fromFaceIndex(const GalerkinState *galerkinStateRef, int faceIndex);
     static void initializeBasis();
 
     void regularSubDivide(double epsilon);
-    GalerkinElement *regularLeafAtPoint(double *u, double *v);
-    int vertices(Vector3Dd *p) const;
-    int vertexRadiances(ColorRgb *radiances) const;
-    AxisAlignedBoundingBox *bounds(AxisAlignedBoundingBox *boundingBox) const;
+    /// BORROW: `uRef`, `vRef`: valid during the call; never deleted here.
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
+    GalerkinElement *regularLeafAtPoint(double *uRef, double *vRef);
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    int vertices(Vector3Dd *pRef) const;
+    /// BORROW: `radiancesRef`: valid during the call; never deleted here.
+    int vertexRadiances(ColorRgb *radiancesRef) const;
+    /// BORROW: `boundingBoxRef`: can be returned to the caller; never deleted here.
+    /// BORROW (return): parameter `boundingBoxRef`; never deleted by the caller.
+    AxisAlignedBoundingBox *bounds(AxisAlignedBoundingBox *boundingBoxRef) const;
     Vector3Dd midPoint() const;
-    void initPolygon(ShaftPolygon *polygon) const;
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    void initPolygon(ShaftPolygon *polygonRef) const;
     void reAllocCoefficients();
 
     // Element data kept in the table
@@ -116,9 +147,14 @@ class GalerkinElement {
     const ColorRgb &getRd() const;
     void setRd(const ColorRgb &value);
     /** Radiance coefficients (basis size of the element), in the table */
+    /// BORROW (return): result of `GalerkinElementTable::getRadiance`; never deleted by the caller.
     ColorRgb *getRadiance() const;
+    /// BORROW (return): result of `GalerkinElementTable::getReceivedRadiance`; never deleted by the
+    /// caller.
     ColorRgb *getReceivedRadiance() const;
-    /** Un-shot radiance coefficients, or nullptr when the iteration method has none */
+    /** Un-shot radiance coefficients, or NULL when the iteration method has none */
+    /// BORROW (return): result of `GalerkinElementTable::getUnShotRadiance`; never deleted by the
+    /// caller.
     ColorRgb *getUnShotRadiance() const;
     double getArea() const;
     void setArea(double value);
@@ -127,22 +163,37 @@ class GalerkinElement {
     BOOLEAN isCluster() const;
     int getId() const;
     void setId(int value);
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     GalerkinElement *getParent() const;
     /** Sets the parent pointer and the parent number column */
-    void setParent(GalerkinElement *value);
+    /// ARENA: `valueRef`: element of the `GalerkinElementTable` of the state; deleted with its tree
+    /// by the solver.
+    void setParent(GalerkinElement *valueRef);
+    /// BORROW (return): attribute `regularSubElements`; never deleted by the caller.
     GalerkinElement **getRegularSubElements() const;
     /** Sets the children pointers and the first regular child number column */
+    /// OWN: `value`: array and its 4 elements; ownership passes to this element; deleted in the
+    /// destructor.
     void setRegularSubElements(GalerkinElement **value);
+    /// BORROW (return): attribute `irregularSubElements`; never deleted by the caller.
     ArrayList<GalerkinElement *> *getIrregularSubElements() const;
+    /// OWN: `value`: list; ownership passes to this element, which must not have another one;
+    /// deleted in the destructor.
     void setIrregularSubElements(ArrayList<GalerkinElement *> *value);
+    /// BORROW (return): attribute `transformToParentRef`; never deleted by the caller.
     const Matrix2x2 *getTransformToParent() const;
-    void setTransformToParent(const Matrix2x2 *value);
+    /// BORROW: `valueRef`: kept in attribute `transformToParentRef` (see its owner); never deleted
+    /// here.
+    void setTransformToParent(const Matrix2x2 *valueRef);
     /**
     The transform from the (u, v) parameters of the element to those of its
-    top-level element, composed into transform, which is returned; nullptr
+    top-level element, composed into transform, which is returned; NULL
     (and transform untouched) for a top-level element
     */
-    Matrix2x2 *topTransform(Matrix2x2 *transform) const;
+    /// BORROW: `transformRef`: can be returned to the caller; never deleted here.
+    /// BORROW (return): parameter `transformRef`; never deleted by the caller.
+    Matrix2x2 *topTransform(Matrix2x2 *transformRef) const;
     /** Number of the parent, or -1 */
     int getParentNumber() const;
     /** Number of the first of the four (consecutive) regular children, or -1 */
@@ -181,14 +232,19 @@ class GalerkinElement {
     // the handle: like the former getInteractions(), it can be changed through
     // a const element
     int getNumberOfInteractions() const;
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction::release`.
     Interaction *getInteraction(int index) const;
     /** Appends the link to the list */
-    void addInteraction(const Interaction *link) const;
+    /// BORROW: `linkRef`: valid during the call; never deleted here.
+    void addInteraction(const Interaction *linkRef) const;
     /** Replaces the link at the index */
-    void setInteraction(int index, const Interaction *link) const;
+    /// BORROW: `linkRef`: valid during the call; never deleted here.
+    void setInteraction(int index, const Interaction *linkRef) const;
     /** Removes the links from the index on */
     void truncateInteractions(int size) const;
 
+    /// BORROW (return): attribute `galerkinStateRef`; never deleted by the caller.
     GalerkinState *getGalerkinState() const;
     /** The face of a surface element in the face table of the state, -1 for a cluster */
     int getFaceIndex() const;
@@ -207,62 +263,62 @@ GalerkinElement::getNumber() const {
 
 inline const ColorRgb &
 GalerkinElement::getEd() const {
-    return table->getEd(number);
+    return tableRef->getEd(number);
 }
 
 inline void
 GalerkinElement::setEd(const ColorRgb &value) {
-    table->setEd(number, value);
+    tableRef->setEd(number, value);
 }
 
 inline const ColorRgb &
 GalerkinElement::getRd() const {
-    return table->getRd(number);
+    return tableRef->getRd(number);
 }
 
 inline void
 GalerkinElement::setRd(const ColorRgb &value) {
-    table->setRd(number, value);
+    tableRef->setRd(number, value);
 }
 
 inline ColorRgb *
 GalerkinElement::getRadiance() const {
-    return table->getRadiance(number);
+    return tableRef->getRadiance(number);
 }
 
 inline ColorRgb *
 GalerkinElement::getReceivedRadiance() const {
-    return table->getReceivedRadiance(number);
+    return tableRef->getReceivedRadiance(number);
 }
 
 inline ColorRgb *
 GalerkinElement::getUnShotRadiance() const {
-    return table->getUnShotRadiance(number);
+    return tableRef->getUnShotRadiance(number);
 }
 
 inline double
 GalerkinElement::getArea() const {
-    return table->getArea(number);
+    return tableRef->getArea(number);
 }
 
 inline void
 GalerkinElement::setArea(double value) {
-    table->setArea(number, value);
+    tableRef->setArea(number, value);
 }
 
 inline unsigned char
 GalerkinElement::getFlags() const {
-    return table->getFlags(number);
+    return tableRef->getFlags(number);
 }
 
 inline void
 GalerkinElement::setFlags(unsigned char value) {
-    table->setFlags(number, value);
+    tableRef->setFlags(number, value);
 }
 
 inline BOOLEAN
 GalerkinElement::isCluster() const {
-    return (table->getFlags(number) & GalerkinElementFlags::IS_CLUSTER_MASK) != 0;
+    return (tableRef->getFlags(number) & GalerkinElementFlags::IS_CLUSTER_MASK) != 0;
 }
 
 inline int
@@ -277,7 +333,7 @@ GalerkinElement::setId(const int value) {
 
 inline GalerkinElement *
 GalerkinElement::getParent() const {
-    return parent;
+    return parentRef;
 }
 
 inline GalerkinElement **
@@ -297,147 +353,147 @@ GalerkinElement::setIrregularSubElements(ArrayList<GalerkinElement *> *value) {
 
 inline const Matrix2x2 *
 GalerkinElement::getTransformToParent() const {
-    return transformToParent;
+    return transformToParentRef;
 }
 
 inline void
-GalerkinElement::setTransformToParent(const Matrix2x2 *value) {
-    transformToParent = value;
+GalerkinElement::setTransformToParent(const Matrix2x2 *valueRef) {
+    transformToParentRef = valueRef;
 }
 
 inline int
 GalerkinElement::getParentNumber() const {
-    return table->getParent(number);
+    return tableRef->getParent(number);
 }
 
 inline int
 GalerkinElement::getFirstRegularChildNumber() const {
-    return table->getFirstRegularChild(number);
+    return tableRef->getFirstRegularChild(number);
 }
 
 inline double
 GalerkinElement::getPotential() const {
-    return table->getPotential(number);
+    return tableRef->getPotential(number);
 }
 
 inline void
 GalerkinElement::setPotential(double value) {
-    table->setPotential(number, value);
+    tableRef->setPotential(number, value);
 }
 
 inline double
 GalerkinElement::getReceivedPotential() const {
-    return table->getReceivedPotential(number);
+    return tableRef->getReceivedPotential(number);
 }
 
 inline void
 GalerkinElement::setReceivedPotential(double value) {
-    table->setReceivedPotential(number, value);
+    tableRef->setReceivedPotential(number, value);
 }
 
 inline double
 GalerkinElement::getUnShotPotential() const {
-    return table->getUnShotPotential(number);
+    return tableRef->getUnShotPotential(number);
 }
 
 inline void
 GalerkinElement::setUnShotPotential(double value) {
-    table->setUnShotPotential(number, value);
+    tableRef->setUnShotPotential(number, value);
 }
 
 inline double
 GalerkinElement::getDirectPotential() const {
-    return table->getDirectPotential(number);
+    return tableRef->getDirectPotential(number);
 }
 
 inline void
 GalerkinElement::setDirectPotential(double value) {
-    table->setDirectPotential(number, value);
+    tableRef->setDirectPotential(number, value);
 }
 
 inline double
 GalerkinElement::getMinimumArea() const {
-    return table->getMinimumArea(number);
+    return tableRef->getMinimumArea(number);
 }
 
 inline void
 GalerkinElement::setMinimumArea(double value) {
-    table->setMinimumArea(number, value);
+    tableRef->setMinimumArea(number, value);
 }
 
 inline double
 GalerkinElement::getBlockerSize() const {
-    return table->getBlockerSize(number);
+    return tableRef->getBlockerSize(number);
 }
 
 inline void
 GalerkinElement::setBlockerSize(double value) {
-    table->setBlockerSize(number, value);
+    tableRef->setBlockerSize(number, value);
 }
 
 inline int
 GalerkinElement::getNumberOfPatches() const {
-    return table->getNumberOfPatches(number);
+    return tableRef->getNumberOfPatches(number);
 }
 
 inline void
 GalerkinElement::setNumberOfPatches(int value) {
-    table->setNumberOfPatches(number, value);
+    tableRef->setNumberOfPatches(number, value);
 }
 
 inline GalerkinElementRenderMode
 GalerkinElement::getChildNumber() const {
-    return ((GalerkinElementRenderMode)(table->getChildNumber(number)));
+    return ((GalerkinElementRenderMode)(tableRef->getChildNumber(number)));
 }
 
 inline void
 GalerkinElement::setChildNumber(GalerkinElementRenderMode value) {
-    table->setChildNumber(number, value);
+    tableRef->setChildNumber(number, value);
 }
 
 inline char
 GalerkinElement::getBasisSize() const {
-    return table->getBasisSize(number);
+    return tableRef->getBasisSize(number);
 }
 
 inline void
 GalerkinElement::setBasisSize(char value) {
-    table->setBasisSize(number, value);
+    tableRef->setBasisSize(number, value);
 }
 
 inline char
 GalerkinElement::getBasisUsed() const {
-    return table->getBasisUsed(number);
+    return tableRef->getBasisUsed(number);
 }
 
 inline void
 GalerkinElement::setBasisUsed(char value) {
-    table->setBasisUsed(number, value);
+    tableRef->setBasisUsed(number, value);
 }
 
 inline int
 GalerkinElement::getNumberOfInteractions() const {
-    return linkLists->getSize(number);
+    return linkListsRef->getSize(number);
 }
 
 inline void
-GalerkinElement::addInteraction(const Interaction *link) const {
-    linkLists->add(number, link->getRow());
+GalerkinElement::addInteraction(const Interaction *linkRef) const {
+    linkListsRef->add(number, linkRef->getRow());
 }
 
 inline void
-GalerkinElement::setInteraction(int index, const Interaction *link) const {
-    linkLists->set(number, index, link->getRow());
+GalerkinElement::setInteraction(int index, const Interaction *linkRef) const {
+    linkListsRef->set(number, index, linkRef->getRow());
 }
 
 inline void
 GalerkinElement::truncateInteractions(int size) const {
-    linkLists->truncate(number, size);
+    linkListsRef->truncate(number, size);
 }
 
 inline GalerkinState *
 GalerkinElement::getGalerkinState() const {
-    return galerkinState;
+    return galerkinStateRef;
 }
 
 inline int

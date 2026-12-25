@@ -6,7 +6,9 @@
 
 class StringTokenizer {
   private:
+    /// OWN: deleted in `StringTokenizer::dispose`.
     char *text;
+    /// OWN: deleted in `StringTokenizer::dispose`.
     char *delimiters;
     int cursor;
 
@@ -20,7 +22,8 @@ class StringTokenizer {
     findTokenEnd(int from) const;
 
   public:
-    explicit StringTokenizer(const String &text, const char *delimiters = " \t\n\r\f");
+    /// BORROW: `delimitersRef`: valid during the call; never deleted here.
+    explicit StringTokenizer(const String &text, const char *delimitersRef = " \t\n\r\f");
     ~StringTokenizer();
 
     void
@@ -31,6 +34,10 @@ class StringTokenizer {
 
     String
     nextToken();
+private:
+    // Not copyable: declared and not defined
+    StringTokenizer(const StringTokenizer&);
+    StringTokenizer& operator=(const StringTokenizer&);
 };
 
 

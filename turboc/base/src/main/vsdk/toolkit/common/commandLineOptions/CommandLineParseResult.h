@@ -56,12 +56,13 @@ class CommandLineParseResult {
     void addKeptArgument(const String &argument, int argumentIndex);
 
     /**
-    Leaves in `argv` the program name and the kept arguments, in their
-    order, for a toolkit that reads its options from `argc`/`argv`
-    (`XtOpenDisplay`, `glutInit`); `argv` must be the array that was
+    Leaves in `argvRef` the program name and the kept arguments, in their
+    order, for a toolkit that reads its options from `argcRef`/`argvRef`
+    (`XtOpenDisplay`, `glutInit`); `argvRef` must be the array that was
     parsed.
     */
-    void writeRemainingArguments(int *argc, char **argv) const;
+    /// BORROW: `argcRef`, `argvRef`: valid during the call; never deleted here.
+    void writeRemainingArguments(int *argcRef, char **argvRef) const;
 };
 
 #endif

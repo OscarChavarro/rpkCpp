@@ -71,8 +71,10 @@ class VsdkCheckedBoolean {
 #define VSDK_LL(value) value##L
 #define VSDK_ULL(value) value##UL
 // Turbo C++ 3.0 has no snprintf: these write without checking the size
-int snprintf(char *buffer, size_t size, const char *format, ...);
-int vsnprintf(char *buffer, size_t size, const char *format,
+/// BORROW: `bufferRef`, `formatRef`: valid during the call; never deleted here.
+int snprintf(char *bufferRef, size_t size, const char *formatRef, ...);
+/// BORROW: `bufferRef`, `formatRef`: valid during the call; never deleted here.
+int vsnprintf(char *bufferRef, size_t size, const char *formatRef,
     va_list arguments);
 #else
 #define VSDK_HAS_LONG_LONG

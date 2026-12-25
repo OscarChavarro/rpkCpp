@@ -15,7 +15,8 @@ private:
     double radiusSquared;
     BOOLEAN validateSurfaceQuery(const Ray& ray, const RayCrossingQuery& query,
         RayFirstHitStatus::Value& failure) const;
-    void fillSurfaceDetail(const Ray& ray, double t, RayHit* result) const;
+    /// BORROW: `resultRef`: valid during the call; never deleted here.
+    void fillSurfaceDetail(const Ray& ray, double t, RayHit* resultRef) const;
 
 #ifndef __TURBOC__
     enum {
@@ -26,13 +27,16 @@ private:
     };
 
     static Vector3Dd spherePosition(double theta, double t, double r);
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid(int nmeridians, int nparalels);
 #endif
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
     explicit Sphere(double r);
+    /// OWN (return): new object; the caller deletes it.
     virtual Geometry* copyGeometry() const { return new Sphere(radius); }
     virtual RayCrossingSupport::Value emitRayCrossings(const Ray& ray,
         const RayCrossingQuery& query, RayCrossingSink& sink) const;
@@ -40,8 +44,9 @@ public:
     virtual RaySolidQueryStatus::Value classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const;
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* result, RayBoundary* boundary = NULL) const;
+        RayHit* resultRef, RayBoundary* boundaryRef = NULL) const;
 
     // Returns zero, one or two roots in increasing order without allocation.
     static int intersectionRoots(const Vector3Dd& origin, const Vector3Dd& direction,
@@ -49,17 +54,22 @@ public:
 
     virtual ~Sphere() {}
 
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inoutRay) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
     // Explicit inclusive interval; the legacy overload queries [0,+infinity).
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
     BOOLEAN doIntersectionFirstHit(const Ray& inRay, const RayCrossingQuery& query,
-        RayHit* outHit) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+        RayHit* outHitRef) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const;
     virtual GeometryContainment::Value classifyPoint(const Vector3Dd& p, double distanceTolerance) const;
     virtual GeometryContainment::Value classifyPointCertified(const Vector3Dd& p, double distanceTolerance) const;
     virtual GeometryContainment::Value classifyBoxCertified(const Vector3Dd& center, const Vector3Dd& halfWidths) const;
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance);
     virtual void getBounds(GeometryBounds& result) const;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 
     double getRadius() const;
@@ -73,6 +83,8 @@ public:
     void setRadius(double value);
 
 #ifndef __TURBOC__
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid();
 
     /**
@@ -86,6 +98,7 @@ public:
     @param parallels number of bands from pole to pole (at least 2)
     @return a new boundary representation, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(int meridians, int parallels);
 #endif
 

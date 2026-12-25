@@ -8,6 +8,7 @@
 template <class E>
 class ArrayDeque : public Object {
 private:
+    /// OWN: deleted in `ArrayDeque::dispose`, `ArrayDeque::doubleCapacity`.
     E *elements;
     long head;
     long tail;
@@ -19,8 +20,10 @@ private:
     void allocate(long numElements);
 
     // The functions of `iterator()`
-    static long iteratorSize(const void *deque);
-    static const E &iteratorElement(const void *deque, long index);
+    /// BORROW: `dequeRef`: valid during the call; never deleted here.
+    static long iteratorSize(const void *dequeRef);
+    /// BORROW: `dequeRef`: valid during the call; never deleted here.
+    static const E &iteratorElement(const void *dequeRef, long index);
 
 public:
     ArrayDeque();

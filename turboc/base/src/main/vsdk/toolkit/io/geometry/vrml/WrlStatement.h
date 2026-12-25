@@ -22,24 +22,43 @@ EXTERNPROTO declaration, or a ROUTE. The objects belong to the
 class WrlStatement {
   private:
     WrlStatementKind kind;
-    const WrlNode *node;
-    const WrlPrototype *prototype;
-    const WrlRoute *route;
+    /// ARENA: node of the document tables; deleted with its `WrlDocument`; null for other
+    /// statements.
+    const WrlNode *nodeRef;
+    /// ARENA: prototype of the document tables; deleted with its `WrlDocument`; null for other
+    /// statements.
+    const WrlPrototype *prototypeRef;
+    /// ARENA: route of the document tables; deleted with its `WrlDocument`; null for other
+    /// statements.
+    const WrlRoute *routeRef;
 
-    WrlStatement(WrlStatementKind inKind, const WrlNode *inNode, const WrlPrototype *inPrototype,
-        const WrlRoute *inRoute);
+    /// ARENA: `inNodeRef`: node of the document tables; deleted with its `WrlDocument`; may be
+    /// null.
+    /// ARENA: `inPrototypeRef`: prototype of the document tables; deleted with its `WrlDocument`;
+    /// may be null.
+    /// ARENA: `inRouteRef`: route of the document tables; deleted with its `WrlDocument`; may be
+    /// null.
+    WrlStatement(WrlStatementKind inKind, const WrlNode *inNodeRef, const WrlPrototype *inPrototypeRef,
+        const WrlRoute *inRouteRef);
 
   public:
     // Only used by ArrayList
     WrlStatement();
 
-    static WrlStatement ofNode(const WrlNode *node);
-    static WrlStatement ofPrototype(const WrlPrototype *prototype);
-    static WrlStatement ofRoute(const WrlRoute *route);
+    /// ARENA: `nodeRef`: node of the document tables; deleted with its `WrlDocument`.
+    static WrlStatement ofNode(const WrlNode *nodeRef);
+    /// ARENA: `prototypeRef`: prototype of the document tables; deleted with its `WrlDocument`.
+    static WrlStatement ofPrototype(const WrlPrototype *prototypeRef);
+    /// ARENA: `routeRef`: route of the document tables; deleted with its `WrlDocument`.
+    static WrlStatement ofRoute(const WrlRoute *routeRef);
 
     WrlStatementKind getKind() const;
+    /// ARENA (return): node of the document tables; deleted with its `WrlDocument`; may be null.
     const WrlNode *getNode() const;
+    /// ARENA (return): prototype of the document tables; deleted with its `WrlDocument`; may be
+    /// null.
     const WrlPrototype *getPrototype() const;
+    /// ARENA (return): route of the document tables; deleted with its `WrlDocument`; may be null.
     const WrlRoute *getRoute() const;
 };
 

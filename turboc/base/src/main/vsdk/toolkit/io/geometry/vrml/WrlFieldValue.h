@@ -21,6 +21,7 @@ class WrlFieldValue {
     WrlFieldTypeId type;
     ArrayList<double> numbers;
     ArrayList<String> strings;
+    /// ARENA: node of the document tables; deleted with its `WrlDocument`.
     ArrayList<const WrlNode *> nodes;
 
   public:
@@ -47,6 +48,7 @@ class WrlFieldValue {
     int getStringCount() const;
     const String &getString(int index) const;
     int getNodeCount() const;
+    /// ARENA (return): node of the document tables; deleted with its `WrlDocument`.
     const WrlNode *getNode(int index) const;
 
     /// The first number as a boolean (an SFBool), false when there is none

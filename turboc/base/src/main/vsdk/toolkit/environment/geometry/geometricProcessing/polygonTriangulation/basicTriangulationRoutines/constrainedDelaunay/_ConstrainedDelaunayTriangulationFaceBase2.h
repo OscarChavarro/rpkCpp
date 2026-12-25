@@ -44,20 +44,26 @@ public:
       blind(FALSE)
   {
   }
-  _ConstrainedDelaunayTriangulationFaceBase2( VertexHandle v1,
-                                              VertexHandle v2,
-                                              VertexHandle v3)
-    : _ConstrainedTriangulationFaceBase2(v1,v2,v3),
+  /// ARENA: `v1Ref`, `v2Ref`, `v3Ref`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
+  _ConstrainedDelaunayTriangulationFaceBase2( VertexHandle v1Ref,
+                                              VertexHandle v2Ref,
+                                              VertexHandle v3Ref)
+    : _ConstrainedTriangulationFaceBase2(v1Ref,v2Ref,v3Ref),
       blind(FALSE)
   {
   }
-  _ConstrainedDelaunayTriangulationFaceBase2( VertexHandle v1,
-                                              VertexHandle v2,
-                                              VertexHandle v3,
-                                              FaceHandle f1,
-                                              FaceHandle f2,
-                                              FaceHandle f3)
-    : _ConstrainedTriangulationFaceBase2(v1,v2,v3,f1,f2,f3),
+  /// ARENA: `v1Ref`, `v2Ref`, `v3Ref`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
+  /// ARENA: `f1Ref`, `f2Ref`, `f3Ref`: face of the `_CompactContainer` of the triangulation; valid
+  /// until it is erased.
+  _ConstrainedDelaunayTriangulationFaceBase2( VertexHandle v1Ref,
+                                              VertexHandle v2Ref,
+                                              VertexHandle v3Ref,
+                                              FaceHandle f1Ref,
+                                              FaceHandle f2Ref,
+                                              FaceHandle f3Ref)
+    : _ConstrainedTriangulationFaceBase2(v1Ref,v2Ref,v3Ref,f1Ref,f2Ref,f3Ref),
       blind(FALSE)
   {
   }

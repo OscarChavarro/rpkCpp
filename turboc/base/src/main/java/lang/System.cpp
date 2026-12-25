@@ -91,9 +91,10 @@ System::getProperty(const String& key, const String& defaultValue) {
     String value(defaultValue);
     propertiesLock().lock();
     try {
-        const String *found = properties().get(key);
-        if ( found != NULL ) {
-            value = *found;
+        /// BORROW: result of `TreeMap::get`; valid in this function; never deleted here.
+        const String *foundRef = properties().get(key);
+        if ( foundRef != NULL ) {
+            value = *foundRef;
         }
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -111,9 +112,10 @@ System::setProperty(const String& key, const String& value) {
     String previous;
     propertiesLock().lock();
     try {
-        const String *found = properties().get(key);
-        if ( found != NULL ) {
-            previous = *found;
+        /// BORROW: result of `TreeMap::get`; valid in this function; never deleted here.
+        const String *foundRef = properties().get(key);
+        if ( foundRef != NULL ) {
+            previous = *foundRef;
         }
         properties().put(key, value);
     }

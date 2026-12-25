@@ -58,12 +58,13 @@ class PolygonVertex {
     }
 
     /** Vertex with the NUMBER_OF_ATTRIBUTES attributes given in index order */
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
     static PolygonVertex
-    fromAttributes(const double *values) {
-        return PolygonVertex(values[SX], values[SY], values[SZ], values[SW],
-                             values[X], values[Y], values[Z],
-                             values[U], values[V],
-                             values[R], values[G], values[B]);
+    fromAttributes(const double *valuesRef) {
+        return PolygonVertex(valuesRef[SX], valuesRef[SY], valuesRef[SZ], valuesRef[SW],
+                             valuesRef[X], valuesRef[Y], valuesRef[Z],
+                             valuesRef[U], valuesRef[V],
+                             valuesRef[R], valuesRef[G], valuesRef[B]);
     }
 
     double getSx() const { return attributes[SX]; }

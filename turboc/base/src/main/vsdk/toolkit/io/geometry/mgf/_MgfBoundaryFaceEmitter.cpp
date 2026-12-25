@@ -45,9 +45,9 @@ _MgfBoundaryFaceEmitter::toMgfDirection(const Vector3Dd &localDirection) const {
 int
 _MgfBoundaryFaceEmitter::emitFace(
     int numberOfVertices,
-    const Vector3Dd *localPoints,
-    const Vector3Dd *mgfNormals,
-    _MgfReaderState *state) const
+    const Vector3Dd *localPointsRef,
+    const Vector3Dd *mgfNormalsRef,
+    _MgfReaderState *stateRef) const
 {
     char name[_MgfTessellationMath::MGF_PV_SIZE];
     char p[3][_MgfTessellationMath::MGF_PV_SIZE];
@@ -80,73 +80,78 @@ _MgfBoundaryFaceEmitter::emitFace(
         int k = reversed ? numberOfVertices - 1 - i : i;
         snprintf(name, _MgfTessellationMath::MGF_PV_SIZE, "_bv%d", i);
         vertexEntity.set(1, name);
-        int errorCode = _MgfEntityControl::mgfHandle(vertexEntity, state);
+        int errorCode = _MgfEntityControl::mgfHandle(vertexEntity, stateRef);
         if ( errorCode != MgfError::MGF_OK ) {
             return errorCode;
         }
 
-        Vector3Dd point = toMgfPoint(localPoints[k]);
+        Vector3Dd point = toMgfPoint(localPointsRef[k]);
         _MgfTessellationMath::formatFloat(p[0], _MgfTessellationMath::MGF_PV_SIZE, point.x());
         _MgfTessellationMath::formatFloat(p[1], _MgfTessellationMath::MGF_PV_SIZE, point.y());
         _MgfTessellationMath::formatFloat(p[2], _MgfTessellationMath::MGF_PV_SIZE, point.z());
         for ( int axis = 0; axis < 3; axis++ ) {
             pointEntity.set(axis + 1, p[axis]);
         }
-        errorCode = _MgfEntityControl::mgfHandle(pointEntity, state);
+        errorCode = _MgfEntityControl::mgfHandle(pointEntity, stateRef);
         if ( errorCode != MgfError::MGF_OK ) {
             return errorCode;
         }
 
-        if ( mgfNormals != NULL && !_MgfTessellationMath::isNull(mgfNormals[k], 0.0) ) {
+        if ( mgfNormalsRef != NULL && !_MgfTessellationMath::isNull(mgfNormalsRef[k], 0.0) ) {
             double sign = reversed ? -1.0 : 1.0;
-            _MgfTessellationMath::formatFloat(n[0], _MgfTessellationMath::MGF_PV_SIZE, sign * mgfNormals[k].x());
-            _MgfTessellationMath::formatFloat(n[1], _MgfTessellationMath::MGF_PV_SIZE, sign * mgfNormals[k].y());
-            _MgfTessellationMath::formatFloat(n[2], _MgfTessellationMath::MGF_PV_SIZE, sign * mgfNormals[k].z());
+            _MgfTessellationMath::formatFloat(n[0], _MgfTessellationMath::MGF_PV_SIZE, sign * mgfNormalsRef[k].x());
+            _MgfTessellationMath::formatFloat(n[1], _MgfTessellationMath::MGF_PV_SIZE, sign * mgfNormalsRef[k].y());
+            _MgfTessellationMath::formatFloat(n[2], _MgfTessellationMath::MGF_PV_SIZE, sign * mgfNormalsRef[k].z());
             for ( int axis = 0; axis < 3; axis++ ) {
                 normalEntity.set(axis + 1, n[axis]);
             }
-            errorCode = _MgfEntityControl::mgfHandle(normalEntity, state);
+            errorCode = _MgfEntityControl::mgfHandle(normalEntity, stateRef);
             if ( errorCode != MgfError::MGF_OK ) {
                 return errorCode;
             }
         }
         faceEntity.add(name);
     }
-    return _MgfEntityControl::mgfHandle(faceEntity, state);
+    return _MgfEntityControl::mgfHandle(faceEntity, stateRef);
 }
 
 int
 _MgfBoundaryFaceEmitter::faceVertices(
-    PolyhedralBoundedSolid *solid,
+    PolyhedralBoundedSolid *solidRef,
     long faceIndex,
-    Vector3Dd *localPoints,
+    Vector3Dd *localPointsRef,
     int maximumVertices)
 {
-    _PolyhedralBoundedSolidFace *face = solid->getPolygonsList().get(faceIndex);
-    if ( face->boundariesList.size() != 1 ) {
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidFace *faceRef = solidRef->getPolygonsList().get(faceIndex);
+    if ( faceRef->getBoundariesList().size() != 1 ) {
         return -1;
     }
-    _PolyhedralBoundedSolidHalfEdge *start = face->boundariesList.get(0)->boundaryStartHalfEdge;
-    _PolyhedralBoundedSolidHalfEdge *he = start;
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge *startRef = faceRef->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
+    /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge *heRef = startRef;
     int count = 0;
     do {
         if ( count >= maximumVertices ) {
             return -1;
         }
-        localPoints[count++] = he->startingVertex->position;
-        he = he->next();
-    } while ( he != start );
+        localPointsRef[count++] = heRef->getStartingVertex()->getPosition();
+        heRef = heRef->next();
+    } while ( heRef != startRef );
     return count;
 }
 
 Vector3Dd
-_MgfBoundaryFaceEmitter::polygonNormal(int numberOfVertices, const Vector3Dd *points) {
+_MgfBoundaryFaceEmitter::polygonNormal(int numberOfVertices, const Vector3Dd *pointsRef) {
     double x = 0.0;
     double y = 0.0;
     double z = 0.0;
     for ( int i = 0; i < numberOfVertices; i++ ) {
-        const Vector3Dd &a = points[i];
-        const Vector3Dd &b = points[(i + 1) % numberOfVertices];
+        const Vector3Dd &a = pointsRef[i];
+        const Vector3Dd &b = pointsRef[(i + 1) % numberOfVertices];
         x += (a.y() - b.y()) * (a.z() + b.z());
         y += (a.z() - b.z()) * (a.x() + b.x());
         z += (a.x() - b.x()) * (a.y() + b.y());
@@ -156,16 +161,17 @@ _MgfBoundaryFaceEmitter::polygonNormal(int numberOfVertices, const Vector3Dd *po
 
 double
 _MgfBoundaryFaceEmitter::emittedArea(
-    PolyhedralBoundedSolid *solid,
+    PolyhedralBoundedSolid *solidRef,
     const _MgfSurfaceNormalModel &model,
     double epsilon)
 {
     // C++ port note: the vertices of a face are on the heap, as their 24 KB
     // do not fit in the stack of a DOS program
+    /// OWN: deleted in this function.
     Vector3Dd *points = new Vector3Dd[MAXIMUM_FACE_VERTICES];
     double area = 0.0;
-    for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        int numberOfVertices = faceVertices(solid, i, points, MAXIMUM_FACE_VERTICES);
+    for ( long i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        int numberOfVertices = faceVertices(solidRef, i, points, MAXIMUM_FACE_VERTICES);
         if ( numberOfVertices < 3 ) {
             continue;
         }
@@ -186,18 +192,20 @@ _MgfBoundaryFaceEmitter::emittedArea(
 
 int
 _MgfBoundaryFaceEmitter::emitSolid(
-    PolyhedralBoundedSolid *solid,
+    PolyhedralBoundedSolid *solidRef,
     const _MgfSurfaceNormalModel &model,
-    _MgfReaderState *state,
+    _MgfReaderState *stateRef,
     double epsilon) const
 {
     // C++ port note: the vertices and normals of a face are on the heap, as
     // their 48 KB do not fit in the stack of a DOS program
+    /// OWN: deleted in this function.
     Vector3Dd *points = new Vector3Dd[MAXIMUM_FACE_VERTICES];
+    /// OWN: deleted in this function.
     Vector3Dd *normals = new Vector3Dd[MAXIMUM_FACE_VERTICES];
 
-    for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        int numberOfVertices = faceVertices(solid, i, points, MAXIMUM_FACE_VERTICES);
+    for ( long i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        int numberOfVertices = faceVertices(solidRef, i, points, MAXIMUM_FACE_VERTICES);
         if ( numberOfVertices < 3 ) {
             delete[] points;
             delete[] normals;
@@ -213,14 +221,15 @@ _MgfBoundaryFaceEmitter::emitSolid(
             continue;
         }
 
-        const Vector3Dd *faceNormals = NULL;
+        /// BORROW: array `normals`; valid in this function; never deleted here.
+        const Vector3Dd *faceNormalsRef = NULL;
         if ( model.hasVertexNormals() ) {
             for ( int k = 0; k < numberOfVertices; k++ ) {
                 normals[k] = toMgfDirection(model.vertexNormal(points[k], epsilon));
             }
-            faceNormals = normals;
+            faceNormalsRef = normals;
         }
-        int errorCode = emitFace(numberOfVertices, points, faceNormals, state);
+        int errorCode = emitFace(numberOfVertices, points, faceNormalsRef, stateRef);
         if ( errorCode != MgfError::MGF_OK ) {
             delete[] points;
             delete[] normals;

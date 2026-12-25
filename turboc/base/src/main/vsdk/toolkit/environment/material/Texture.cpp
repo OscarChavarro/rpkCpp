@@ -17,7 +17,7 @@ Texture::Texture(
     int inWidth,
     int inHeight,
     int inChannels,
-    const unsigned char *inData):
+    const unsigned char *inDataRef):
     width(inWidth),
     height(inHeight),
     channels(inChannels),
@@ -26,11 +26,11 @@ Texture::Texture(
     // C++ port note: a long (32 bits on every compiler of the port) instead
     // of a long long
     const long byteCount = (long)width * (long)height * (long)channels;
-    if ( byteCount <= 0 || inData == NULL ) {
+    if ( byteCount <= 0 || inDataRef == NULL ) {
         return;
     }
     data = new unsigned char[byteCount];
-    memcpy(data, inData, (size_t)byteCount);
+    memcpy(data, inDataRef, (size_t)byteCount);
 }
 
 Texture::~Texture() {
@@ -41,9 +41,10 @@ Texture::~Texture() {
 /**
 C++ port note: the lambda of the cpp port: one channel of a pixel, in [0, 1]
 */
+/// BORROW: `dataRef`: valid during the call; never deleted here.
 static double
-channelValue(const unsigned char *data, int pixelIndex, int channel) {
-    return (double)data[pixelIndex + channel] / 255.0;
+channelValue(const unsigned char *dataRef, int pixelIndex, int channel) {
+    return (double)dataRef[pixelIndex + channel] / 255.0;
 }
 
 ColorRgb

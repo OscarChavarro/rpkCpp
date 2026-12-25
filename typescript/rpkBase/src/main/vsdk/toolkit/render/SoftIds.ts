@@ -86,15 +86,15 @@ export class SoftIds {
       const rowStart = j * rowLength;
       for (let i = 0; i < width; i++) {
         const correctedRgb = new ColorRgbMutable(
-          rgb[rowRgbStart + i]!.red,
-          rgb[rowRgbStart + i]!.green,
-          rgb[rowRgbStart + i]!.blue
+          rgb[rowRgbStart + i]!.getRed(),
+          rgb[rowRgbStart + i]!.getGreen(),
+          rgb[rowRgbStart + i]!.getBlue()
         );
         correctedRgb.setFromImmutable(ToneMap.toneMappingGammaCorrection(correctedRgb.toImmutable(), toneMapOptions));
         const pixelOffset = rowStart + 4 * i;
-        c[pixelOffset] = globalThis.Math.trunc(correctedRgb.red * 255.0) & 0xFF;
-        c[pixelOffset + 1] = globalThis.Math.trunc(correctedRgb.green * 255.0) & 0xFF;
-        c[pixelOffset + 2] = globalThis.Math.trunc(correctedRgb.blue * 255.0) & 0xFF;
+        c[pixelOffset] = globalThis.Math.trunc(correctedRgb.getRed() * 255.0) & 0xFF;
+        c[pixelOffset + 1] = globalThis.Math.trunc(correctedRgb.getGreen() * 255.0) & 0xFF;
+        c[pixelOffset + 2] = globalThis.Math.trunc(correctedRgb.getBlue() * 255.0) & 0xFF;
         c[pixelOffset + 3] = 255;
       }
     }

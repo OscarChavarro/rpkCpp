@@ -25,40 +25,48 @@ class TriangleFormFactor {
     static const int MAXIMUM_NODES = 20;
 
     /** The unoccluded kernel, and the visible one through *visibleKernel */
+    /// BORROW: `receiverRef`, `sourceRef`, `visibilityQueryRef`, `scratchRef`, `visibleKernelRef`:
+    /// valid during the call; never deleted here.
     static double kernel(
         const Vector3Dd &x,
         const Vector3Dd &y,
-        const TriangleElement *receiver,
-        const TriangleElement *source,
+        const TriangleElement *receiverRef,
+        const TriangleElement *sourceRef,
         BOOLEAN sampleVisibility,
-        const GalerkinVisibilityQuery *visibilityQuery,
-        WorkerScratch *scratch,
+        const GalerkinVisibilityQuery *visibilityQueryRef,
+        WorkerScratch *scratchRef,
         double epsilon,
-        double *visibleKernel);
+        double *visibleKernelRef);
 
   public:
     /** Whether the segment from y to x is free of front faces, the receiver and source patches excluded */
+    /// BORROW: `receiverRef`, `sourceRef`, `visibilityQueryRef`, `scratchRef`: valid during the
+    /// call; never deleted here.
     static BOOLEAN unoccluded(
         const Vector3Dd &x,
         const Vector3Dd &y,
-        const TriangleElement *receiver,
-        const TriangleElement *source,
-        const GalerkinVisibilityQuery *visibilityQuery,
-        WorkerScratch *scratch,
+        const TriangleElement *receiverRef,
+        const TriangleElement *sourceRef,
+        const GalerkinVisibilityQuery *visibilityQueryRef,
+        WorkerScratch *scratchRef,
         double epsilon);
 
     /**
     The link from source to receiver, or null when the form factor is 0
     (facing away, in the umbra, or occluded at every cubature node)
     */
+    /// ARENA: `receiverRef`, `sourceRef`: element of the tree of its `PatchMesh`; deleted with the
+    /// patch mesh.
+    /// BORROW: `visibilityQueryRef`, `scratchRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleLink *createLink(
-        TriangleElement *receiver,
-        TriangleElement *source,
+        TriangleElement *receiverRef,
+        TriangleElement *sourceRef,
         const CubatureRule &receiverRule,
         const CubatureRule &sourceRule,
         const VisibilityClassifier &classifier,
-        const GalerkinVisibilityQuery *visibilityQuery,
-        WorkerScratch *scratch,
+        const GalerkinVisibilityQuery *visibilityQueryRef,
+        WorkerScratch *scratchRef,
         double epsilon);
 };
 

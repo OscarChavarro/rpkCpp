@@ -11,7 +11,8 @@ class ClusterLink {
     ClusterTransport transport;
   public:
     ClusterLink();
-    ClusterLink(const ClusterPair &inPair, const GalerkinVisibilityQuery *visibilityQuery, WorkerScratch *scratch, double epsilon);
+    /// BORROW: `visibilityQueryRef`, `scratchRef`: valid during the call; never deleted here.
+    ClusterLink(const ClusterPair &inPair, const GalerkinVisibilityQuery *visibilityQueryRef, WorkerScratch *scratchRef, double epsilon);
     const ClusterPair &getPair() const;
     const ClusterTransport &getTransport() const;
 };

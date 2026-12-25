@@ -65,7 +65,8 @@ class MgfColor {
     double chromaticityY;
     double efficacyInLumensPerWatt; // Lumens / watt
 
-    MgfColor(int inFlags, const short *inSamples, long inSampleSum, double inX, double inY, double inEfficacyInLumensPerWatt);
+    /// BORROW: `inSamplesRef`: valid during the call; never deleted here.
+    MgfColor(int inFlags, const short *inSamplesRef, long inSampleSum, double inX, double inY, double inEfficacyInLumensPerWatt);
 
     static double waveLengthStepInNanometers();
     static double peakLumensPerWatt();
@@ -98,7 +99,8 @@ class MgfColor {
     int setBlackBodyTemperatureInKelvin(double temperatureInKelvin);
     // "cmix" step: this color becomes w1 of c1 and w2 of c2, computing the
     // representations they need (c1 may be this color)
-    void mix(double w1, MgfColor *c1, double w2, MgfColor *c2);
+    /// BORROW: `c1Ref`, `c2Ref`: valid during the call; never deleted here.
+    void mix(double w1, MgfColor *c1Ref, double w2, MgfColor *c2Ref);
 
     // Computes the representations in fl that are not set
     void fixColorRepresentation(int fl);

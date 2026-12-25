@@ -115,7 +115,7 @@ are delayed to just before the first iteration step, see ReInit() below
 Initialises patch data
 */
   private static monteCarloRadiosityInitPatch(patch: Patch): void {
-    const Ed = McradP.topLevelStochasticRadiosityElement(patch).Ed;
+    const Ed = McradP.topLevelStochasticRadiosityElement(patch).getEd();
     const patchRad = McradP.getTopLevelPatchRad(patch);
     const patchUnShotRad = McradP.getTopLevelPatchUnShotRad(patch);
     const patchReceivedRad = McradP.getTopLevelPatchReceivedRad(patch);
@@ -125,14 +125,14 @@ Initialises patch data
     Coefficientsmcrad.stochasticRadiosityClearCoefficients(patchUnShotRad, McradP.getTopLevelPatchBasis(patch));
     Coefficientsmcrad.stochasticRadiosityClearCoefficients(patchReceivedRad, McradP.getTopLevelPatchBasis(patch));
 
-    patchRad![0] = new ColorRgbMutable(Ed.r, Ed.g, Ed.b);
-    patchUnShotRad![0] = new ColorRgbMutable(Ed.r, Ed.g, Ed.b);
-    McradP.topLevelStochasticRadiosityElement(patch).sourceRad = new ColorRgbMutable(Ed.r, Ed.g, Ed.b);
+    patchRad![0] = new ColorRgbMutable(Ed.getRed(), Ed.getGreen(), Ed.getBlue());
+    patchUnShotRad![0] = new ColorRgbMutable(Ed.getRed(), Ed.getGreen(), Ed.getBlue());
+    McradP.topLevelStochasticRadiosityElement(patch).sourceRad = new ColorRgbMutable(Ed.getRed(), Ed.getGreen(), Ed.getBlue());
     patchReceivedRad![0]!.clear();
 
     McradP.topLevelStochasticRadiosityElement(patch).rayIndex = BigInt(patch.id * 11);
     McradP.topLevelStochasticRadiosityElement(patch).quality = 0.0;
-    McradP.topLevelStochasticRadiosityElement(patch).ng = 0;
+    McradP.topLevelStochasticRadiosityElement(patch).numberOfGatheredSamples = 0;
     McradP.topLevelStochasticRadiosityElement(patch).importance = 0.0;
     McradP.topLevelStochasticRadiosityElement(patch).unShotImportance = 0.0;
     McradP.topLevelStochasticRadiosityElement(patch).receivedImportance = 0.0;

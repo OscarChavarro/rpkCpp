@@ -8,30 +8,30 @@
 
 void
 LinkShader::collectLeaves(
-    const TriangleElement *element,
+    const TriangleElement *elementRef,
     const Vector2Dd &point,
     double tolerance,
-    ArrayList<const TriangleElement *> *leaves)
+    ArrayList<const TriangleElement *> *leavesRef)
 {
-    if ( !element->contains(point, tolerance) ) {
+    if ( !elementRef->contains(point, tolerance) ) {
         return;
     }
-    if ( element->isLeaf() ) {
-        leaves->add(element);
+    if ( elementRef->isLeaf() ) {
+        leavesRef->add(elementRef);
         return;
     }
-    for ( int i = 0; i < element->getNumberOfChildren(); i++ ) {
-        collectLeaves(element->getChild(i), point, tolerance, leaves);
+    for ( int i = 0; i < elementRef->getNumberOfChildren(); i++ ) {
+        collectLeaves(elementRef->getChild(i), point, tolerance, leavesRef);
     }
 }
 
 double
 LinkShader::nodeVisibility(
     const Vector3Dd &point,
-    const TriangleElement *receiver,
-    const TriangleElement *source,
-    const GalerkinVisibilityQuery *visibilityQuery,
-    WorkerScratch *scratch,
+    const TriangleElement *receiverRef,
+    const TriangleElement *sourceRef,
+    const GalerkinVisibilityQuery *visibilityQueryRef,
+    WorkerScratch *scratchRef,
     double epsilon)
 {
     int visible = 0;
@@ -48,7 +48,7 @@ LinkShader::nodeVisibility(
                 const double v = k == 0 ? (j + 1.0 / 3.0) * step : (j + 2.0 / 3.0) * step;
                 total++;
                 if ( TriangleFormFactor::unoccluded(
-                        point, source->spacePointAt(u, v), receiver, source, visibilityQuery, scratch, epsilon) ) {
+                        point, sourceRef->spacePointAt(u, v), receiverRef, sourceRef, visibilityQueryRef, scratchRef, epsilon) ) {
                     visible++;
                 }
             }
@@ -60,22 +60,22 @@ LinkShader::nodeVisibility(
 ColorRgb
 LinkShader::radianceAt(
     Method method,
-    const PatchMesh *mesh,
-    const TriangleElement *leaf,
+    const PatchMesh *meshRef,
+    const TriangleElement *leafRef,
     const Vector2Dd &point,
     BOOLEAN recomputeVisibility,
-    const GalerkinVisibilityQuery *visibilityQuery,
-    WorkerScratch *scratch,
+    const GalerkinVisibilityQuery *visibilityQueryRef,
+    WorkerScratch *scratchRef,
     double epsilon)
 {
     if ( method == METHOD_A ) {
         ArrayList<const TriangleElement *> leaves;
         int i;
-        for ( i = 0; i < mesh->getNumberOfRoots(); i++ ) {
-            collectLeaves(mesh->getRoot(i), point, mesh->getLengthTolerance(), &leaves);
+        for ( i = 0; i < meshRef->getNumberOfRoots(); i++ ) {
+            collectLeaves(meshRef->getRoot(i), point, meshRef->getLengthTolerance(), &leaves);
         }
         if ( leaves.size() == 0 ) {
-            return leaf->getRadiance();
+            return leafRef->getRadiance();
         }
         ColorRgb sum(0.0, 0.0, 0.0);
         for ( i = 0; i < leaves.size(); i++ ) {
@@ -84,36 +84,42 @@ LinkShader::radianceAt(
         return sum.multiply(1.0 / ((double)(leaves.size())));
     }
 
-    const Vector3Dd spacePoint = mesh->getFrame().toSpace(point);
-    const Vector3Dd &normal = mesh->getFrame().getNormal();
+    const Vector3Dd spacePoint = meshRef->getFrame().toSpace(point);
+    const Vector3Dd &normal = meshRef->getFrame().getNormal();
     // Method D: the class of the node in the shadow regions of each source
     // polygon met, so that only a node in a penumbra traces shadow rays
     int classifiedPolygon[NODE_CLASS_CACHE];
     ShadowRegions::Visibility polygonClass[NODE_CLASS_CACHE];
     int classifiedPolygons = 0;
     ColorRgb received;
-    if ( mesh->getClusterNode() != NULL ) {
-        received = mesh->getClusterNode()->getAccumulatedReceived();
+    if ( meshRef->getClusterNode() != NULL ) {
+        received = meshRef->getClusterNode()->getAccumulatedReceived();
     }
-    for ( const TriangleElement *element = leaf; element != NULL; element = element->getParent() ) {
-        received = received.add(element->getClusterReceived());
-        for ( int i = 0; i < element->getNumberOfLinks(); i++ ) {
-            const TriangleLink *link = element->getLink(i);
-            const TriangleElement *source = link->getSource();
+    /// BORROW: parameter `leafRef`, result of `TriangleElement::getParent`; valid in this function;
+    /// never deleted here.
+    for ( const TriangleElement *elementRef = leafRef; elementRef != NULL; elementRef = elementRef->getParent() ) {
+        received = received.add(elementRef->getClusterReceived());
+        for ( int i = 0; i < elementRef->getNumberOfLinks(); i++ ) {
+            /// BORROW: result of `TriangleElement::getLink`; valid in this function; never deleted
+            /// here.
+            const TriangleLink *linkRef = elementRef->getLink(i);
+            /// BORROW: result of `TriangleLink::getSource`; valid in this function; never deleted
+            /// here.
+            const TriangleElement *sourceRef = linkRef->getSource();
             Vector3Dd corners[3];
             for ( int k = 0; k < 3; k++ ) {
-                corners[k] = source->getSpaceVertex(k);
+                corners[k] = sourceRef->getSpaceVertex(k);
             }
             const double formFactor = PointFormFactor::toTriangle(
-                spacePoint, normal, corners, source->getMesh()->getFrame().getNormal());
+                spacePoint, normal, corners, sourceRef->getMesh()->getFrame().getNormal());
             if ( formFactor <= 0.0 ) {
                 continue;
             }
-            double visibility = link->getVisibleFraction();
-            if ( link->getVisibility() == ShadowRegions::VISIBLE ) {
+            double visibility = linkRef->getVisibleFraction();
+            if ( linkRef->getVisibility() == ShadowRegions::VISIBLE ) {
                 visibility = 1.0;
-            } else if ( method == METHOD_D && recomputeVisibility && source->getMesh()->getSourcePolygonIndex() >= 0 ) {
-                const int sourcePolygon = source->getMesh()->getSourcePolygonIndex();
+            } else if ( method == METHOD_D && recomputeVisibility && sourceRef->getMesh()->getSourcePolygonIndex() >= 0 ) {
+                const int sourcePolygon = sourceRef->getMesh()->getSourcePolygonIndex();
                 int c = 0;
                 while ( c < classifiedPolygons && classifiedPolygon[c] != sourcePolygon ) {
                     c++;
@@ -122,7 +128,7 @@ LinkShader::radianceAt(
                 if ( c < classifiedPolygons ) {
                     nodeClass = polygonClass[c];
                 } else {
-                    nodeClass = VisibilityClassifier::classifyPoint(mesh, source->getMesh(), point);
+                    nodeClass = VisibilityClassifier::classifyPoint(meshRef, sourceRef->getMesh(), point);
                     if ( classifiedPolygons < NODE_CLASS_CACHE ) {
                         classifiedPolygon[classifiedPolygons] = sourcePolygon;
                         polygonClass[classifiedPolygons] = nodeClass;
@@ -134,11 +140,11 @@ LinkShader::radianceAt(
                 } else if ( nodeClass == ShadowRegions::OCCLUDED ) {
                     continue;
                 } else {
-                    visibility = nodeVisibility(spacePoint, element, source, visibilityQuery, scratch, epsilon);
+                    visibility = nodeVisibility(spacePoint, elementRef, sourceRef, visibilityQueryRef, scratchRef, epsilon);
                 }
             }
-            received = received.addScaled(formFactor * visibility, source->getRadiance());
+            received = received.addScaled(formFactor * visibility, sourceRef->getRadiance());
         }
     }
-    return mesh->getSelfEmittedRadiance().add(mesh->getReflectance().multiply(received));
+    return meshRef->getSelfEmittedRadiance().add(meshRef->getReflectance().multiply(received));
 }

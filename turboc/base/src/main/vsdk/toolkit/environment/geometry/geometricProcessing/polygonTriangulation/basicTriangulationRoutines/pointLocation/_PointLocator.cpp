@@ -36,7 +36,7 @@ _PointLocator::
 exactLocate(const Point& p,
             LocateType& lt,
             int& li,
-            FaceHandle start) const
+            FaceHandle startRef) const
 {
   li = 4; //general init to avoid warnings.
   lt = _Triangulation2::OUTSIDE_AFFINE_HULL; //same
@@ -55,14 +55,14 @@ exactLocate(const Point& p,
     return locateIn1D(p, lt, li);
   }
 
-  if(start == NULL) {
-    start = triangulation.infiniteFace()->
+  if(startRef == NULL) {
+    startRef = triangulation.infiniteFace()->
             neighbor(triangulation.infiniteFace()->index(triangulation.infiniteVertex()));
-  } else if(triangulation.isInfinite(start)) {
-    start = start->neighbor(start->index(triangulation.infiniteVertex()));
+  } else if(triangulation.isInfinite(startRef)) {
+    startRef = startRef->neighbor(startRef->index(triangulation.infiniteVertex()));
   }
 
-  return walkIn2D(start, p, lt, li);
+  return walkIn2D(startRef, p, lt, li);
 }
 
 /**
@@ -81,79 +81,81 @@ exactLocate(const Point& p,
  */
 _PointLocator::FaceHandle
 _PointLocator::
-inexactLocate(const Point & t, FaceHandle start, int remainingSteps) const
+inexactLocate(const Point & t, FaceHandle startRef, int remainingSteps) const
 {
-  if(triangulation.dimension() < 2) return start;
+  if(triangulation.dimension() < 2) return startRef;
 
-  if(start == NULL){
-    start = triangulation.infiniteFace()->
+  if(startRef == NULL){
+    startRef = triangulation.infiniteFace()->
       neighbor(triangulation.infiniteFace()->index(triangulation.infiniteVertex()));
-  } else if(triangulation.isInfinite(start)){
-    start = start->neighbor(start->index(triangulation.infiniteVertex()));
+  } else if(triangulation.isInfinite(startRef)){
+    startRef = startRef->neighbor(startRef->index(triangulation.infiniteVertex()));
   }
 
-  FaceHandle previous = NULL, c = start;
+  /// ARENA: `previousRef`, `cRef`: face of the `_CompactContainer` of the triangulation; valid
+  /// until it is erased.
+  FaceHandle previousRef = NULL, cRef = startRef;
   BOOLEAN first = TRUE;
   while (1) {
-    if(!(remainingSteps--)) return c;
+    if(!(remainingSteps--)) return cRef;
 
-    if ( triangulation.isInfinite(c) ) return c;
+    if ( triangulation.isInfinite(cRef) ) return cRef;
 
-    const Point & p0 = c->vertex( 0 )->point();
-    const Point & p1 = c->vertex( 1 )->point();
-    const Point & p2 = c->vertex( 2 )->point();
+    const Point & p0 = cRef->vertex( 0 )->point();
+    const Point & p1 = cRef->vertex( 1 )->point();
+    const Point & p2 = cRef->vertex( 2 )->point();
 
     if(first) {
-      previous = c;
+      previousRef = cRef;
       first = FALSE;
       if(hasInexactNegativeOrientation(p0,p1,t) ) {
-        c = c->neighbor( 2 );
+        cRef = cRef->neighbor( 2 );
         continue;
       }
       if(hasInexactNegativeOrientation(p1,p2,t) ) {
-        c = c->neighbor( 0 );
+        cRef = cRef->neighbor( 0 );
         continue;
       }
       if (hasInexactNegativeOrientation(p2,p0,t) ) {
-        c = c->neighbor( 1 );
+        cRef = cRef->neighbor( 1 );
         continue;
       }
     } else {
-      if(c->neighbor(0) == previous){
-        previous = c;
+      if(cRef->neighbor(0) == previousRef){
+        previousRef = cRef;
         if (hasInexactNegativeOrientation(p0,p1,t) ) {
-          c = c->neighbor( 2 );
+          cRef = cRef->neighbor( 2 );
           continue;
         }
         if (hasInexactNegativeOrientation(p2,p0,t) ) {
-          c = c->neighbor( 1 );
+          cRef = cRef->neighbor( 1 );
           continue;
         }
-      } else if(c->neighbor(1) == previous){
-        previous = c;
+      } else if(cRef->neighbor(1) == previousRef){
+        previousRef = cRef;
         if (hasInexactNegativeOrientation(p0,p1,t) ) {
-          c = c->neighbor( 2 );
+          cRef = cRef->neighbor( 2 );
           continue;
         }
         if (hasInexactNegativeOrientation(p1,p2,t) ) {
-          c = c->neighbor( 0 );
+          cRef = cRef->neighbor( 0 );
           continue;
         }
       } else {
-        previous = c;
+        previousRef = cRef;
         if (hasInexactNegativeOrientation(p2,p0,t) ) {
-          c = c->neighbor( 1 );
+          cRef = cRef->neighbor( 1 );
           continue;
         }
         if (hasInexactNegativeOrientation(p1,p2,t) ) {
-          c = c->neighbor( 0 );
+          cRef = cRef->neighbor( 0 );
           continue;
         }
       }
     }
     break;
   }
-  return c;
+  return cRef;
 }
 
 /**
@@ -166,7 +168,7 @@ _PointLocator::
 hasInexactNegativeOrientation(const Point &p, const Point &q,
                               const Point &r) const
 {
-  return _PlanarConstructions::determinant(q.x - p.x, q.y - p.y, r.x - p.x, r.y - p.y) < 0;
+  return _PlanarConstructions::determinant(q.x() - p.x(), q.y() - p.y(), r.x() - p.x(), r.y() - p.y()) < 0;
 }
 
 /** Point location among collinear points: the edges are visited one by one. */
@@ -176,11 +178,13 @@ locateIn1D(const Point& t,
            LocateType& lt,
            int& li) const
 {
-  FaceHandle ff = triangulation.infiniteFace();
-  int iv = ff->index(triangulation.infiniteVertex());
-  FaceHandle f = ff->neighbor(iv);
-  _Orientation pqt = triangulation.orientation(f->vertex(0)->point(),
-                                f->vertex(1)->point(),
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle ffRef = triangulation.infiniteFace();
+  int iv = ffRef->index(triangulation.infiniteVertex());
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fRef = ffRef->neighbor(iv);
+  _Orientation pqt = triangulation.orientation(fRef->vertex(0)->point(),
+                                fRef->vertex(1)->point(),
                                 t);
   if(pqt == RIGHT_TURN || pqt == LEFT_TURN) {
     lt = _Triangulation2::OUTSIDE_AFFINE_HULL;
@@ -188,55 +192,57 @@ locateIn1D(const Point& t,
     return (FaceHandle)NULL;
   }
 
-  int i= f->index(ff);
-  if (triangulation.collinearBetween(t,f->vertex(1-i)->point(),f->vertex(i)->point())) {
+  int i= fRef->index(ffRef);
+  if (triangulation.collinearBetween(t,fRef->vertex(1-i)->point(),fRef->vertex(i)->point())) {
     lt = _Triangulation2::OUTSIDE_CONVEX_HULL;
     li = iv;
-    return ff;
+    return ffRef;
   }
 
-  if( triangulation.xyEqual(t,f->vertex(1-i)->point()) ){
+  if( triangulation.xyEqual(t,fRef->vertex(1-i)->point()) ){
     lt = _Triangulation2::VERTEX;
     li=1-i;
-    return f;
+    return fRef;
   }
 
-  ff = ff->neighbor(1-iv); //the other infinite face
-  iv = ff->index(triangulation.infiniteVertex());
-  f = ff->neighbor(iv);
-  i = f->index(ff);
-  if (triangulation.collinearBetween(t,f->vertex(1-i)->point(),f->vertex(i)->point())) {
+  ffRef = ffRef->neighbor(1-iv); //the other infinite face
+  iv = ffRef->index(triangulation.infiniteVertex());
+  fRef = ffRef->neighbor(iv);
+  i = fRef->index(ffRef);
+  if (triangulation.collinearBetween(t,fRef->vertex(1-i)->point(),fRef->vertex(i)->point())) {
     lt = _Triangulation2::OUTSIDE_CONVEX_HULL;
     li = iv;
-    return ff;
+    return ffRef;
   }
-  if( triangulation.xyEqual(t,f->vertex(1-i)->point()) ){
+  if( triangulation.xyEqual(t,fRef->vertex(1-i)->point()) ){
     lt = _Triangulation2::VERTEX;
     li=1-i;
-    return f;
+    return fRef;
   }
 
   FiniteEdgesIterator eit= triangulation.finiteEdgesBegin();
-  VertexHandle u = NULL, v = NULL;
+  /// ARENA: `uRef`, `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it
+  /// is erased.
+  VertexHandle uRef = NULL, vRef = NULL;
   for( ; eit != triangulation.finiteEdgesEnd() ; eit++) {
-    u = (*eit).first->vertex(0);
-    v = (*eit).first->vertex(1);
-    if(triangulation.xyEqual(t,v->point())){
+    uRef = (*eit).getFirst()->vertex(0);
+    vRef = (*eit).getFirst()->vertex(1);
+    if(triangulation.xyEqual(t,vRef->point())){
       lt = _Triangulation2::VERTEX;
       li = 1;
-      return (*eit).first;
+      return (*eit).getFirst();
     }
-    if(triangulation.collinearBetween(u->point(), t, v->point())){
+    if(triangulation.collinearBetween(uRef->point(), t, vRef->point())){
       lt = _Triangulation2::EDGE;
       li = 2;
-      return (*eit).first;
+      return (*eit).getFirst();
     }
   }
   return (FaceHandle)NULL;
 }
 
 /**
- * Walk from the face `c` to the one that contains `t`: the remembering stochastic walk of section
+ * Walk from the face `cRef` to the one that contains `t`: the remembering stochastic walk of section
  * [DEVI2002].5.1, whose pseudo-code is in the appendix of the article. At each triangle, the walk
  * goes through an edge that separates it from `t`. The edge through which it arrived is not tested
  * ("remembering"), and the order of the others is random ("stochastic").
@@ -256,7 +262,7 @@ locateIn1D(const Point& t,
  */
 _PointLocator::FaceHandle
 _PointLocator::
-walkIn2D(FaceHandle c,
+walkIn2D(FaceHandle cRef,
          const Point& t,
          LocateType& lt,
          int& li) const
@@ -265,14 +271,15 @@ walkIn2D(FaceHandle c,
   // walk is always the same for the same triangulation and point.
   Random coin(((VSDK_LL(1) << 16) | 0x330EL) ^ VSDK_LL(0x5DEECE66D));
 
-  FaceHandle previous = NULL;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle previousRef = NULL;
   BOOLEAN first = TRUE;
   while (1) {
-    if ( triangulation.isInfinite(c) ) {
+    if ( triangulation.isInfinite(cRef) ) {
       // c must contain t in its interior
       lt = _Triangulation2::OUTSIDE_CONVEX_HULL;
-      li = c->index(triangulation.infiniteVertex());
-      return c;
+      li = cRef->index(triangulation.infiniteVertex());
+      return cRef;
     }
 
     // else c is finite
@@ -286,107 +293,107 @@ walkIn2D(FaceHandle c,
     // we do not need randomness
     int leftFirst = (((unsigned int)(coin.nextInt())) >> 1) & 1;
 
-    const Point & p0 = c->vertex( 0 )->point();
-    const Point & p1 = c->vertex( 1 )->point();
-    const Point & p2 = c->vertex( 2 )->point();
+    const Point & p0 = cRef->vertex( 0 )->point();
+    const Point & p1 = cRef->vertex( 1 )->point();
+    const Point & p2 = cRef->vertex( 2 )->point();
     _Orientation o0, o1, o2;
 
     if(first){
-      previous = c;
+      previousRef = cRef;
       first = FALSE;
       o0 = triangulation.orientation(p0,p1,t);
       if ( o0 == NEGATIVE ) {
-        c = c->neighbor( 2 );
+        cRef = cRef->neighbor( 2 );
         continue;
       }
       o1 = triangulation.orientation(p1,p2,t);
       if ( o1 == NEGATIVE ) {
-        c = c->neighbor( 0 );
+        cRef = cRef->neighbor( 0 );
         continue;
       }
       o2 = triangulation.orientation(p2,p0,t);
       if ( o2 == NEGATIVE ) {
-        c = c->neighbor( 1 );
+        cRef = cRef->neighbor( 1 );
         continue;
       }
     } else if(leftFirst){
-      if(c->neighbor(0) == previous){
-        previous = c;
+      if(cRef->neighbor(0) == previousRef){
+        previousRef = cRef;
         o0 = triangulation.orientation(p0,p1,t);
         if ( o0 == NEGATIVE ) {
-          c = c->neighbor( 2 );
+          cRef = cRef->neighbor( 2 );
           continue;
         }
         o2 = triangulation.orientation(p2,p0,t);
         if ( o2 == NEGATIVE ) {
-          c = c->neighbor( 1 );
+          cRef = cRef->neighbor( 1 );
           continue;
         }
         o1 = POSITIVE;
-      } else if(c->neighbor(1) == previous){
-        previous = c;
+      } else if(cRef->neighbor(1) == previousRef){
+        previousRef = cRef;
         o1 = triangulation.orientation(p1,p2,t);
         if ( o1 == NEGATIVE ) {
-          c = c->neighbor( 0 );
+          cRef = cRef->neighbor( 0 );
           continue;
         }
         o0 = triangulation.orientation(p0,p1,t);
         if ( o0 == NEGATIVE ) {
-          c = c->neighbor( 2 );
+          cRef = cRef->neighbor( 2 );
           continue;
         }
         o2 = POSITIVE;
       } else {
-        previous = c;
+        previousRef = cRef;
         o2 = triangulation.orientation(p2,p0,t);
         if ( o2 == NEGATIVE ) {
-          c = c->neighbor( 1 );
+          cRef = cRef->neighbor( 1 );
           continue;
         }
         o1 = triangulation.orientation(p1,p2,t);
         if ( o1 == NEGATIVE ) {
-          c = c->neighbor( 0 );
+          cRef = cRef->neighbor( 0 );
           continue;
         }
         o0 = POSITIVE;
       }
     } else { // the right one first
-      if(c->neighbor(0) == previous){
-        previous = c;
+      if(cRef->neighbor(0) == previousRef){
+        previousRef = cRef;
         o2 = triangulation.orientation(p2,p0,t);
         if ( o2 == NEGATIVE ) {
-          c = c->neighbor( 1 );
+          cRef = cRef->neighbor( 1 );
           continue;
         }
         o0 = triangulation.orientation(p0,p1,t);
         if ( o0 == NEGATIVE ) {
-          c = c->neighbor( 2 );
+          cRef = cRef->neighbor( 2 );
           continue;
         }
         o1 = POSITIVE;
-      } else if(c->neighbor(1) == previous){
-        previous = c;
+      } else if(cRef->neighbor(1) == previousRef){
+        previousRef = cRef;
         o0 = triangulation.orientation(p0,p1,t);
         if ( o0 == NEGATIVE ) {
-          c = c->neighbor( 2 );
+          cRef = cRef->neighbor( 2 );
           continue;
         }
         o1 = triangulation.orientation(p1,p2,t);
         if ( o1 == NEGATIVE ) {
-          c = c->neighbor( 0 );
+          cRef = cRef->neighbor( 0 );
           continue;
         }
         o2 = POSITIVE;
       } else {
-        previous = c;
+        previousRef = cRef;
         o1 = triangulation.orientation(p1,p2,t);
         if ( o1 == NEGATIVE ) {
-          c = c->neighbor( 0 );
+          cRef = cRef->neighbor( 0 );
           continue;
         }
         o2 = triangulation.orientation(p2,p0,t);
         if ( o2 == NEGATIVE ) {
-          c = c->neighbor( 1 );
+          cRef = cRef->neighbor( 1 );
           continue;
         }
         o0 = POSITIVE;
@@ -421,6 +428,6 @@ walkIn2D(FaceHandle c,
         break;
       }
     }
-    return c;
+    return cRef;
   }
 }

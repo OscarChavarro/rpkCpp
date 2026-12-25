@@ -13,22 +13,28 @@ that documents can be written back; they are never executed.
 */
 class WrlRoute {
   private:
-    const WrlNode *fromNode;
+    /// ARENA: node of the document tables; deleted with its `WrlDocument`.
+    const WrlNode *fromNodeRef;
     String fromEvent;
-    const WrlNode *toNode;
+    /// ARENA: node of the document tables; deleted with its `WrlDocument`.
+    const WrlNode *toNodeRef;
     String toEvent;
     int line;
 
   public:
-    WrlRoute(const WrlNode *inFromNode, const String &inFromEvent, const WrlNode *inToNode,
+    /// ARENA: `inFromNodeRef`, `inToNodeRef`: node of the document tables; deleted with its
+    /// `WrlDocument`.
+    WrlRoute(const WrlNode *inFromNodeRef, const String &inFromEvent, const WrlNode *inToNodeRef,
         const String &inToEvent, int inLine);
   private:
     WrlRoute(const WrlRoute &);
     WrlRoute &operator=(const WrlRoute &);
   public:
 
+    /// ARENA (return): node of the document tables; deleted with its `WrlDocument`.
     const WrlNode *getFromNode() const;
     const String &getFromEvent() const;
+    /// ARENA (return): node of the document tables; deleted with its `WrlDocument`.
     const WrlNode *getToNode() const;
     const String &getToEvent() const;
     int getLine() const;

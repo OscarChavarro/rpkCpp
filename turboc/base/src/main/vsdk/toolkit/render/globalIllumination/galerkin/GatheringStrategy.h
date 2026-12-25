@@ -15,7 +15,8 @@ See [COHE1993] section 5.3.2.
 */
 class GatheringStrategy {
   protected:
-    static double pushPullPotential(GalerkinElement *element, double down, const GalerkinDirectPotentials *directPotentials);
+    /// BORROW: `elementRef`, `directPotentialsRef`: valid during the call; never deleted here.
+    static double pushPullPotential(GalerkinElement *elementRef, double down, const GalerkinDirectPotentials *directPotentialsRef);
 
   public:
     GatheringStrategy();
@@ -27,7 +28,8 @@ class GatheringStrategy {
     the previous iteration. Sets galerkinState->isRadianceChanged() when the
     radiance of the faces changed. Returns true when converged
     */
-    virtual BOOLEAN doGatheringIteration(GalerkinState *galerkinState, BOOLEAN directPotentialsUpdated, double epsilon) = 0;
+    /// BORROW: `galerkinStateRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doGatheringIteration(GalerkinState *galerkinStateRef, BOOLEAN directPotentialsUpdated, double epsilon) = 0;
 };
 
 #endif

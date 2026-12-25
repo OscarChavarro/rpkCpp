@@ -135,28 +135,28 @@ export class SamplerConfig {
         return null;
       }
     }
-    else if (lastNode.depth === 0) {
-      if (lastNode.depth + 1 < this.maxDepth) {
+    else if (lastNode.getDepth() === 0) {
+      if (lastNode.getDepth() + 1 < this.maxDepth) {
         if (this.dirSampler === null) {
           VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "SamplerConfig::traceNode", "Direction sampler not configured");
-          lastNode.rayType = PathRayType.STOPS;
+          lastNode.setRayType(PathRayType.STOPS);
           return null;
         }
         if (!this.dirSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, lastNode, nextNode, x1, x2, epsilon)) {
-          lastNode.rayType = PathRayType.STOPS;
+          lastNode.setRayType(PathRayType.STOPS);
           return null;
         }
       }
       else {
-        lastNode.rayType = PathRayType.STOPS;
+        lastNode.setRayType(PathRayType.STOPS);
         return null;
       }
     }
     else {
-      if (lastNode.depth + 1 < this.maxDepth) {
+      if (lastNode.getDepth() + 1 < this.maxDepth) {
         if (this.surfaceSampler === null) {
           VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "SamplerConfig::traceNode", "Surface sampler not configured");
-          lastNode.rayType = PathRayType.STOPS;
+          lastNode.setRayType(PathRayType.STOPS);
           return null;
         }
         if (!this.surfaceSampler.sample(
@@ -170,20 +170,20 @@ export class SamplerConfig {
           x1,
           x2,
           epsilon,
-          lastNode.depth >= this.minDepth,
+          lastNode.getDepth() >= this.minDepth,
           flags
         )) {
-          lastNode.rayType = PathRayType.STOPS;
+          lastNode.setRayType(PathRayType.STOPS);
           return null;
         }
       }
       else {
-        lastNode.rayType = PathRayType.STOPS;
+        lastNode.setRayType(PathRayType.STOPS);
         return null;
       }
     }
 
-    if (nextNode.depth > 0) {
+    if (nextNode.getDepth() > 0) {
       nextNode.assignBsdfAndNormal();
     }
 
@@ -206,7 +206,7 @@ export class SamplerConfig {
       this.getRand(0, x1, x2);
     }
     else {
-      this.getRand(nextNode.previous()!.depth + 1, x1, x2);
+      this.getRand(nextNode.previous()!.getDepth() + 1, x1, x2);
     }
 
     const sampledNode = this.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, x1[0]!, x2[0]!, flags, epsilon);
@@ -303,7 +303,7 @@ export class SamplerConfig {
     }
 
     if ((flags & SampleConnectionFlags.CONNECT_EL) !== 0) {
-      if (nodeX.depth < eyeConfig.maxDepth - 1) {
+      if (nodeX.getDepth() < eyeConfig.maxDepth - 1) {
         if (nodeEP === null) {
           if (eyeConfig.dirSampler === null) {
             pdf[0] = 0.0;
@@ -326,11 +326,11 @@ export class SamplerConfig {
         pdfRR[0] = 0.0;
       }
 
-      nodeY.pdfFromNext = pdf[0]!;
-      nodeY.rrPdfFromNext = pdfRR[0]!;
+      nodeY.setPdfFromNext(pdf[0]!);
+      nodeY.setRrPdfFromNext(pdfRR[0]!);
 
       if ((flags & SampleConnectionFlags.FILL_OTHER_PDF) !== 0 && nodeLP !== null) {
-        if (nodeX.depth < eyeConfig.maxDepth - 2 && lightConfig.surfaceSampler !== null) {
+        if (nodeX.getDepth() < eyeConfig.maxDepth - 2 && lightConfig.surfaceSampler !== null) {
           lightConfig.surfaceSampler.EvalPDFPrev(nodeX, nodeY, nodeLP, bsdfFlagsE, pdf, pdfRR, epsilon);
         }
         else {
@@ -338,13 +338,13 @@ export class SamplerConfig {
           pdfRR[0] = 0.0;
         }
 
-        nodeLP.pdfFromNext = pdf[0]!;
-        nodeLP.rrPdfFromNext = pdfRR[0]!;
+        nodeLP.setPdfFromNext(pdf[0]!);
+        nodeLP.setRrPdfFromNext(pdfRR[0]!);
       }
     }
 
     if ((flags & SampleConnectionFlags.CONNECT_LE) !== 0) {
-      if (nodeY.depth < lightConfig.maxDepth - 1) {
+      if (nodeY.getDepth() < lightConfig.maxDepth - 1) {
         if (nodeLP === null) {
           if (lightConfig.dirSampler === null) {
             pdf[0] = 0.0;
@@ -367,11 +367,11 @@ export class SamplerConfig {
         pdfRR[0] = 0.0;
       }
 
-      nodeX.pdfFromNext = pdf[0]!;
-      nodeX.rrPdfFromNext = pdfRR[0]!;
+      nodeX.setPdfFromNext(pdf[0]!);
+      nodeX.setRrPdfFromNext(pdfRR[0]!);
 
       if ((flags & SampleConnectionFlags.FILL_OTHER_PDF) !== 0 && nodeEP !== null) {
-        if (nodeY.depth < lightConfig.maxDepth - 2 && lightConfig.surfaceSampler !== null) {
+        if (nodeY.getDepth() < lightConfig.maxDepth - 2 && lightConfig.surfaceSampler !== null) {
           lightConfig.surfaceSampler.EvalPDFPrev(nodeY, nodeX, nodeEP, bsdfFlagsLValue, pdf, pdfRR, epsilon);
         }
         else {
@@ -379,69 +379,69 @@ export class SamplerConfig {
           pdfRR[0] = 0.0;
         }
 
-        nodeEP.pdfFromNext = pdf[0]!;
-        nodeEP.rrPdfFromNext = pdfRR[0]!;
+        nodeEP.setPdfFromNext(pdf[0]!);
+        nodeEP.setRrPdfFromNext(pdfRR[0]!);
       }
     }
 
     if (nodeEP === null) {
-      nodeX.bsdfEval.setMonochrome(1.0);
+      nodeX.getBsdfEval().setMonochrome(1.0);
       nodeX.bsdfComp.Clear();
-      nodeX.bsdfComp.Fill(nodeX.bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
+      nodeX.bsdfComp.Fill(nodeX.getBsdfEval(), ScatteringComponent.REFLECTION_DIFFUSE);
     }
     else if (eyeConfig.surfaceSampler !== null) {
-      nodeX.bsdfEval = eyeConfig.surfaceSampler.DoBsdfEval(
+      nodeX.setBsdfEval(eyeConfig.surfaceSampler.DoBsdfEval(
         nodeX.useBsdf,
         nodeX.hit,
         nodeX.inBsdf,
         nodeX.outBsdf,
-        nodeX.inDirF,
+        nodeX.getInDirF(),
         dirEL,
         bsdfFlagsE,
         nodeX.bsdfComp, epsilon
-      );
+      ));
     }
     else {
-      nodeX.bsdfEval.clear();
+      nodeX.getBsdfEval().clear();
       nodeX.bsdfComp.Clear();
     }
 
     if (nodeLP === null) {
       if (nodeY.hit.getMaterial() === null || !nodeY.hit.getMaterial()!.hasEmission()) {
-        nodeY.bsdfEval.clear();
+        nodeY.getBsdfEval().clear();
       }
       else {
         const lightContextOk = [false];
         const lightContext = nodeY.hit.shadingPoint(lightContextOk, epsilon);
         if (!lightContextOk[0]) {
-          nodeY.bsdfEval.clear();
+          nodeY.getBsdfEval().clear();
         }
         else {
-          nodeY.bsdfEval = new ColorRgbMutable(nodeY.hit.getMaterial()!.emissionEvaluate(lightContext, dirLE, bsdfFlagsLValue, null));
+          nodeY.setBsdfEval(new ColorRgbMutable(nodeY.hit.getMaterial()!.emissionEvaluate(lightContext, dirLE, bsdfFlagsLValue, null)));
         }
       }
       nodeY.bsdfComp.Clear();
-      nodeY.bsdfComp.Fill(nodeY.bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
+      nodeY.bsdfComp.Fill(nodeY.getBsdfEval(), ScatteringComponent.REFLECTION_DIFFUSE);
     }
     else if (lightConfig.surfaceSampler !== null) {
-      nodeY.bsdfEval = lightConfig.surfaceSampler.DoBsdfEval(
+      nodeY.setBsdfEval(lightConfig.surfaceSampler.DoBsdfEval(
         nodeY.useBsdf,
         nodeY.hit,
         nodeY.inBsdf,
         nodeY.outBsdf,
-        nodeY.inDirF,
+        nodeY.getInDirF(),
         dirLE,
         bsdfFlagsLValue,
         nodeY.bsdfComp, epsilon
-      );
+      ));
     }
     else {
-      nodeY.bsdfEval.clear();
+      nodeY.getBsdfEval().clear();
       nodeY.bsdfComp.Clear();
     }
 
-    const cosA = -dirEL.dotProduct(nodeY.normal);
-    const geom = globalThis.Math.abs(cosA * nodeX.normal.dotProduct(dirEL) / dist2);
+    const cosA = -dirEL.dotProduct(nodeY.getNormal());
+    const geom = globalThis.Math.abs(cosA * nodeX.getNormal().dotProduct(dirEL) / dist2);
 
     return geom;
   }

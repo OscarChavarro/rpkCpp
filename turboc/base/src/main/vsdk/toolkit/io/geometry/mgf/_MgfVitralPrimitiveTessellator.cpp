@@ -24,8 +24,8 @@
 const char *const _MgfVitralPrimitiveTessellator::LIGHT_MATERIAL_SUFFIX = " (tessellated light)";
 
 BOOLEAN
-_MgfVitralPrimitiveTessellator::currentMaterialEmits(const _MgfReaderState *state) {
-    return state->getMaterials().getCurrentMaterialContext()->getMaterial().getDiffuseEmission().getValue() > 0.0;
+_MgfVitralPrimitiveTessellator::currentMaterialEmits(const _MgfReaderState *stateRef) {
+    return stateRef->getMaterials().getCurrentMaterialContext()->getMaterial().getDiffuseEmission().getValue() > 0.0;
 }
 
 /**
@@ -33,9 +33,9 @@ Divisions of a circle of the primitive being read: those of the lights or
 of the reflectors, by its material
 */
 int
-_MgfVitralPrimitiveTessellator::circleDivisions(const _MgfReaderState *state) {
-    const MgfReaderConfiguration &configuration = state->getConfiguration();
-    const int quarter = currentMaterialEmits(state)
+_MgfVitralPrimitiveTessellator::circleDivisions(const _MgfReaderState *stateRef) {
+    const MgfReaderConfiguration &configuration = stateRef->getConfiguration();
+    const int quarter = currentMaterialEmits(stateRef)
         ? configuration.getLightQuarterCircleDivs()
         : configuration.getReflectorQuarterCircleDivs();
     return 4 * Math::max(1, quarter);
@@ -47,16 +47,16 @@ of the reflectors when the primitive being read is a light with other
 divisions, otherwise 0 (nothing to keep)
 */
 int
-_MgfVitralPrimitiveTessellator::referenceDivisions(const _MgfReaderState *state) {
-    const int reflectors = 4 * Math::max(1, state->getConfiguration().getReflectorQuarterCircleDivs());
-    if ( !currentMaterialEmits(state) || circleDivisions(state) == reflectors ) {
+_MgfVitralPrimitiveTessellator::referenceDivisions(const _MgfReaderState *stateRef) {
+    const int reflectors = 4 * Math::max(1, stateRef->getConfiguration().getReflectorQuarterCircleDivs());
+    if ( !currentMaterialEmits(stateRef) || circleDivisions(stateRef) == reflectors ) {
         return 0;
     }
     return reflectors;
 }
 
 /**
-Emits the faces of `solid`. A light with a `reference` (the primitive with
+Emits the faces of `solidRef`. A light with a `referenceRef` (the primitive with
 the reflectors' divisions) emits them with a material of its own, whose
 emittance keeps the power of the reference. The surface of the primitive is
 open and its material is taken now (the scene builder takes the selected
@@ -66,39 +66,41 @@ as written, marked as changed, so that the next surface defines it again
 int
 _MgfVitralPrimitiveTessellator::emitPrimitive(
     const _MgfBoundaryFaceEmitter &emitter,
-    PolyhedralBoundedSolid *solid,
-    PolyhedralBoundedSolid *reference,
+    PolyhedralBoundedSolid *solidRef,
+    PolyhedralBoundedSolid *referenceRef,
     const _MgfSurfaceNormalModel &model,
-    _MgfReaderState *state,
+    _MgfReaderState *stateRef,
     double epsilon)
 {
-    const double area = reference == NULL ? 0.0 : _MgfBoundaryFaceEmitter::emittedArea(solid, model, epsilon);
+    const double area = referenceRef == NULL ? 0.0 : _MgfBoundaryFaceEmitter::emittedArea(solidRef, model, epsilon);
     if ( area <= 0.0 ) {
-        return emitter.emitSolid(solid, model, state, epsilon);
+        return emitter.emitSolid(solidRef, model, stateRef, epsilon);
     }
-    const double factor = _MgfBoundaryFaceEmitter::emittedArea(reference, model, epsilon) / area;
+    const double factor = _MgfBoundaryFaceEmitter::emittedArea(referenceRef, model, epsilon) / area;
 
-    _MgfMaterialContext *context = state->getMaterials().getCurrentMaterialContext();
-    _MgfMaterialSelection &selection = state->getMaterialSelection();
+    /// BORROW: result of `_MgfMaterialRegistry::getCurrentMaterialContext`; valid in this function;
+    /// never deleted here.
+    _MgfMaterialContext *contextRef = stateRef->getMaterials().getCurrentMaterialContext();
+    _MgfMaterialSelection &selection = stateRef->getMaterialSelection();
     const String name = selection.getCurrentMaterialName();
-    const MgfMaterialComponent emittance = context->getMaterial().getDiffuseEmission();
+    const MgfMaterialComponent emittance = contextRef->getMaterial().getDiffuseEmission();
 
     // Another name: a later lookup of the material by its name never finds
     // the scaled one
-    context->getMaterial().setDiffuseEmission(
+    contextRef->getMaterial().setDiffuseEmission(
         MgfMaterialComponent(emittance.getValue() * factor, emittance.getColor(), emittance.getRoughness()));
-    context->markChanged();
+    contextRef->markChanged();
     // C++ port note: no conditional expression over String temporaries
     String lightName("unnamed");
     if ( !name.isEmpty() ) {
         lightName = name;
     }
     selection.setCurrentMaterialName(lightName + LIGHT_MATERIAL_SUFFIX);
-    _MgfMaterialEntitySupport::mgfGetCurrentMaterial(state->getConfiguration().isSingleSided(), state);
-    const int errorCode = emitter.emitSolid(solid, model, state, epsilon);
+    _MgfMaterialEntitySupport::mgfGetCurrentMaterial(stateRef->getConfiguration().isSingleSided(), stateRef);
+    const int errorCode = emitter.emitSolid(solidRef, model, stateRef, epsilon);
 
-    context->getMaterial().setDiffuseEmission(emittance);
-    context->markChanged();
+    contextRef->getMaterial().setDiffuseEmission(emittance);
+    contextRef->markChanged();
     selection.setCurrentMaterialName(name);
     return errorCode;
 }
@@ -107,13 +109,15 @@ _MgfVitralPrimitiveTessellator::emitPrimitive(
 sph center radius
 */
 int
-_MgfVitralPrimitiveTessellator::handleSphere(const ArrayList<String> &argumentValues, _MgfReaderState *state) {
+_MgfVitralPrimitiveTessellator::handleSphere(const ArrayList<String> &argumentValues, _MgfReaderState *stateRef) {
     const int argumentCount = (int)(argumentValues.size());
     if ( argumentCount != 3 ) {
         return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGS;
     }
-    const _MgfVertexContext *center = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), state);
-    if ( center == NULL ) {
+    /// BORROW: result of `_MgfVertexFaceEntitySupport::getNamedVertex`; valid in this function;
+    /// never deleted here.
+    const _MgfVertexContext *centerRef = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), stateRef);
+    if ( centerRef == NULL ) {
         return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
     }
     if ( !_MgfTokenValidator::isFloat(argumentValues.get(2)) ) {
@@ -130,13 +134,15 @@ _MgfVitralPrimitiveTessellator::handleSphere(const ArrayList<String> &argumentVa
     Vector3Dd w(0.0, 0.0, 1.0);
     _MgfTessellationMath::mgfMakeAxes(&u, &v, &w, VSDK::EPSILON);
 
-    int n = circleDivisions(state);
-    int r = referenceDivisions(state);
+    int n = circleDivisions(stateRef);
+    int r = referenceDivisions(stateRef);
     Sphere sphere(Math::abs(radius));
+    /// OWN: deleted in this function.
     PolyhedralBoundedSolid *solid = sphere.exportToPolyhedralBoundedSolid(n, n / 2);
+    /// OWN: deleted in this function.
     PolyhedralBoundedSolid *reference = r > 0 ? sphere.exportToPolyhedralBoundedSolid(r, r / 2) : (PolyhedralBoundedSolid *)NULL;
-    _MgfBoundaryFaceEmitter emitter(center->getPoint(), u, v, w, radius < 0.0);
-    int errorCode = emitPrimitive(emitter, solid, reference, _MgfSurfaceNormalModel::sphere(), state, VSDK::EPSILON);
+    _MgfBoundaryFaceEmitter emitter(centerRef->getPoint(), u, v, w, radius < 0.0);
+    int errorCode = emitPrimitive(emitter, solid, reference, _MgfSurfaceNormalModel::sphere(), stateRef, VSDK::EPSILON);
     delete solid;
     delete reference;
     return errorCode;
@@ -146,7 +152,7 @@ _MgfVitralPrimitiveTessellator::handleSphere(const ArrayList<String> &argumentVa
 cyl bottomCenter radius topCenter: a cone with equal radii
 */
 int
-_MgfVitralPrimitiveTessellator::handleCylinder(const ArrayList<String> &argumentValues, _MgfReaderState *state) {
+_MgfVitralPrimitiveTessellator::handleCylinder(const ArrayList<String> &argumentValues, _MgfReaderState *stateRef) {
     const int argumentCount = (int)(argumentValues.size());
     if ( argumentCount != 4 ) {
         return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGS;
@@ -158,7 +164,7 @@ _MgfVitralPrimitiveTessellator::handleCylinder(const ArrayList<String> &argument
     coneArguments.add(argumentValues.get(2));
     coneArguments.add(argumentValues.get(3));
     coneArguments.add(argumentValues.get(2));
-    return handleCone(coneArguments, state);
+    return handleCone(coneArguments, stateRef);
 }
 
 /**
@@ -167,14 +173,18 @@ Radii of opposite signs are illegal, one radius may be 0 (the apex) and
 negative radii turn the surface inwards
 */
 int
-_MgfVitralPrimitiveTessellator::handleCone(const ArrayList<String> &argumentValues, _MgfReaderState *state) {
+_MgfVitralPrimitiveTessellator::handleCone(const ArrayList<String> &argumentValues, _MgfReaderState *stateRef) {
     const int argumentCount = (int)(argumentValues.size());
     if ( argumentCount != 5 ) {
         return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGS;
     }
-    const _MgfVertexContext *v1Context = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), state);
-    const _MgfVertexContext *v2Context = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(3), state);
-    if ( v1Context == NULL || v2Context == NULL ) {
+    /// BORROW: result of `_MgfVertexFaceEntitySupport::getNamedVertex`; valid in this function;
+    /// never deleted here.
+    const _MgfVertexContext *v1ContextRef = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), stateRef);
+    /// BORROW: result of `_MgfVertexFaceEntitySupport::getNamedVertex`; valid in this function;
+    /// never deleted here.
+    const _MgfVertexContext *v2ContextRef = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(3), stateRef);
+    if ( v1ContextRef == NULL || v2ContextRef == NULL ) {
         return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
     }
     if ( !_MgfTokenValidator::isFloat(argumentValues.get(2)) || !_MgfTokenValidator::isFloat(argumentValues.get(4)) ) {
@@ -195,9 +205,9 @@ _MgfVitralPrimitiveTessellator::handleCone(const ArrayList<String> &argumentValu
     // The base of the VITRAL cone is the end with the non zero radius,
     // the classic tessellation took the end 2 when it could
     if ( radius2 == 0.0 ) {
-        return emitCone(v1Context->getPoint(), radius1, v2Context->getPoint(), radius2, state, VSDK::EPSILON);
+        return emitCone(v1ContextRef->getPoint(), radius1, v2ContextRef->getPoint(), radius2, stateRef, VSDK::EPSILON);
     }
-    return emitCone(v2Context->getPoint(), radius2, v1Context->getPoint(), radius1, state, VSDK::EPSILON);
+    return emitCone(v2ContextRef->getPoint(), radius2, v1ContextRef->getPoint(), radius1, stateRef, VSDK::EPSILON);
 }
 
 int
@@ -206,7 +216,7 @@ _MgfVitralPrimitiveTessellator::emitCone(
     double bottomRadius,
     const Vector3Dd &topCenter,
     double topRadius,
-    _MgfReaderState *state,
+    _MgfReaderState *stateRef,
     double epsilon)
 {
     Vector3Dd w(topCenter.x() - bottomCenter.x(), topCenter.y() - bottomCenter.y(), topCenter.z() - bottomCenter.z());
@@ -221,12 +231,14 @@ _MgfVitralPrimitiveTessellator::emitCone(
     BOOLEAN inwards = bottomRadius < 0.0;
     double bottom = Math::abs(bottomRadius);
     double top = Math::abs(topRadius);
-    int r = referenceDivisions(state);
+    int r = referenceDivisions(stateRef);
     Cone cone(bottom, top, height);
-    PolyhedralBoundedSolid *solid = cone.exportToPolyhedralBoundedSolid(circleDivisions(state), 1, FALSE);
+    /// OWN: deleted in this function.
+    PolyhedralBoundedSolid *solid = cone.exportToPolyhedralBoundedSolid(circleDivisions(stateRef), 1, FALSE);
+    /// OWN: deleted in this function.
     PolyhedralBoundedSolid *reference = r > 0 ? cone.exportToPolyhedralBoundedSolid(r, 1, FALSE) : (PolyhedralBoundedSolid *)NULL;
     _MgfBoundaryFaceEmitter emitter(bottomCenter, u, v, w, inwards);
-    int errorCode = emitPrimitive(emitter, solid, reference, _MgfSurfaceNormalModel::coneLamina(bottom, top, height), state, epsilon);
+    int errorCode = emitPrimitive(emitter, solid, reference, _MgfSurfaceNormalModel::coneLamina(bottom, top, height), stateRef, epsilon);
     delete solid;
     delete reference;
     return errorCode;
@@ -238,16 +250,18 @@ normal. The distance from the axis goes from the first radius to the second
 one; both negative turn the surface inwards
 */
 int
-_MgfVitralPrimitiveTessellator::handleTorus(const ArrayList<String> &argumentValues, _MgfReaderState *state) {
+_MgfVitralPrimitiveTessellator::handleTorus(const ArrayList<String> &argumentValues, _MgfReaderState *stateRef) {
     const int argumentCount = (int)(argumentValues.size());
     if ( argumentCount != 4 ) {
         return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGS;
     }
-    const _MgfVertexContext *center = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), state);
-    if ( center == NULL ) {
+    /// BORROW: result of `_MgfVertexFaceEntitySupport::getNamedVertex`; valid in this function;
+    /// never deleted here.
+    const _MgfVertexContext *centerRef = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), stateRef);
+    if ( centerRef == NULL ) {
         return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
     }
-    if ( _MgfTessellationMath::isNull(center->getNormal(), VSDK::EPSILON) ) {
+    if ( _MgfTessellationMath::isNull(centerRef->getNormal(), VSDK::EPSILON) ) {
         return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VAL;
     }
     if ( !_MgfTokenValidator::isFloat(argumentValues.get(2)) || !_MgfTokenValidator::isFloat(argumentValues.get(3)) ) {
@@ -262,17 +276,19 @@ _MgfVitralPrimitiveTessellator::handleTorus(const ArrayList<String> &argumentVal
 
     Vector3Dd u;
     Vector3Dd v;
-    _MgfTessellationMath::mgfMakeAxes(&u, &v, &center->getNormal(), VSDK::EPSILON);
+    _MgfTessellationMath::mgfMakeAxes(&u, &v, &centerRef->getNormal(), VSDK::EPSILON);
 
     double majorRadius = Math::abs(0.5 * (minRadius + maxRadius));
     double tubeRadius = Math::abs(0.5 * (maxRadius - minRadius));
-    int n = circleDivisions(state);
-    int r = referenceDivisions(state);
+    int n = circleDivisions(stateRef);
+    int r = referenceDivisions(stateRef);
     Torus torus(majorRadius, tubeRadius);
+    /// OWN: new solid; deleted at the end of this function.
     PolyhedralBoundedSolid *solid = torus.exportToPolyhedralBoundedSolid(n, n);
+    /// OWN: new solid, or null without reference divisions; deleted at the end of this function.
     PolyhedralBoundedSolid *reference = r > 0 ? torus.exportToPolyhedralBoundedSolid(r, r) : (PolyhedralBoundedSolid *)NULL;
-    _MgfBoundaryFaceEmitter emitter(center->getPoint(), u, v, center->getNormal(), minRadius < 0.0);
-    int errorCode = emitPrimitive(emitter, solid, reference, _MgfSurfaceNormalModel::torus(majorRadius), state, VSDK::EPSILON);
+    _MgfBoundaryFaceEmitter emitter(centerRef->getPoint(), u, v, centerRef->getNormal(), minRadius < 0.0);
+    int errorCode = emitPrimitive(emitter, solid, reference, _MgfSurfaceNormalModel::torus(majorRadius), stateRef, VSDK::EPSILON);
     delete solid;
     delete reference;
     return errorCode;
@@ -283,16 +299,18 @@ ring center innerRadius outerRadius: a planar disk (inner radius 0) or
 annulus facing the normal of the center vertex
 */
 int
-_MgfVitralPrimitiveTessellator::handleRing(const ArrayList<String> &argumentValues, _MgfReaderState *state) {
+_MgfVitralPrimitiveTessellator::handleRing(const ArrayList<String> &argumentValues, _MgfReaderState *stateRef) {
     const int argumentCount = (int)(argumentValues.size());
     if ( argumentCount != 4 ) {
         return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGS;
     }
-    const _MgfVertexContext *center = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), state);
-    if ( center == NULL ) {
+    /// BORROW: result of `_MgfVertexFaceEntitySupport::getNamedVertex`; valid in this function;
+    /// never deleted here.
+    const _MgfVertexContext *centerRef = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), stateRef);
+    if ( centerRef == NULL ) {
         return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
     }
-    if ( _MgfTessellationMath::isNull(center->getNormal(), VSDK::EPSILON) ) {
+    if ( _MgfTessellationMath::isNull(centerRef->getNormal(), VSDK::EPSILON) ) {
         return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VAL;
     }
     if ( !_MgfTokenValidator::isFloat(argumentValues.get(2)) || !_MgfTokenValidator::isFloat(argumentValues.get(3)) ) {
@@ -307,14 +325,16 @@ _MgfVitralPrimitiveTessellator::handleRing(const ArrayList<String> &argumentValu
 
     Vector3Dd u;
     Vector3Dd v;
-    _MgfTessellationMath::mgfMakeAxes(&u, &v, &center->getNormal(), VSDK::EPSILON);
+    _MgfTessellationMath::mgfMakeAxes(&u, &v, &centerRef->getNormal(), VSDK::EPSILON);
 
     double innerRadius = _MgfTessellationMath::doubleEqual(minRadius, 0.0, VSDK::EPSILON) ? 0.0 : minRadius;
-    int r = referenceDivisions(state);
-    PolyhedralBoundedSolid *solid = Tube::createWasherLamina(innerRadius, maxRadius, 0.0, circleDivisions(state), TRUE);
+    int r = referenceDivisions(stateRef);
+    /// OWN: new solid; deleted at the end of this function.
+    PolyhedralBoundedSolid *solid = Tube::createWasherLamina(innerRadius, maxRadius, 0.0, circleDivisions(stateRef), TRUE);
+    /// OWN: new solid, or null without reference divisions; deleted at the end of this function.
     PolyhedralBoundedSolid *reference = r > 0 ? Tube::createWasherLamina(innerRadius, maxRadius, 0.0, r, TRUE) : (PolyhedralBoundedSolid *)NULL;
-    _MgfBoundaryFaceEmitter emitter(center->getPoint(), u, v, center->getNormal(), FALSE);
-    int errorCode = emitPrimitive(emitter, solid, reference, _MgfSurfaceNormalModel::flatLamina(), state, VSDK::EPSILON);
+    _MgfBoundaryFaceEmitter emitter(centerRef->getPoint(), u, v, centerRef->getNormal(), FALSE);
+    int errorCode = emitPrimitive(emitter, solid, reference, _MgfSurfaceNormalModel::flatLamina(), stateRef, VSDK::EPSILON);
     delete solid;
     delete reference;
     return errorCode;
@@ -327,10 +347,11 @@ extrudes it along the normal, with the surface facing inwards. The walls
 take the normals of the vertices of the polygon, if any of them has one
 */
 int
-_MgfVitralPrimitiveTessellator::handlePrism(const ArrayList<String> &argumentValues, _MgfReaderState *state) {
+_MgfVitralPrimitiveTessellator::handlePrism(const ArrayList<String> &argumentValues, _MgfReaderState *stateRef) {
     const int argumentCount = (int)(argumentValues.size());
     const int maximumVertices = _MgfBoundaryFaceEmitter::MAXIMUM_FACE_VERTICES;
-    const _MgfVertexContext *polygon[_MgfBoundaryFaceEmitter::MAXIMUM_FACE_VERTICES];
+    /// ARENA: elements are named vertices of the vertex registry, which deletes them.
+    const _MgfVertexContext *polygonRef[_MgfBoundaryFaceEmitter::MAXIMUM_FACE_VERTICES];
 
     if ( argumentCount < 5 || argumentCount - 2 > maximumVertices ) {
         return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGS;
@@ -350,17 +371,17 @@ _MgfVitralPrimitiveTessellator::handlePrism(const ArrayList<String> &argumentVal
     Vector3Dd previous(0.0, 0.0, 0.0);
     int i;
     for ( i = 0; i < numberOfVertices; i++ ) {
-        polygon[i] = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(i + 1), state);
-        if ( polygon[i] == NULL ) {
+        polygonRef[i] = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(i + 1), stateRef);
+        if ( polygonRef[i] == NULL ) {
             return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
         }
         if ( i == 0 ) {
             continue;
         }
-        if ( !_MgfTessellationMath::isNull(polygon[i]->getNormal(), VSDK::EPSILON) ) {
+        if ( !_MgfTessellationMath::isNull(polygonRef[i]->getNormal(), VSDK::EPSILON) ) {
             hasNormals = TRUE;
         }
-        Vector3Dd current = polygon[i]->getPoint().subtract(polygon[0]->getPoint());
+        Vector3Dd current = polygonRef[i]->getPoint().subtract(polygonRef[0]->getPoint());
         normal = normal.add(previous.crossProduct(current));
         previous = current;
     }
@@ -373,23 +394,26 @@ _MgfVitralPrimitiveTessellator::handlePrism(const ArrayList<String> &argumentVal
     Vector3Dd u;
     Vector3Dd v;
     _MgfTessellationMath::mgfMakeAxes(&u, &v, &w, VSDK::EPSILON);
-    _MgfBoundaryFaceEmitter emitter(polygon[0]->getPoint(), u, v, w, length < 0.0);
+    _MgfBoundaryFaceEmitter emitter(polygonRef[0]->getPoint(), u, v, w, length < 0.0);
 
     ArrayList<Vector2Dd> base;
     for ( i = 0; i < numberOfVertices; i++ ) {
-        Vector3Dd d = polygon[i]->getPoint().subtract(polygon[0]->getPoint());
+        Vector3Dd d = polygonRef[i]->getPoint().subtract(polygonRef[0]->getPoint());
         base.add(Vector2Dd(d.dotProduct(u), d.dotProduct(v)));
     }
     Prism prism(base, Math::abs(length));
     if ( !prism.hasValidParameters() ) {
-        _MgfEntityControl::doWarning("prism base is not a simple polygon", state);
+        _MgfEntityControl::doWarning("prism base is not a simple polygon", stateRef);
         return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VAL;
     }
+    /// OWN: new solid; deleted at the end of this function.
     PolyhedralBoundedSolid *solid = prism.exportToPolyhedralBoundedSolid();
 
     // C++ port note: the vertices and normals of a face are on the heap, as
     // their 48 KB do not fit in the stack of a DOS program
+    /// OWN: deleted in this function.
     Vector3Dd *points = new Vector3Dd[_MgfBoundaryFaceEmitter::MAXIMUM_FACE_VERTICES];
+    /// OWN: deleted in this function.
     Vector3Dd *normals = new Vector3Dd[_MgfBoundaryFaceEmitter::MAXIMUM_FACE_VERTICES];
     int errorCode = MgfError::MGF_OK;
     for ( long f = 0; f < solid->getPolygonsList().size() && errorCode == MgfError::MGF_OK; f++ ) {
@@ -400,15 +424,16 @@ _MgfVitralPrimitiveTessellator::handlePrism(const ArrayList<String> &argumentVal
         }
         Vector3Dd faceNormal = _MgfBoundaryFaceEmitter::polygonNormal(faceSize, points);
         BOOLEAN wall = Math::abs(faceNormal.z()) < 0.5 * faceNormal.length();
-        const Vector3Dd *faceNormals = NULL;
+        /// BORROW: array `normals`; valid in this function; never deleted here.
+        const Vector3Dd *faceNormalsRef = NULL;
         if ( hasNormals && wall ) {
             // Each wall vertex takes the normal of its polygon vertex
             for ( int k = 0; k < faceSize; k++ ) {
                 int closest = 0;
                 double closestDistance = -1.0;
                 for ( i = 0; i < numberOfVertices; i++ ) {
-                    double dx = points[k].x() - base.get(i).x;
-                    double dy = points[k].y() - base.get(i).y;
+                    double dx = points[k].x() - base.get(i).x();
+                    double dy = points[k].y() - base.get(i).y();
                     double distance = dx * dx + dy * dy;
                     if ( closestDistance < 0.0 || distance < closestDistance ) {
                         closest = i;
@@ -417,11 +442,11 @@ _MgfVitralPrimitiveTessellator::handlePrism(const ArrayList<String> &argumentVal
                 }
                 // The classic tessellation kept them as given, also when
                 // the faces are reversed (and so their normals negated)
-                normals[k] = length < 0.0 ? polygon[closest]->getNormal().multiply(-1.0) : polygon[closest]->getNormal();
+                normals[k] = length < 0.0 ? polygonRef[closest]->getNormal().multiply(-1.0) : polygonRef[closest]->getNormal();
             }
-            faceNormals = normals;
+            faceNormalsRef = normals;
         }
-        errorCode = emitter.emitFace(faceSize, points, faceNormals, state);
+        errorCode = emitter.emitFace(faceSize, points, faceNormalsRef, stateRef);
     }
     delete[] points;
     delete[] normals;

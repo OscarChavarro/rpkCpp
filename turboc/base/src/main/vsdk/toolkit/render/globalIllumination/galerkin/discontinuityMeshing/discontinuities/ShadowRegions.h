@@ -22,7 +22,9 @@ class ShadowRegions {
 
   private:
     BOOLEAN classified;
+    /// OWN: deleted in `ShadowRegions::~ShadowRegions`.
     Polygon2D *umbra; // Owned, null when unclassified
+    /// OWN: deleted in `ShadowRegions::~ShadowRegions`.
     Polygon2D *penumbra; // Owned, null when unclassified
 
     // Not copyable: declared, not defined
@@ -34,11 +36,14 @@ class ShadowRegions {
     ShadowRegions();
 
     /** Takes the polygons */
+    /// OWN: `inUmbra`, `inPenumbra`: ownership passes to this object; deleted in the destructor.
     ShadowRegions(Polygon2D *inUmbra, Polygon2D *inPenumbra);
     ~ShadowRegions();
 
     BOOLEAN isClassified() const;
+    /// BORROW (return): attribute `umbra`; never deleted by the caller.
     const Polygon2D *getUmbra() const;
+    /// BORROW (return): attribute `penumbra`; never deleted by the caller.
     const Polygon2D *getPenumbra() const;
 
     /** The visibility at a point of the frame of the patch: PARTIAL also on a region boundary */

@@ -15,20 +15,20 @@
 String _PolyhedralBoundedSolidEdge::toString() const
 {
     String msg = "Edge id " + Cpp98Support::toString(id) + ". Half1: ";
-    if ( leftHalf == NULL ) {
+    if ( leftHalfRef == NULL ) {
         msg += "null. ";
     }
     else {
-        msg += "vertex " + Cpp98Support::toString(leftHalf->startingVertex->id);
+        msg += "vertex " + Cpp98Support::toString(leftHalfRef->getStartingVertex()->getId());
     }
 
     msg += " / Half2: ";
 
-    if ( rightHalf == NULL ) {
+    if ( rightHalfRef == NULL ) {
         msg += "null. ";
     }
     else {
-        msg += "vertex " + Cpp98Support::toString(rightHalf->startingVertex->id);
+        msg += "vertex " + Cpp98Support::toString(rightHalfRef->getStartingVertex()->getId());
     }
     return String(msg.c_str());
 }
@@ -44,19 +44,19 @@ String _PolyhedralBoundedSolidHalfEdge::toString()
 {
     String msg = "HalfEdge id " + Cpp98Support::toString(id) + ". ";
 
-    msg += "From vertex [" + Cpp98Support::toString(startingVertex->id) + "] ";
-    msg += "to vertex [" + Cpp98Support::toString(next()->startingVertex->id) + "]. ";
+    msg += "From vertex [" + Cpp98Support::toString(startingVertexRef->getId()) + "] ";
+    msg += "to vertex [" + Cpp98Support::toString(next()->startingVertexRef->getId()) + "]. ";
 
-    msg += "Parent face [" + Cpp98Support::toString(parentLoop->parentFace->id) + "]. ";
-    if ( parentEdge == NULL ) {
+    msg += "Parent face [" + Cpp98Support::toString(parentLoopRef->getParentFace()->getId()) + "]. ";
+    if ( parentEdgeRef == NULL ) {
         msg += "<without parent edge>. ";
     }
     else {
-        msg += "Parent edge " + Cpp98Support::toString(parentEdge->id) + " ";
-        if ( this == parentEdge->leftHalf ) {
+        msg += "Parent edge " + Cpp98Support::toString(parentEdgeRef->getId()) + " ";
+        if ( this == parentEdgeRef->getLeftHalf() ) {
             msg += "(left)";
         }
-        else if ( this == parentEdge->rightHalf ) {
+        else if ( this == parentEdgeRef->getRightHalf() ) {
             msg += "(right)";
         }
         else {
@@ -70,21 +70,22 @@ String _PolyhedralBoundedSolidHalfEdge::toString()
 
 String _PolyhedralBoundedSolidLoop::toString() const
 {
-    String msg = "Loop, parent face " + Cpp98Support::toString(parentFace->id);
+    String msg = "Loop, parent face " + Cpp98Support::toString(parentFaceRef->getId());
     return String(msg.c_str());
 }
 
 String _PolyhedralBoundedSolidVertex::toString() const
 {
+    /// OWN: deleted in this function.
     String* p = position.toString();
     String msg = "vertex id " + Cpp98Support::toString(id) + ". Position " +
         String(p->c_str()) + ". ";
     delete p;
-    if ( emanatingHalfEdge == NULL ) {
+    if ( emanatingHalfEdgeRef == NULL ) {
         msg += "No associated half-edge.";
     }
     else {
-        msg += "H.E. " + Cpp98Support::toString(emanatingHalfEdge->id);
+        msg += "H.E. " + Cpp98Support::toString(emanatingHalfEdgeRef->getId());
     }
     return String(msg.c_str());
 }

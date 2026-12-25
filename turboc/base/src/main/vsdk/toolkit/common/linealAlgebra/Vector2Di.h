@@ -48,6 +48,7 @@ public:
         result = 31UL * result + (((unsigned long)y_) & 0xFFFFFFFFUL);
         return wrap32(result);
     }
+    /// OWN (return): new object; the caller deletes it.
     String* toString() const;
 };
 

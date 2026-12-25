@@ -26,29 +26,39 @@ class WriterWrl {
     enum { FLUSH_SIZE = 8192 };
     enum { VALUES_PER_LINE = 8 };
 
-    PersistenceElement *target;
+    /// BORROW: destination of the caller of `writeDocument`; valid during the write; never deleted
+    /// here.
+    PersistenceElement *targetRef;
     int significantDigits;
     StringBuilder text;
     int indentation;
     BOOLEAN failed;
     HashMap<const WrlNode *, int> references;
     HashMap<const WrlNode *, String> assignedNames;
+    /// ARENA: node of the document tables; deleted with its `WrlDocument`.
     HashMap<String, const WrlNode *> usedNames;
     HashMap<const WrlNode *, BOOLEAN> written;
     int generatedCount;
 
-    WriterWrl(PersistenceElement *inTarget, int inSignificantDigits);
+    /// BORROW: `inTargetRef`: destination of the caller of `writeDocument`; valid during the write;
+    /// never deleted here.
+    WriterWrl(PersistenceElement *inTargetRef, int inSignificantDigits);
 
     void flush(BOOLEAN always);
     void newLine();
-    void countReferences(const WrlNode *node);
+    /// ARENA: `nodeRef`: node of the document tables; deleted with its `WrlDocument`.
+    void countReferences(const WrlNode *nodeRef);
     void countStatementReferences(const WrlStatement &statement);
-    String nameOf(const WrlNode *node);
+    /// ARENA: `nodeRef`: node of the document tables; deleted with its `WrlDocument`.
+    String nameOf(const WrlNode *nodeRef);
 
     void writeStatement(const WrlStatement &statement);
-    void writeNode(const WrlNode *node);
-    void writePrototype(const WrlPrototype *prototype);
-    void writeRoute(const WrlRoute *route);
+    /// ARENA: `nodeRef`: node of the document tables; deleted with its `WrlDocument`.
+    void writeNode(const WrlNode *nodeRef);
+    /// BORROW: `prototypeRef`: valid during the call; never deleted here.
+    void writePrototype(const WrlPrototype *prototypeRef);
+    /// BORROW: `routeRef`: valid during the call; never deleted here.
+    void writeRoute(const WrlRoute *routeRef);
     void writeDeclaration(const WrlFieldDeclaration &declaration);
     void writeValue(const WrlFieldValue &value);
     void writeSingle(const WrlFieldValue &value, int index);
@@ -66,7 +76,8 @@ class WriterWrl {
     same number, else 1 to 17 digits
     @return true when every byte was written
     */
-    static BOOLEAN writeDocument(const WrlDocument &document, PersistenceElement *target, int significantDigits = 0);
+    /// BORROW: `targetRef`: destination of the caller; valid during the write; never deleted here.
+    static BOOLEAN writeDocument(const WrlDocument &document, PersistenceElement *targetRef, int significantDigits = 0);
 
     /// Text of a number as `writeDocument` writes it
     static String formatNumber(double value, int significantDigits);

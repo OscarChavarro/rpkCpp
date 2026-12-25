@@ -16,11 +16,14 @@ members of the lock, so it takes the mutex.
 */
 class _LockCondition : public Condition {
   private:
-    pthread_mutex_t *mutex;
+    /// BORROW: mutex of the lock that made this condition; must outlive the condition; never
+    /// deleted here.
+    pthread_mutex_t *mutexRef;
     pthread_cond_t condition;
 
   public:
-    explicit _LockCondition(pthread_mutex_t *inMutex) : mutex(inMutex)
+    /// BORROW: `inMutexRef`: kept in attribute `mutexRef` (see its owner); never deleted here.
+    explicit _LockCondition(pthread_mutex_t *inMutexRef) : mutexRef(inMutexRef)
     {
         pthread_cond_init(&condition, NULL);
     }
@@ -32,7 +35,7 @@ class _LockCondition : public Condition {
 
     virtual void await()
     {
-        pthread_cond_wait(&condition, mutex);
+        pthread_cond_wait(&condition, mutexRef);
     }
 
     virtual void signal()
@@ -86,6 +89,7 @@ class ReentrantLock {
     As Java `ReentrantLock.newCondition`: a new condition bound to this lock.
     The caller owns it (deletes it before the lock is destroyed).
     */
+    /// OWN (return): new object; the caller deletes it.
     Condition *newCondition()
     {
         return new _LockCondition(&mutex);

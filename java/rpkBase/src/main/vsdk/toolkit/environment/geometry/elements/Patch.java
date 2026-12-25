@@ -342,7 +342,7 @@ public class Patch {
             return null;
         }
         recordHit(faceHit, hitStore);
-        maximumDistance[0] = faceHit.distance;
+        maximumDistance[0] = faceHit.getDistance();
         return hitStore;
     }
 
@@ -351,13 +351,13 @@ public class Patch {
     */
     public void recordHit(PlanarFace.RayHit faceHit, RpkRayHit hitStore) {
         hitStore.copyFrom(emptyHit);
-        hitStore.setPoint(new Vector3Dd(faceHit.pointX, faceHit.pointY, faceHit.pointZ));
-        hitStore.setUv(faceHit.u, faceHit.v);
+        hitStore.setPoint(new Vector3Dd(faceHit.getPointX(), faceHit.getPointY(), faceHit.getPointZ()));
+        hitStore.setUv(faceHit.getU(), faceHit.getV());
         hitStore.setPatch(this);
         hitStore.setMaterial(material);
         hitStore.setGeometricNormal(face.getNormal());
         hitStore.setFlags(
-            (faceHit.side == PlanarFace.Side.BACK ? RayHitFlag.BACK : RayHitFlag.FRONT)
+            (faceHit.getSide() == PlanarFace.Side.BACK ? RayHitFlag.BACK : RayHitFlag.FRONT)
             | RayHitFlag.UV
             | RayHitFlag.PATCH
             | RayHitFlag.POINT
@@ -375,11 +375,11 @@ public class Patch {
     */
     public void biLinearToUniform(double[] u, double[] v) {
         final Vector2Dd uv = new Vector2Dd();
-        uv.x = u[0];
-        uv.y = v[0];
+        uv.setX(u[0]);
+        uv.setY(v[0]);
         face.biLinearToUniform(uv);
-        u[0] = uv.x;
-        v[0] = uv.y;
+        u[0] = uv.x();
+        v[0] = uv.y();
     }
 
     /**
@@ -425,8 +425,8 @@ public class Patch {
     public boolean uv(Vector3Dd point, double[] u, double[] v) {
         final Vector2Dd uv = new Vector2Dd();
         final boolean inside = face.parameters(point, uv);
-        u[0] = uv.x;
-        v[0] = uv.y;
+        u[0] = uv.x();
+        v[0] = uv.y();
         return inside;
     }
 
@@ -453,8 +453,8 @@ public class Patch {
     public boolean uniformUv(Vector3Dd point, double[] u, double[] v) {
         final Vector2Dd uv = new Vector2Dd();
         final boolean inside = face.uniformParameters(point, uv);
-        u[0] = uv.x;
-        v[0] = uv.y;
+        u[0] = uv.x();
+        v[0] = uv.y();
         return inside;
     }
 }

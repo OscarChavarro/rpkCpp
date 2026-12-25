@@ -17,14 +17,16 @@ kept. Stateless.
 class InitialLinker {
   public:
     /** Links the roots of the receiver mesh with the roots of every mesh facing it */
+    /// BORROW: `receiverRef`, `meshesRef`, `visibilityQueryRef`, `scratchRef`: valid during the
+    /// call; never deleted here.
     static void linkReceiver(
-        PatchMesh *receiver,
-        const ArrayList<PatchMesh *> *meshes,
+        PatchMesh *receiverRef,
+        const ArrayList<PatchMesh *> *meshesRef,
         const CubatureRule &receiverRule,
         const CubatureRule &sourceRule,
         const VisibilityClassifier &classifier,
-        const GalerkinVisibilityQuery *visibilityQuery,
-        WorkerScratch *scratch,
+        const GalerkinVisibilityQuery *visibilityQueryRef,
+        WorkerScratch *scratchRef,
         double epsilon);
 };
 

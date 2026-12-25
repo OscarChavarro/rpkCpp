@@ -20,6 +20,7 @@ removed.
 template <class K, class V>
 class TreeMap : public Object {
   private:
+    /// OWN: elements deleted in `clear`, called by the destructor, and in `remove`.
     ArrayList<_TreeMapEntry<K, V> *> entries;
 
     long lowerBound(const K &key) const;
@@ -62,7 +63,11 @@ class TreeMap : public Object {
     /**
     @return the value of the key, or NULL when the key is not present
     */
+    /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed;
+    /// never deleted by the caller.
     V *get(const K &key);
+    /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed;
+    /// never deleted by the caller.
     const V *get(const K &key) const;
     V getOrDefault(const K &key, const V &defaultValue) const;
 

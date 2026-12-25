@@ -56,7 +56,7 @@ public class LightDirSampler extends Sampler {
             }
             final ColorRgb[] emittedRadiance = new ColorRgb[] {new ColorRgb(0.0, 0.0, 0.0)};
             dir = thisNode.hit.getMaterial().emissionSample(lightShadingPoint, ScatteringComponent.DIFFUSE, x1, x2, emittedRadiance, pdfDir);
-            thisNode.bsdfEval = emittedRadiance[0];
+            thisNode.setBsdfEval(emittedRadiance[0]);
         }
 
         if ( pdfDir[0] < epsilon ) {
@@ -64,24 +64,24 @@ public class LightDirSampler extends Sampler {
         } // Zero probabilityDensityFunction event, no valid sample
 
         // Determine ray type
-        thisNode.rayType = PathRayType.STARTS;
+        thisNode.setRayType(PathRayType.STARTS);
         newNode.inBsdf = thisNode.outBsdf; // Light can be placed in a medium
 
         // Transfer
         if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0], epsilon) ) {
-            thisNode.rayType = PathRayType.STOPS;
+            thisNode.setRayType(PathRayType.STOPS);
             return false;
         }
 
         // Diffuse lights only, put this correctly in 'bsdfEval'
         thisNode.bsdfComp.Clear();
-        thisNode.bsdfComp.Fill(thisNode.bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
+        thisNode.bsdfComp.Fill(thisNode.getBsdfEval(), ScatteringComponent.REFLECTION_DIFFUSE);
 
         // Component propagation
-        thisNode.usedComponents = 0; // the light...
-        newNode.accUsedComponents = (thisNode.accUsedComponents | thisNode.usedComponents);
+        thisNode.setUsedComponents(0); // the light...
+        newNode.setAccUsedComponents((thisNode.getAccUsedComponents() | thisNode.getUsedComponents()));
 
-        newNode.accumulatedRussianRouletteFactors = thisNode.accumulatedRussianRouletteFactors;
+        newNode.setAccumulatedRussianRouletteFactors(thisNode.getAccumulatedRussianRouletteFactors());
 
         return true;
     }
@@ -132,7 +132,7 @@ public class LightDirSampler extends Sampler {
             return 0.0;
         }
 
-        cosA = -outDir.dotProduct(newNode.normal);
+        cosA = -outDir.dotProduct(newNode.getNormal());
 
         double pdf = PathVertex.areaDensity(pdfDir, cosA, dist2);
         if ( probabilityDensityFunction != null && probabilityDensityFunction.length > 0 ) {

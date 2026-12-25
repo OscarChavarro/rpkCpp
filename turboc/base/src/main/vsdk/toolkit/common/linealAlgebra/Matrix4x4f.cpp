@@ -22,9 +22,9 @@ Matrix4x4f::Matrix4x4f(const Matrix4x4f& other)
     for ( int i = 0; i < 4; ++i ) for ( int j = 0; j < 4; ++j ) m_[i][j] = other.m_[i][j];
 }
 
-Matrix4x4f::Matrix4x4f(const float values[4][4])
+Matrix4x4f::Matrix4x4f(const float valuesRef[4][4])
 {
-    for ( int i = 0; i < 4; ++i ) for ( int j = 0; j < 4; ++j ) m_[i][j] = values[i][j];
+    for ( int i = 0; i < 4; ++i ) for ( int j = 0; j < 4; ++j ) m_[i][j] = valuesRef[i][j];
 }
 
 Matrix4x4f& Matrix4x4f::operator=(const Matrix4x4f& other)
@@ -42,6 +42,7 @@ Matrix4x4f Matrix4x4f::withVal(int row, int col, float val) const
 
 float** Matrix4x4f::toArrayCopy() const
 {
+    /// OWN: returned to the caller.
     float** out = new float*[4];
     for ( int i = 0; i < 4; ++i ) {
         out[i] = new float[4];
@@ -151,7 +152,8 @@ The determinant is compared with its Hadamard bounds (the product of the
 lengths of the rows, and the one of the columns), so the scale of the matrix
 does not matter.
 */
-static BOOLEAN isSingular(const float m[4][4], float determinant)
+/// BORROW: `mRef`: valid during the call; never deleted here.
+static BOOLEAN isSingular(const float mRef[4][4], float determinant)
 {
     const double SINGULARITY_TOLERANCE = 5e-7;
     double rowBound = 1.0;
@@ -160,8 +162,8 @@ static BOOLEAN isSingular(const float m[4][4], float determinant)
         double rowSum = 0.0;
         double columnSum = 0.0;
         for ( int j = 0; j < 4; ++j ) {
-            rowSum += (double)m[i][j] * m[i][j];
-            columnSum += (double)m[j][i] * m[j][i];
+            rowSum += (double)mRef[i][j] * mRef[i][j];
+            columnSum += (double)mRef[j][i] * mRef[j][i];
         }
         rowBound *= sqrt(rowSum);
         columnBound *= sqrt(columnSum);
@@ -180,11 +182,12 @@ Matrix4x4f Matrix4x4f::invert() const
     return cofactors().transpose().multiply(1.0f / d);
 }
 
-static float minor3x3(const float sub[3][3])
+/// BORROW: `subRef`: valid during the call; never deleted here.
+static float minor3x3(const float subRef[3][3])
 {
-    return sub[0][0] * (sub[1][1] * sub[2][2] - sub[1][2] * sub[2][1]) -
-           sub[0][1] * (sub[1][0] * sub[2][2] - sub[1][2] * sub[2][0]) +
-           sub[0][2] * (sub[1][0] * sub[2][1] - sub[1][1] * sub[2][0]);
+    return subRef[0][0] * (subRef[1][1] * subRef[2][2] - subRef[1][2] * subRef[2][1]) -
+           subRef[0][1] * (subRef[1][0] * subRef[2][2] - subRef[1][2] * subRef[2][0]) +
+           subRef[0][2] * (subRef[1][0] * subRef[2][1] - subRef[1][1] * subRef[2][0]);
 }
 
 Matrix4x4f Matrix4x4f::cofactors() const
@@ -303,6 +306,7 @@ String* Matrix4x4f::toString() const
 
 double* Matrix4x4f::exportToDoubleArrayRowOrder() const
 {
+    /// OWN: returned to the caller.
     double* array = new double[16];
     for ( int i = 0, k = 0; i < 4; i++ ) for ( int j = 0; j < 4; j++, k++ ) array[k] = m_[i][j];
     return array;
@@ -310,6 +314,7 @@ double* Matrix4x4f::exportToDoubleArrayRowOrder() const
 
 float* Matrix4x4f::exportToFloatArrayRowOrder() const
 {
+    /// OWN: returned to the caller.
     float* array = new float[16];
     for ( int i = 0, k = 0; i < 4; i++ ) for ( int j = 0; j < 4; j++, k++ ) array[k] = m_[i][j];
     return array;
@@ -317,6 +322,7 @@ float* Matrix4x4f::exportToFloatArrayRowOrder() const
 
 double* Matrix4x4f::exportToDoubleArrayColumnOrder() const
 {
+    /// OWN: returned to the caller.
     double* array = new double[16];
     for ( int j = 0, k = 0; j < 4; j++ ) for ( int i = 0; i < 4; i++, k++ ) array[k] = m_[i][j];
     return array;
@@ -324,6 +330,7 @@ double* Matrix4x4f::exportToDoubleArrayColumnOrder() const
 
 float* Matrix4x4f::exportToFloatArrayColumnOrder() const
 {
+    /// OWN: returned to the caller.
     float* array = new float[16];
     for ( int j = 0, k = 0; j < 4; j++ ) for ( int i = 0; i < 4; i++, k++ ) array[k] = m_[i][j];
     return array;

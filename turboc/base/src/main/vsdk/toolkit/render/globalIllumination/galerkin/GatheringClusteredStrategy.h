@@ -5,14 +5,17 @@
 
 class GatheringClusteredStrategy : public GatheringStrategy {
   private:
-    static double updatePotential(GalerkinElement *cluster);
-    static void updateClusterDirectPotential(GalerkinElement *element, double potential_increment);
+    /// BORROW: `clusterRef`: valid during the call; never deleted here.
+    static double updatePotential(GalerkinElement *clusterRef);
+    /// BORROW: `elementRef`: valid during the call; never deleted here.
+    static void updateClusterDirectPotential(GalerkinElement *elementRef, double potential_increment);
 
   public:
     GatheringClusteredStrategy();
     ~GatheringClusteredStrategy();
 
-    BOOLEAN doGatheringIteration(GalerkinState *galerkinState, BOOLEAN directPotentialsUpdated, double epsilon);
+    /// BORROW: `galerkinStateRef`: valid during the call; never deleted here.
+    BOOLEAN doGatheringIteration(GalerkinState *galerkinStateRef, BOOLEAN directPotentialsUpdated, double epsilon);
 };
 
 #endif

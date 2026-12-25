@@ -10,10 +10,25 @@ enumeration, and the description shown by the help. A program keeps its
 tables as private static constants of the class that declares the option.
 */
 class CommandLineChoice {
-  public:
-    const char *name;
+  private:
+    /// BORROW: string constant; never deleted.
+    const char *nameRef;
     int value;
-    const char *description;
+    /// BORROW: string constant; never deleted.
+    const char *descriptionRef;
+
+  public:
+    /// BORROW: `nameRef`: kept in attribute `nameRef` (see its owner); never deleted here.
+    /// BORROW: `descriptionRef`: kept in attribute `descriptionRef` (see its owner); never deleted
+    /// here.
+    CommandLineChoice(const char *nameRef, int value, const char *descriptionRef):
+        nameRef(nameRef), value(value), descriptionRef(descriptionRef) {}
+
+    /// BORROW (return): attribute `nameRef`; never deleted by the caller.
+    const char *getName() const { return nameRef; }
+    int getValue() const { return value; }
+    /// BORROW (return): attribute `descriptionRef`; never deleted by the caller.
+    const char *getDescription() const { return descriptionRef; }
 };
 
 #endif

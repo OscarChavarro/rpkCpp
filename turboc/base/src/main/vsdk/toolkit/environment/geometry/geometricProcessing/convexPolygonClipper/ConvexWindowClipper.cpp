@@ -117,10 +117,10 @@ single-plane routine. The polygon must leave room for one more vertex per
 half-space.
 */
 ScreenPolygon
-ConvexWindowClipper::clipToHalfSpaces(const ScreenPolygon &polygon, const HomogeneousHalfSpace *halfSpaces, int numberOfHalfSpaces) {
+ConvexWindowClipper::clipToHalfSpaces(const ScreenPolygon &polygon, const HomogeneousHalfSpace *halfSpacesRef, int numberOfHalfSpaces) {
     ScreenPolygon clipped = polygon;
     for ( int i = 0; i < numberOfHalfSpaces; i++ ) {
-        clipped = ConvexWindowClipper::clipToHalfSpace(clipped, halfSpaces[i]);
+        clipped = ConvexWindowClipper::clipToHalfSpace(clipped, halfSpacesRef[i]);
     }
     return clipped;
 }

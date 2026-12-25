@@ -7,7 +7,7 @@ template class PolygonVisibilityBuffer<const GalerkinElement *>;
 
 ScratchVisibilityWorkspace::ScratchVisibilityWorkspace(int frameBufferSize):
     buffer(frameBufferSize, frameBufferSize, NULL),
-    lastCluster(NULL),
+    lastClusterRef(NULL),
     lastEye(),
     bounds(AxisAlignedBoundingBox::empty()),
     visibleElements(),
@@ -24,17 +24,17 @@ ScratchVisibilityWorkspace::startCounting() {
 }
 
 void
-ScratchVisibilityWorkspace::addSamples(GalerkinElement *element, int elementId, int samples) {
+ScratchVisibilityWorkspace::addSamples(GalerkinElement *elementRef, int elementId, int samples) {
     while ( countingStamps.size() <= elementId ) {
         countingStamps.add(0);
         visibleIndices.add(0);
     }
     if ( countingStamps.get(elementId) == countingStamp ) {
         const int index = visibleIndices.get(elementId);
-        visibleElements.set(index, ElementSamples(element, visibleElements.get(index).getSamples() + samples));
+        visibleElements.set(index, ElementSamples(elementRef, visibleElements.get(index).getSamples() + samples));
     } else {
         countingStamps.set(elementId, countingStamp);
         visibleIndices.set(elementId, ((int)(visibleElements.size())));
-        visibleElements.add(ElementSamples(element, samples));
+        visibleElements.add(ElementSamples(elementRef, samples));
     }
 }

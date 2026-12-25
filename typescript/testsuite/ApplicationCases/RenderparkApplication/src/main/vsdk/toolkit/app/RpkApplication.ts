@@ -157,7 +157,7 @@ export class RpkApplication {
       default: {
         // The solver chooses its gathering strategy from --galerkin-clustering when initialized
         const galerkinState = (this.selectedRadianceMethod as GalerkinRadianceMethod).getSolver().getState();
-        galerkinState.numberOfThreads = general.getThreads();
+        galerkinState.setNumberOfThreads(general.getThreads());
         this.commandLine.getGalerkinOptions().applyTo(galerkinState);
         break;
       }
@@ -192,8 +192,8 @@ export class RpkApplication {
     const threads = this.commandLine.getGeneralOptions().getThreads();
     if (this.selectedRadianceMethod.className === RadianceMethodAlgorithm.GALERKIN) {
       const galerkinState = (this.selectedRadianceMethod as GalerkinRadianceMethod).getSolver().getState();
-      return galerkinState.galerkinIterationMethod === GalerkinIterationMethod.PARALLEL_JACOBI
-        && galerkinState.numberOfThreads !== 1;
+      return galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.PARALLEL_JACOBI
+        && galerkinState.getNumberOfThreads() !== 1;
     }
     return this.selectedRadianceMethod.className === RadianceMethodAlgorithm.RANDOM_WALK && threads > 1;
   }

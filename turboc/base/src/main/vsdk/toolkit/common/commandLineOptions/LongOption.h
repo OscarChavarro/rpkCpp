@@ -18,10 +18,13 @@ class LongOption : public CommandLineOption {
     BOOLEAN bounded;
 
   protected:
-    BOOLEAN parseValues(const String *values, CommandLineDiagnostics &diagnostics);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    BOOLEAN parseValues(const String *valuesRef, CommandLineDiagnostics &diagnostics);
 
   public:
-    LongOption(const char *name, const char *valueName, const char *description, long defaultValue);
+    /// BORROW: `nameRef`, `valueNameRef`, `descriptionRef`: valid during the call; never deleted
+    /// here.
+    LongOption(const char *nameRef, const char *valueNameRef, const char *descriptionRef, long defaultValue);
 
     /**
     Values outside [minimum, maximum] are errors

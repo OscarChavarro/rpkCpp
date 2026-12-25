@@ -24,18 +24,24 @@ protected:
 public:
   _DelaunayMeshFaceBase2(): _ConstrainedDelaunayTriangulationFaceBase2(), inDomain(FALSE) {}
 
-  _DelaunayMeshFaceBase2(VertexHandle v0,
-                         VertexHandle v1,
-                         VertexHandle v2)
-    : _ConstrainedDelaunayTriangulationFaceBase2(v0,v1,v2), inDomain(FALSE) {}
+  /// ARENA: `v0Ref`, `v1Ref`, `v2Ref`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
+  _DelaunayMeshFaceBase2(VertexHandle v0Ref,
+                         VertexHandle v1Ref,
+                         VertexHandle v2Ref)
+    : _ConstrainedDelaunayTriangulationFaceBase2(v0Ref,v1Ref,v2Ref), inDomain(FALSE) {}
 
-  _DelaunayMeshFaceBase2(VertexHandle v0,
-                         VertexHandle v1,
-                         VertexHandle v2,
-                         FaceHandle n0,
-                         FaceHandle n1,
-                         FaceHandle n2)
-    : _ConstrainedDelaunayTriangulationFaceBase2(v0,v1,v2,n0,n1,n2), inDomain(FALSE) {}
+  /// ARENA: `v0Ref`, `v1Ref`, `v2Ref`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
+  /// ARENA: `n0Ref`, `n1Ref`, `n2Ref`: face of the `_CompactContainer` of the triangulation; valid
+  /// until it is erased.
+  _DelaunayMeshFaceBase2(VertexHandle v0Ref,
+                         VertexHandle v1Ref,
+                         VertexHandle v2Ref,
+                         FaceHandle n0Ref,
+                         FaceHandle n1Ref,
+                         FaceHandle n2Ref)
+    : _ConstrainedDelaunayTriangulationFaceBase2(v0Ref,v1Ref,v2Ref,n0Ref,n1Ref,n2Ref), inDomain(FALSE) {}
 
   inline
   BOOLEAN isInDomain() const { return inDomain; }

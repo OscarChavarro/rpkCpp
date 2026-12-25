@@ -7,13 +7,13 @@ _MgfVertexRegistry::_MgfVertexRegistry():
     ownedVertices(),
     defaultVertexContext(_MgfVertexContext::defaultVertex()),
     unNamedVertexContext(defaultVertexContext),
-    currentVertex(&unNamedVertexContext)
+    currentVertexRef(&unNamedVertexContext)
 {
 }
 
 _MgfVertexRegistry::~_MgfVertexRegistry() {
     deleteNamedVertices();
-    currentVertex = NULL;
+    currentVertexRef = NULL;
 }
 
 void
@@ -27,12 +27,14 @@ _MgfVertexRegistry::deleteNamedVertices() {
 
 _MgfVertexContext *
 _MgfVertexRegistry::find(const String &name) const {
-    _MgfVertexContext * const *found = namedVertices.get(name);
-    return found != NULL ? *found : (_MgfVertexContext *)NULL;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    _MgfVertexContext * const *foundRef = namedVertices.get(name);
+    return foundRef != NULL ? *foundRef : (_MgfVertexContext *)NULL;
 }
 
 _MgfVertexContext *
 _MgfVertexRegistry::create(const String &name) {
+    /// OWN: handed to list `ownedVertices`, handed to list `namedVertices`, returned to the caller.
     _MgfVertexContext *vertex = new _MgfVertexContext();
     ownedVertices.add(vertex);
     namedVertices.put(name, vertex);
@@ -41,12 +43,12 @@ _MgfVertexRegistry::create(const String &name) {
 
 _MgfVertexContext *
 _MgfVertexRegistry::getCurrentVertex() const {
-    return currentVertex;
+    return currentVertexRef;
 }
 
 void
-_MgfVertexRegistry::setCurrent(_MgfVertexContext *vertex) {
-    currentVertex = vertex;
+_MgfVertexRegistry::setCurrent(_MgfVertexContext *vertexRef) {
+    currentVertexRef = vertexRef;
 }
 
 const _MgfVertexContext &
@@ -57,13 +59,13 @@ _MgfVertexRegistry::getDefaultVertexContext() const {
 _MgfVertexContext *
 _MgfVertexRegistry::selectUnnamed() {
     unNamedVertexContext = defaultVertexContext;
-    currentVertex = &unNamedVertexContext;
-    return currentVertex;
+    currentVertexRef = &unNamedVertexContext;
+    return currentVertexRef;
 }
 
 void
 _MgfVertexRegistry::reset() {
     unNamedVertexContext = defaultVertexContext;
-    currentVertex = &unNamedVertexContext;
+    currentVertexRef = &unNamedVertexContext;
     deleteNamedVertices();
 }

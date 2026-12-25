@@ -16,10 +16,11 @@ public:
 };
 
 class _BoundaryEdge {
-public:
+private:
     Vector2Dd start;
     Vector2Dd end;
 
+public:
     // Only used by ArrayList
     _BoundaryEdge() {}
     _BoundaryEdge(const Vector2Dd& startPoint, const Vector2Dd& endPoint)
@@ -29,6 +30,9 @@ public:
     {
         return start == other.start && end == other.end;
     }
+
+    const Vector2Dd &getStart() const { return start; }
+    const Vector2Dd &getEnd() const { return end; }
 };
 
 class _InteriorConstraints;
@@ -47,7 +51,9 @@ void insertInteriorConstraints(const _InteriorConstraints& interior, double edge
 void markDomain(const ArrayList<_BoundaryEdge>& boundary, const _InteriorConstraints& interior,
     _ConstrainedMesh& mesh);
 
-double signedArea(const _ConstrainedMesh& mesh, _ConstrainedMesh::FaceHandle face);
+/// ARENA: `faceRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+/// erased.
+double signedArea(const _ConstrainedMesh& mesh, _ConstrainedMesh::FaceHandle faceRef);
 double interiorArea(const _ConstrainedMesh& mesh);
 
 #endif

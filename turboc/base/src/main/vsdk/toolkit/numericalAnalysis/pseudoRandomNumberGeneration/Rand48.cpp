@@ -21,10 +21,10 @@ the carry, so it is added by 16 bit halves; column 2 is needed only modulo
 2^16, where the wrap of `unsigned long` does no harm
 */
 void
-Rand48::iterate(unsigned short xsubi[3]) {
-    const unsigned long x0 = (unsigned long)xsubi[0];
-    const unsigned long x1 = (unsigned long)xsubi[1];
-    const unsigned long x2 = (unsigned long)xsubi[2];
+Rand48::iterate(unsigned short xsubiRef[3]) {
+    const unsigned long x0 = (unsigned long)xsubiRef[0];
+    const unsigned long x1 = (unsigned long)xsubiRef[1];
+    const unsigned long x2 = (unsigned long)xsubiRef[2];
     unsigned long column;
     unsigned long carry;
     unsigned long product0;
@@ -45,9 +45,9 @@ Rand48::iterate(unsigned short xsubi[3]) {
 
     r2 = (MULTIPLIER_0 * x2 + MULTIPLIER_1 * x1 + MULTIPLIER_2 * x0 + carry) & 0xFFFFUL;
 
-    xsubi[0] = (unsigned short)r0;
-    xsubi[1] = (unsigned short)r1;
-    xsubi[2] = (unsigned short)r2;
+    xsubiRef[0] = (unsigned short)r0;
+    xsubiRef[1] = (unsigned short)r1;
+    xsubiRef[2] = (unsigned short)r2;
 }
 
 /**
@@ -55,8 +55,8 @@ glibc builds the double from the 48 state bits directly; the 48-bit value is
 an exact double and the division by 2^48 is exact, so both give the same bits
 */
 double
-Rand48::toUnitInterval(const unsigned short xsubi[3]) {
-    return (((double)xsubi[2] * TWO_TO_16 + (double)xsubi[1]) * TWO_TO_16 + (double)xsubi[0]) / TWO_TO_48;
+Rand48::toUnitInterval(const unsigned short xsubiRef[3]) {
+    return (((double)xsubiRef[2] * TWO_TO_16 + (double)xsubiRef[1]) * TWO_TO_16 + (double)xsubiRef[0]) / TWO_TO_48;
 }
 
 double
@@ -66,9 +66,9 @@ Rand48::drand48() {
 }
 
 double
-Rand48::erand48(unsigned short xsubi[3]) {
-    iterate(xsubi);
-    return toUnitInterval(xsubi);
+Rand48::erand48(unsigned short xsubiRef[3]) {
+    iterate(xsubiRef);
+    return toUnitInterval(xsubiRef);
 }
 
 long
@@ -89,13 +89,13 @@ Rand48::srand48(long seedValue) {
 As glibc, the previous state is saved before seed16v is read
 */
 unsigned short *
-Rand48::seed48(const unsigned short seed16v[3]) {
+Rand48::seed48(const unsigned short seed16vRef[3]) {
     int i;
     for ( i = 0; i < 3; i++ ) {
         previousState[i] = state[i];
     }
     for ( i = 0; i < 3; i++ ) {
-        state[i] = seed16v[i];
+        state[i] = seed16vRef[i];
     }
     return previousState;
 }

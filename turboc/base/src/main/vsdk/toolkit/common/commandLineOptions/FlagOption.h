@@ -17,10 +17,12 @@ class FlagOption : public CommandLineOption {
     BOOLEAN negatable;
 
   protected:
-    BOOLEAN parseValues(const String *values, CommandLineDiagnostics &diagnostics);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    BOOLEAN parseValues(const String *valuesRef, CommandLineDiagnostics &diagnostics);
 
   public:
-    FlagOption(const char *name, const char *description, BOOLEAN defaultValue, BOOLEAN negatable);
+    /// BORROW: `nameRef`, `descriptionRef`: valid during the call; never deleted here.
+    FlagOption(const char *nameRef, const char *descriptionRef, BOOLEAN defaultValue, BOOLEAN negatable);
 
     BOOLEAN getValue() const;
     BOOLEAN getDefaultValue() const;

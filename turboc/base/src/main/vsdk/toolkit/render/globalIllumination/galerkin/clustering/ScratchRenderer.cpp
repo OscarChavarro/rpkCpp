@@ -12,11 +12,11 @@ ScratchRenderer::~ScratchRenderer() {
 
 void
 ScratchRenderer::apply(
-    GalerkinElement *galerkinElement,
+    GalerkinElement *galerkinElementRef,
     const GalerkinState * /*galerkinState*/,
     double epsilon)
 {
-    const PlanarFace &face = galerkinElement->getFace();
+    const PlanarFace &face = galerkinElementRef->getFace();
     Vector3Dd v[4];
 
     // Backface culling test: only render the element if it is turned towards
@@ -29,5 +29,5 @@ ScratchRenderer::apply(
         v[i] = face.getPosition(i);
     }
 
-    target.drawPolygon(face.getNumberOfVertices(), v, galerkinElement);
+    target.drawPolygon(face.getNumberOfVertices(), v, galerkinElementRef);
 }

@@ -28,26 +28,26 @@ SimpleRaytracingPathNode::print(PrintStream *out) const {
         return;
     }
 
-    out->printf("Path node at depth %i\n", depth);
+    out->printf("Path node at depth %i\n", getDepth());
     out->printf("Pos : ");
     Vector3DPrinter::print(hit.getPoint(), out);
     out->printf("\n");
     out->printf("Norm: ");
-    Vector3DPrinter::print(normal, out);
+    Vector3DPrinter::print(getNormal(), out);
     out->printf("\n");
     if ( previousNode ) {
         out->printf("InF: ");
-        Vector3DPrinter::print(inDirF, out);
+        Vector3DPrinter::print(getInDirF(), out);
         out->printf("\n");
-        out->printf("Cos in  %f\n", normal.dotProduct(inDirF));
-        out->printf("GCos in %f\n", hit.getPatch()->getNormal().dotProduct(inDirF));
+        out->printf("Cos in  %f\n", getNormal().dotProduct(getInDirF()));
+        out->printf("GCos in %f\n", hit.getPatch()->getNormal().dotProduct(getInDirF()));
     }
     if ( nextNode ) {
         out->printf("OutF: ");
-        Vector3DPrinter::print(nextNode->inDirT, out);
+        Vector3DPrinter::print(nextNode->getInDirT(), out);
         out->printf("\n");
-        out->printf("Cos out %f\n", normal.dotProduct(nextNode->inDirT));
-        out->printf("GCos out %f\n", hit.getPatch()->getNormal().dotProduct(nextNode->inDirT));
+        out->printf("Cos out %f\n", getNormal().dotProduct(nextNode->getInDirT()));
+        out->printf("GCos out %f\n", hit.getPatch()->getNormal().dotProduct(nextNode->getInDirT()));
     }
 }
 
@@ -73,7 +73,7 @@ SimpleRaytracingPathNode::GetMatchingNode() const {
     backHits = 1;
 
     while ( tmpNode && backHits > 0 ) {
-        switch ( tmpNode->rayType ) {
+        switch ( tmpNode->getRayType() ) {
             case ENTERS:
                 if ( tmpNode->hit.getPatch()->getMaterial() == thisBsdf ) {
                     backHits--; // Entering point in this material
@@ -134,7 +134,7 @@ SimpleRaytracingPathNode::assignBsdfAndNormal() {
 
     thisMaterial = hit.getPatch()->getMaterial();
 
-    normal = hit.getNormal(); // Possible double format
+    setNormal(hit.getNormal()); // Possible double format
 
     // Assign bsdf's
     useBsdf = thisMaterial;

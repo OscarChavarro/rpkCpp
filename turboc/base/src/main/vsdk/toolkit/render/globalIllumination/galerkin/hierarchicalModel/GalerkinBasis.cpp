@@ -11,6 +11,25 @@ Higher order approximations for Galerkin radiosity
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinBasis.h"
 
 /**
+C++ port note: `inFunctionRef` holds MAX_BASIS_SIZE functions; the arrays are
+filled in the body of the constructor, as legacy compilers do not
+value-initialize arrays in a member initializer list
+*/
+GalerkinBasis::GalerkinBasis(const char *descriptionRef, int size, const BasisFunction inFunctionRef[]):
+    descriptionRef(descriptionRef), size(size)
+{
+    int alpha;
+    for ( alpha = 0; alpha < MAX_BASIS_SIZE; alpha++ ) {
+        function[alpha] = inFunctionRef[alpha];
+        for ( int sigma = 0; sigma < 4; sigma++ ) {
+            for ( int beta = 0; beta < MAX_BASIS_SIZE; beta++ ) {
+                regularFilter[sigma][alpha][beta] = 0.0;
+            }
+        }
+    }
+}
+
+/**
 Pulls radiance up: reverse of the above: the radiance coefficients on the
 child element are given, determine the radiance coefficients on the parent
 element.
@@ -26,38 +45,40 @@ regular (quadtree) subdivision.
 */
 void
 GalerkinBasis::pull(
-    const GalerkinElement *parent,
-    ColorRgb *parentCoefficients,
-    const GalerkinElement *child,
-    const ColorRgb *childCoefficients,
+    const GalerkinElement *parentRef,
+    ColorRgb *parentCoefficientsRef,
+    const GalerkinElement *childRef,
+    const ColorRgb *childCoefficientsRef,
     double epsilon)
 {
-    const GalerkinBasis *basis;
-    int sigma = ((unsigned char)(child->getChildNumber()));
+    /// BORROW: result of `GalerkinBasis::basisForVertexCount`; valid in this function; never
+    /// deleted here.
+    const GalerkinBasis *basisRef;
+    int sigma = ((unsigned char)(childRef->getChildNumber()));
 
-    if ( parent->isCluster() ) {
+    if ( parentRef->isCluster() ) {
         // Clusters only have irregular sub-elements and a constant
         // radiance approximation is used on them
-        ColorRgbMath::arrayClear(parentCoefficients, parent->getBasisSize());
-        parentCoefficients[0] = childCoefficients[0].multiply(child->getArea() / parent->getArea());
+        ColorRgbMath::arrayClear(parentCoefficientsRef, parentRef->getBasisSize());
+        parentCoefficientsRef[0] = childCoefficientsRef[0].multiply(childRef->getArea() / parentRef->getArea());
     } else {
         if ( sigma < 0 || sigma > 3 ) {
             Logger::reportMessage("GalerkinBasis", Logger::ERROR, "stochasticJacobiPull", "Not yet implemented for non-regular subdivision");
-            ColorRgbMath::arrayClear(parentCoefficients, parent->getBasisSize());
-            parentCoefficients[0] = childCoefficients[0];
+            ColorRgbMath::arrayClear(parentCoefficientsRef, parentRef->getBasisSize());
+            parentCoefficientsRef[0] = childCoefficientsRef[0];
             return;
         }
 
         // Parent and child basis should be the same
-        basis = GalerkinBasis::basisForVertexCount(child->getFace().getNumberOfVertices());
-        for ( int alpha = 0; alpha < parent->getBasisSize(); alpha++ ) {
-            parentCoefficients[alpha] = ColorRgb(0.0, 0.0, 0.0);
-            for ( int beta = 0; beta < child->getBasisSize(); beta++ ) {
-                double f = basis->regularFilter[sigma][alpha][beta];
+        basisRef = GalerkinBasis::basisForVertexCount(childRef->getFace().getNumberOfVertices());
+        for ( int alpha = 0; alpha < parentRef->getBasisSize(); alpha++ ) {
+            parentCoefficientsRef[alpha] = ColorRgb(0.0, 0.0, 0.0);
+            for ( int beta = 0; beta < childRef->getBasisSize(); beta++ ) {
+                double f = basisRef->regularFilter[sigma][alpha][beta];
                 if ( f < -epsilon || f > epsilon )
-                    parentCoefficients[alpha] = parentCoefficients[alpha].addScaled(((double)(f)), childCoefficients[beta]);
+                    parentCoefficientsRef[alpha] = parentCoefficientsRef[alpha].addScaled(((double)(f)), childCoefficientsRef[beta]);
             }
-            parentCoefficients[alpha] = parentCoefficients[alpha].multiply(0.25);
+            parentCoefficientsRef[alpha] = parentCoefficientsRef[alpha].multiply(0.25);
         }
     }
 }
@@ -67,37 +88,37 @@ Modifies Bdown!
 */
 void
 GalerkinBasis::pushPullRadianceRecursive(
-    GalerkinElement *element,
-    ColorRgb *Bdown,
-    ColorRgb *Bup,
-    GalerkinState *galerkinState,
+    GalerkinElement *elementRef,
+    ColorRgb *BdownRef,
+    ColorRgb *BupRef,
+    GalerkinState *galerkinStateRef,
     double epsilon)
 {
     // Re-normalize the received radiance at this level and add to Bdown
-    for ( int i = 0; i < element->getBasisSize(); i++ ) {
-        Bdown[i] = Bdown[i].addScaled(1.0 / element->getArea(), element->getReceivedRadiance()[i]);
-        element->getReceivedRadiance()[i] = ColorRgb(0.0, 0.0, 0.0);
+    for ( int i = 0; i < elementRef->getBasisSize(); i++ ) {
+        BdownRef[i] = BdownRef[i].addScaled(1.0 / elementRef->getArea(), elementRef->getReceivedRadiance()[i]);
+        elementRef->getReceivedRadiance()[i] = ColorRgb(0.0, 0.0, 0.0);
     }
 
-    ColorRgbMath::arrayClear(Bup, element->getBasisSize());
+    ColorRgbMath::arrayClear(BupRef, elementRef->getBasisSize());
 
-    if ( !element->getRegularSubElements() && !element->getIrregularSubElements() ) {
+    if ( !elementRef->getRegularSubElements() && !elementRef->getIrregularSubElements() ) {
         // Leaf-element, multiply with reflectivity at the lowest level
-        ColorRgb rho = element->getGalerkinState()->topLevelElement(element->getFaceIndex())->getRd();
-        for ( int i = 0; i < element->getBasisSize(); i++ ) {
-            Bup[i] = rho.multiply(Bdown[i]);
+        ColorRgb rho = elementRef->getGalerkinState()->topLevelElement(elementRef->getFaceIndex())->getRd();
+        for ( int i = 0; i < elementRef->getBasisSize(); i++ ) {
+            BupRef[i] = rho.multiply(BdownRef[i]);
         }
 
-        if ( galerkinState->isJacobi()
-          || galerkinState->galerkinIterationMethod == GAUSS_SEIDEL ) {
+        if ( galerkinStateRef->isJacobi()
+          || galerkinStateRef->getGalerkinIterationMethod() == GAUSS_SEIDEL ) {
             // Add self-emitted radiance. Bup is a new approximation of the total radiance
             // add this leaf element
-            ColorRgb Ed = element->getGalerkinState()->topLevelElement(element->getFaceIndex())->getEd();
-            Bup[0] = Bup[0].add(Ed);
+            ColorRgb Ed = elementRef->getGalerkinState()->topLevelElement(elementRef->getFaceIndex())->getEd();
+            BupRef[0] = BupRef[0].add(Ed);
         }
     }
 
-    if ( element->getRegularSubElements() != NULL ) {
+    if ( elementRef->getRegularSubElements() != NULL ) {
         // Regularly subdivided surface element
         for ( int i = 0; i < 4; i++ ) {
             ColorRgb Btmp[GalerkinBasis::MAX_BASIS_SIZE];
@@ -105,54 +126,55 @@ GalerkinBasis::pushPullRadianceRecursive(
             ColorRgb Bup2[GalerkinBasis::MAX_BASIS_SIZE];
 
             // 1. Push B-down to the i-th sub-element
-            push(element, Bdown, ((GalerkinElement *)(element->getRegularSubElements()[i])), Bdown2, epsilon);
+            push(elementRef, BdownRef, ((GalerkinElement *)(elementRef->getRegularSubElements()[i])), Bdown2, epsilon);
 
             // 2. Recursive call the push-pull for the sub-element
-            pushPullRadianceRecursive(((GalerkinElement *)(element->getRegularSubElements()[i])), Bdown2, Btmp, galerkinState, epsilon);
+            pushPullRadianceRecursive(((GalerkinElement *)(elementRef->getRegularSubElements()[i])), Bdown2, Btmp, galerkinStateRef, epsilon);
 
             // 3. Pull the radiance of the sub-element up to this level again
-            pull(element, Bup2, ((GalerkinElement *)(element->getRegularSubElements()[i])), Btmp, epsilon);
+            pull(elementRef, Bup2, ((GalerkinElement *)(elementRef->getRegularSubElements()[i])), Btmp, epsilon);
 
             // 4. Add to Bup
-            ColorRgbMath::arrayAdd(Bup, Bup2, element->getBasisSize());
+            ColorRgbMath::arrayAdd(BupRef, Bup2, elementRef->getBasisSize());
         }
     }
 
-    if ( element->getIrregularSubElements() ) {
+    if ( elementRef->getIrregularSubElements() ) {
         // A cluster or irregularly subdivided surface element
-        for ( int i = 0; element->getIrregularSubElements() != NULL && i < element->getIrregularSubElements()->size(); i++ ) {
-            GalerkinElement *subElement = ((GalerkinElement *)(element->getIrregularSubElements()->get(i)));
+        for ( int i = 0; elementRef->getIrregularSubElements() != NULL && i < elementRef->getIrregularSubElements()->size(); i++ ) {
+            /// BORROW: element of a list; valid in this function; never deleted here.
+            GalerkinElement *subElementRef = ((GalerkinElement *)(elementRef->getIrregularSubElements()->get(i)));
             ColorRgb Btmp[GalerkinBasis::MAX_BASIS_SIZE];
             ColorRgb Bdown2[GalerkinBasis::MAX_BASIS_SIZE];
             ColorRgb Bup2[GalerkinBasis::MAX_BASIS_SIZE];
 
             // 1. Push Bdown to the sub-element if a cluster (don't push to irregular
             // surface sub-elements)
-            if ( element->isCluster() ) {
-                push(element, Bdown, subElement, Bdown2, epsilon);
+            if ( elementRef->isCluster() ) {
+                push(elementRef, BdownRef, subElementRef, Bdown2, epsilon);
             } else {
-                ColorRgbMath::arrayClear(Bdown2, element->getBasisSize());
+                ColorRgbMath::arrayClear(Bdown2, elementRef->getBasisSize());
             }
 
             // 2. Recursive call the push-pull for the sub-element
-            pushPullRadianceRecursive(subElement, Bdown2, Btmp, galerkinState, epsilon);
+            pushPullRadianceRecursive(subElementRef, Bdown2, Btmp, galerkinStateRef, epsilon);
 
             // 3. Pull the radiance of the sub-element up to this level again
-            pull(element, Bup2, subElement, Btmp, epsilon);
+            pull(elementRef, Bup2, subElementRef, Btmp, epsilon);
 
             // 4. Add to Bup
-            ColorRgbMath::arrayAdd(Bup, Bup2, element->getBasisSize());
+            ColorRgbMath::arrayAdd(BupRef, Bup2, elementRef->getBasisSize());
         }
     }
 
-    if ( galerkinState->isJacobi()
-      || galerkinState->galerkinIterationMethod == GAUSS_SEIDEL ) {
+    if ( galerkinStateRef->isJacobi()
+      || galerkinStateRef->getGalerkinIterationMethod() == GAUSS_SEIDEL ) {
         // Gathering method: Bup is new approximation of the total radiance at this level of detail
-        ColorRgbMath::arrayCopy(element->getRadiance(), Bup, element->getBasisSize());
+        ColorRgbMath::arrayCopy(elementRef->getRadiance(), BupRef, elementRef->getBasisSize());
     } else {
         // Shooting: add Bup to the total and un-shot radiance at this level
-        ColorRgbMath::arrayAdd(element->getRadiance(), Bup, element->getBasisSize());
-        ColorRgbMath::arrayAdd(element->getUnShotRadiance(), Bup, element->getBasisSize());
+        ColorRgbMath::arrayAdd(elementRef->getRadiance(), BupRef, elementRef->getBasisSize());
+        ColorRgbMath::arrayAdd(elementRef->getUnShotRadiance(), BupRef, elementRef->getBasisSize());
     }
 }
 
@@ -172,27 +194,27 @@ standard triangle), and (u', v') the result of "up-transforming" (u, v).
 */
 void
 GalerkinBasis::computeFilterCoefficients(
-    const GalerkinBasis *parentBasis,
+    const GalerkinBasis *parentBasisRef,
     const int parentSize,
-    const GalerkinBasis *childBasis,
+    const GalerkinBasis *childBasisRef,
     const int childSize,
-    const Matrix2x2 *upTransform,
-    const CubatureRule *cubatureRule,
-    double filter[GalerkinBasis::MAX_BASIS_SIZE][GalerkinBasis::MAX_BASIS_SIZE])
+    const Matrix2x2 *upTransformRef,
+    const CubatureRule *cubatureRuleRef,
+    double filterRef[GalerkinBasis::MAX_BASIS_SIZE][GalerkinBasis::MAX_BASIS_SIZE])
 {
     double x;
 
     for ( int alpha = 0; alpha < parentSize; alpha++ ) {
         for ( int beta = 0; beta < childSize; beta++ ) {
             x = 0.0;
-            for ( int k = 0; k < cubatureRule->getNumberOfNodes(); k++ ) {
+            for ( int k = 0; k < cubatureRuleRef->getNumberOfNodes(); k++ ) {
                 Vector2Dd up;
-                up = Vector2Dd(((double)(cubatureRule->getU(k))), ((double)(cubatureRule->getV(k))));
-                up = upTransform->transformPoint(up);
-                x += cubatureRule->getWeight(k) * parentBasis->function[alpha](up.x, up.y) *
-                     childBasis->function[beta](cubatureRule->getU(k), cubatureRule->getV(k));
+                up = Vector2Dd(((double)(cubatureRuleRef->getU(k))), ((double)(cubatureRuleRef->getV(k))));
+                up = upTransformRef->transformPoint(up);
+                x += cubatureRuleRef->getWeight(k) * parentBasisRef->function[alpha](up.x(), up.y()) *
+                     childBasisRef->function[beta](cubatureRuleRef->getU(k), cubatureRuleRef->getV(k));
             }
-            filter[alpha][beta] = x;
+            filterRef[alpha][beta] = x;
         }
     }
 }
@@ -205,19 +227,19 @@ basis->regular_filter table
 */
 void
 GalerkinBasis::cmptRegFiltCoeff(
-    GalerkinBasis *basis,
-    const Matrix2x2 upTransform[],
-    const CubatureRule *cubaRule)
+    GalerkinBasis *basisRef,
+    const Matrix2x2 upTransformRef[],
+    const CubatureRule *cubaRuleRef)
 {
     for ( int sigma = 0; sigma < 4; sigma++ ) {
         computeFilterCoefficients(
-            basis,
-            basis->size,
-            basis,
-            basis->size,
-            &upTransform[sigma],
-            cubaRule,
-            basis->regularFilter[sigma]);
+            basisRef,
+            basisRef->size,
+            basisRef,
+            basisRef->size,
+            &upTransformRef[sigma],
+            cubaRuleRef,
+            basisRef->regularFilter[sigma]);
     }
 }
 
@@ -249,35 +271,37 @@ and the up transforms to relate sub-elements with the parent element
 */
 void
 GalerkinBasis::push(
-    const GalerkinElement *element,
-    const ColorRgb *parentCoefficients,
-    const GalerkinElement *child,
-    ColorRgb *childCoefficients,
+    const GalerkinElement *elementRef,
+    const ColorRgb *parentCoefficientsRef,
+    const GalerkinElement *childRef,
+    ColorRgb *childCoefficientsRef,
     double epsilon)
 {
-    int sigma = ((unsigned char)(child->getChildNumber()));
+    int sigma = ((unsigned char)(childRef->getChildNumber()));
 
-    if ( element->isCluster() ) {
+    if ( elementRef->isCluster() ) {
         // Clusters have only irregular sub-elements and a constant
         // approximation is used on them
-        ColorRgbMath::arrayClear(childCoefficients, child->getBasisSize());
-        childCoefficients[0] = parentCoefficients[0];
+        ColorRgbMath::arrayClear(childCoefficientsRef, childRef->getBasisSize());
+        childCoefficientsRef[0] = parentCoefficientsRef[0];
     } else {
         if ( sigma < 0 || sigma > 3 ) {
             Logger::reportMessage("GalerkinBasis", Logger::ERROR, "stochasticJacobiPush", "Not yet implemented for non-regular subdivision");
-            ColorRgbMath::arrayClear(childCoefficients, child->getBasisSize());
-            childCoefficients[0] = parentCoefficients[0];
+            ColorRgbMath::arrayClear(childCoefficientsRef, childRef->getBasisSize());
+            childCoefficientsRef[0] = parentCoefficientsRef[0];
             return;
         }
 
         // Parent and child basis should be the same
-        const GalerkinBasis *basis = GalerkinBasis::basisForVertexCount(child->getFace().getNumberOfVertices());
-        for ( int beta = 0; beta < child->getBasisSize(); beta++ ) {
-            childCoefficients[beta] = ColorRgb(0.0, 0.0, 0.0);
-            for ( int alpha = 0; alpha < element->getBasisSize(); alpha++ ) {
-                double f = basis->regularFilter[sigma][alpha][beta];
+        /// BORROW: result of `GalerkinBasis::basisForVertexCount`; valid in this function; never
+        /// deleted here.
+        const GalerkinBasis *basisRef = GalerkinBasis::basisForVertexCount(childRef->getFace().getNumberOfVertices());
+        for ( int beta = 0; beta < childRef->getBasisSize(); beta++ ) {
+            childCoefficientsRef[beta] = ColorRgb(0.0, 0.0, 0.0);
+            for ( int alpha = 0; alpha < elementRef->getBasisSize(); alpha++ ) {
+                double f = basisRef->regularFilter[sigma][alpha][beta];
                 if ( f < -epsilon || f > epsilon )
-                    childCoefficients[beta] = childCoefficients[beta].addScaled(((double)(f)), parentCoefficients[alpha]);
+                    childCoefficientsRef[beta] = childCoefficientsRef[beta].addScaled(((double)(f)), parentCoefficientsRef[alpha]);
             }
         }
     }
@@ -288,11 +312,11 @@ Converts the received radiance of a patch into exit
 radiance, making a consistent hierarchical representation
 */
 void
-GalerkinBasis::pushPullRadiance(GalerkinElement *top, GalerkinState *galerkinState, double epsilon) {
+GalerkinBasis::pushPullRadiance(GalerkinElement *topRef, GalerkinState *galerkinStateRef, double epsilon) {
     ColorRgb bDown[GalerkinBasis::MAX_BASIS_SIZE];
     ColorRgb Bup[GalerkinBasis::MAX_BASIS_SIZE];
-    ColorRgbMath::arrayClear(bDown, top->getBasisSize());
-    pushPullRadianceRecursive(top, bDown, Bup, galerkinState, epsilon);
+    ColorRgbMath::arrayClear(bDown, topRef->getBasisSize());
+    pushPullRadianceRecursive(topRef, bDown, Bup, galerkinStateRef, epsilon);
 }
 
 /**
@@ -304,23 +328,25 @@ at the given point on the element
 */
 ColorRgb
 GalerkinBasis::radianceAtPoint(
-    const GalerkinElement *element,
-    const ColorRgb *coefficients,
+    const GalerkinElement *elementRef,
+    const ColorRgb *coefficientsRef,
     const double u,
     const double v)
 {
-    const GalerkinBasis *basis = GalerkinBasis::basisForVertexCount(element->getFace().getNumberOfVertices());
+    /// BORROW: result of `GalerkinBasis::basisForVertexCount`; valid in this function; never
+    /// deleted here.
+    const GalerkinBasis *basisRef = GalerkinBasis::basisForVertexCount(elementRef->getFace().getNumberOfVertices());
 
     double rad[3] = {0.0, 0.0, 0.0};
-    if ( coefficients == NULL ) {
+    if ( coefficientsRef == NULL ) {
         return ColorRgb(0.0, 0.0, 0.0);
     }
 
-    for ( int i = 0; i < element->getBasisSize(); i++ ) {
-        double evaluatedTerm = ((double)(basis->function[i](u, v)));
-        rad[0] += evaluatedTerm * coefficients[i].getR();
-        rad[1] += evaluatedTerm * coefficients[i].getG();
-        rad[2] += evaluatedTerm * coefficients[i].getB();
+    for ( int i = 0; i < elementRef->getBasisSize(); i++ ) {
+        double evaluatedTerm = ((double)(basisRef->function[i](u, v)));
+        rad[0] += evaluatedTerm * coefficientsRef[i].getR();
+        rad[1] += evaluatedTerm * coefficientsRef[i].getG();
+        rad[2] += evaluatedTerm * coefficientsRef[i].getB();
     }
 
     return ColorRgb(rad[0], rad[1], rad[2]);

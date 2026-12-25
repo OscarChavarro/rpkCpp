@@ -6,11 +6,13 @@
 #include "vsdk/toolkit/common/Cpp98Support.h"
 
 void
-String::assignText(const char *text) {
-    const char *source = (text == NULL) ? "" : text;
-    const size_t textLength = strlen(source);
+String::assignText(const char *textRef) {
+    /// BORROW: parameter `textRef`, string constant; valid in this function; never deleted here.
+    const char *sourceRef = (textRef == NULL) ? "" : textRef;
+    const size_t textLength = strlen(sourceRef);
+    /// OWN: handed to `value`.
     char *newValue = new char[textLength + 1];
-    strcpy(newValue, source);
+    strcpy(newValue, sourceRef);
     if ( value != NULL ) {
         delete[] value;
     }
@@ -29,10 +31,10 @@ String::String(const String &other):
     assignText(other.value);
 }
 
-String::String(const char *text):
+String::String(const char *textRef):
     value(NULL)
 {
-    assignText(text);
+    assignText(textRef);
 }
 
 String::~String() {
@@ -56,8 +58,8 @@ String::operator=(const String &other) {
 }
 
 String &
-String::operator=(const char *other) {
-    assignText(other);
+String::operator=(const char *otherRef) {
+    assignText(otherRef);
     return *this;
 }
 
@@ -90,8 +92,8 @@ String::equals(const String &other) const {
 }
 
 BOOLEAN
-String::equals(const char *other) const {
-    return strcmp(c_str(), other == NULL ? "" : other) == 0;
+String::equals(const char *otherRef) const {
+    return strcmp(c_str(), otherRef == NULL ? "" : otherRef) == 0;
 }
 
 String
@@ -108,7 +110,8 @@ String::substring(int beginIndex) const {
 
 String
 String::substring(int beginIndex, int endIndex) const {
-    const char *source = c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceRef = c_str();
     const int sourceLength = length();
     if ( beginIndex < 0 ) {
         beginIndex = 0;
@@ -120,9 +123,10 @@ String::substring(int beginIndex, int endIndex) const {
         return String();
     }
     const int sliceLength = endIndex - beginIndex;
+    /// OWN: deleted in this function.
     char *slice = new char[((size_t)(sliceLength)) + 1];
     for ( int i = 0; i < sliceLength; i++ ) {
-        slice[i] = source[beginIndex + i];
+        slice[i] = sourceRef[beginIndex + i];
     }
     slice[sliceLength] = '\0';
     String result(slice);
@@ -135,13 +139,14 @@ String::indexOf(char token, int fromIndex) const {
     if ( fromIndex < 0 ) {
         fromIndex = 0;
     }
-    const char *source = c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceRef = c_str();
     const int sourceLength = length();
     if ( fromIndex >= sourceLength ) {
         return -1;
     }
     for ( int i = fromIndex; i < sourceLength; i++ ) {
-        if ( source[i] == token ) {
+        if ( sourceRef[i] == token ) {
             return i;
         }
     }
@@ -149,16 +154,16 @@ String::indexOf(char token, int fromIndex) const {
 }
 
 BOOLEAN
-String::startsWith(const char *prefix) const {
-    if ( prefix == NULL ) {
+String::startsWith(const char *prefixRef) const {
+    if ( prefixRef == NULL ) {
         return FALSE;
     }
-    const size_t prefixLength = strlen(prefix);
+    const size_t prefixLength = strlen(prefixRef);
     const size_t sourceLength = strlen(c_str());
     if ( prefixLength > sourceLength ) {
         return FALSE;
     }
-    return strncmp(c_str(), prefix, prefixLength) == 0;
+    return strncmp(c_str(), prefixRef, prefixLength) == 0;
 }
 
 int
@@ -168,12 +173,13 @@ String::lastIndexOf(char token) const {
 
 int
 String::lastIndexOf(char token, int fromIndex) const {
-    const char *source = c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceRef = c_str();
     if ( fromIndex >= length() ) {
         fromIndex = length() - 1;
     }
     for ( int i = fromIndex; i >= 0; i-- ) {
-        if ( source[i] == token ) {
+        if ( sourceRef[i] == token ) {
             return i;
         }
     }
@@ -195,9 +201,10 @@ String::lastIndexOf(const String &text, int fromIndex) const {
     if ( fromIndex < 0 ) {
         return -1;
     }
-    const char *source = c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceRef = c_str();
     for ( int i = fromIndex; i >= 0; i-- ) {
-        if ( strncmp(source + i, text.c_str(), ((size_t)(textLength))) == 0 ) {
+        if ( strncmp(sourceRef + i, text.c_str(), ((size_t)(textLength))) == 0 ) {
             return i;
         }
     }
@@ -206,14 +213,16 @@ String::lastIndexOf(const String &text, int fromIndex) const {
 
 int
 String::compareTo(const String &other) const {
-    const unsigned char *a = ((const unsigned char *)(c_str()));
-    const unsigned char *b = ((const unsigned char *)(other.c_str()));
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const unsigned char *aRef = ((const unsigned char *)(c_str()));
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const unsigned char *bRef = ((const unsigned char *)(other.c_str()));
     int i = 0;
-    while ( a[i] != '\0' && a[i] == b[i] ) {
+    while ( aRef[i] != '\0' && aRef[i] == bRef[i] ) {
         i++;
     }
-    if ( a[i] != '\0' && b[i] != '\0' ) {
-        return ((int)(a[i])) - ((int)(b[i]));
+    if ( aRef[i] != '\0' && bRef[i] != '\0' ) {
+        return ((int)(aRef[i])) - ((int)(bRef[i]));
     }
     return length() - other.length();
 }
@@ -224,15 +233,18 @@ String::concat(const String &other) const {
 }
 
 String
-String::concat(const char *other) const {
-    const char *left = c_str();
-    const char *right = other == NULL ? "null" : other;
+String::concat(const char *otherRef) const {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *leftRef = c_str();
+    /// BORROW: parameter `otherRef`, string constant; valid in this function; never deleted here.
+    const char *rightRef = otherRef == NULL ? "null" : otherRef;
 
-    const size_t leftLength = strlen(left);
-    const size_t rightLength = strlen(right);
+    const size_t leftLength = strlen(leftRef);
+    const size_t rightLength = strlen(rightRef);
+    /// OWN: deleted in this function.
     char *joined = new char[leftLength + rightLength + 1];
-    memcpy(joined, left, leftLength);
-    memcpy(joined + leftLength, right, rightLength);
+    memcpy(joined, leftRef, leftLength);
+    memcpy(joined + leftLength, rightRef, rightLength);
     joined[leftLength + rightLength] = '\0';
 
     String result(joined);
@@ -246,8 +258,8 @@ String::operator+(const String &other) const {
 }
 
 String
-String::operator+(const char *other) const {
-    return concat(other);
+String::operator+(const char *otherRef) const {
+    return concat(otherRef);
 }
 
 String &
@@ -257,8 +269,8 @@ String::operator+=(const String &other) {
 }
 
 String &
-String::operator+=(const char *other) {
-    *this = concat(other);
+String::operator+=(const char *otherRef) {
+    *this = concat(otherRef);
     return *this;
 }
 
@@ -322,7 +334,8 @@ String::valueOf(float value) {
 
 int
 String::indexOf(const String &text, int fromIndex) const {
-    const char *source = c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceRef = c_str();
     const int sourceLength = length();
     if ( fromIndex < 0 ) {
         fromIndex = 0;
@@ -330,8 +343,9 @@ String::indexOf(const String &text, int fromIndex) const {
     if ( fromIndex > sourceLength ) {
         return -1;
     }
-    const char *found = strstr(source + fromIndex, text.c_str());
-    return found == NULL ? -1 : ((int)(found - source));
+    /// BORROW: result of `strstr`; valid in this function; never deleted here.
+    const char *foundRef = strstr(sourceRef + fromIndex, text.c_str());
+    return foundRef == NULL ? -1 : ((int)(foundRef - sourceRef));
 }
 
 BOOLEAN
@@ -402,14 +416,16 @@ function without a return value.
 */
 BOOLEAN
 String::equalsIgnoreCase(const String &other) const {
-    const char *left = c_str();
-    const char *right = other.c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *leftRef = c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rightRef = other.c_str();
     int i = 0;
     char a;
     char b;
     do {
-        a = left[i];
-        b = right[i];
+        a = leftRef[i];
+        b = rightRef[i];
         if ( a >= 'A' && a <= 'Z' ) {
             a = ((char)(a - 'A' + 'a'));
         }
@@ -426,21 +442,22 @@ String::equalsIgnoreCase(const String &other) const {
 
 String
 String::trim() const {
-    const char *source = c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceRef = c_str();
     int begin = 0;
     int end = length();
     while ( begin < end &&
-            ((unsigned char)(source[begin])) <= ' ' ) {
+            ((unsigned char)(sourceRef[begin])) <= ' ' ) {
         begin++;
     }
     while ( end > begin &&
-            ((unsigned char)(source[end - 1])) <= ' ' ) {
+            ((unsigned char)(sourceRef[end - 1])) <= ' ' ) {
         end--;
     }
     return substring(begin, end);
 }
 
 String
-operator+(const char *left, const String &right) {
-    return String(left).concat(right);
+operator+(const char *leftRef, const String &right) {
+    return String(leftRef).concat(right);
 }

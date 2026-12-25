@@ -126,7 +126,7 @@ The point with index n = seed + SKIP + 1 is the xor of the direction numbers
 selected by the bits of the Gray code of n, n xor (n >> 1) [ANTO1979]
 */
 void
-Sobol::getPoint(long seed, double x[]) const {
+Sobol::getPoint(long seed, double xRef[]) const {
     int i;
 
     if ( seed < 0 || seed > MAXIMUM_SEED ) {
@@ -147,6 +147,6 @@ Sobol::getPoint(long seed, double x[]) const {
             c++;
             gray >>= 1;
         }
-        x[i] = coordinate * RECIPROCAL;
+        xRef[i] = coordinate * RECIPROCAL;
     }
 }

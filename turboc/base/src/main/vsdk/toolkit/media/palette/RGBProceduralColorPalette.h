@@ -28,6 +28,7 @@ protected:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     RGBProceduralColorPalette();
@@ -35,10 +36,12 @@ public:
 
     int selectNearestIndexToRgb(const ColorRgb& c) const;
 
-    virtual void setColorAt(int i, ColorRgb* c);
+    /// BORROW: `cRef`: valid during the call; never deleted here.
+    virtual void setColorAt(int i, ColorRgb* cRef);
     virtual void setColorAt(int i, double r, double g, double b);
 
-    virtual void addColor(ColorRgb* c);
+    /// BORROW: `cRef`: valid during the call; never deleted here.
+    virtual void addColor(ColorRgb* cRef);
     virtual void addColor(double r, double g, double b);
 
     BOOLEAN isPure() const { return pure; }

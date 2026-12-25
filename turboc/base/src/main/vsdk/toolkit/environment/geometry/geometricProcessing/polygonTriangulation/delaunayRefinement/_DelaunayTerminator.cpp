@@ -52,9 +52,10 @@ markFacets(_ConstrainedMesh& tr,
 
       for(long i = 0; i < seeds.size(); ++i)
         {
-          FaceHandle fh=tr.locate(seeds.get(i));
-          if(fh != NULL)
-            propagateMarks(fh, mark);
+          /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+          FaceHandle fhRef=tr.locate(seeds.get(i));
+          if(fhRef != NULL)
+            propagateMarks(fhRef, mark);
         }
       propagateMarks(tr.infiniteFace(), FALSE);
     }
@@ -75,21 +76,23 @@ markConvexHull(_ConstrainedMesh& tr)
 
 void
 _DelaunayTerminator::
-propagateMarks(const FaceHandle fh, BOOLEAN mark)
+propagateMarks(const FaceHandle fhRef, BOOLEAN mark)
 {
   ArrayDeque<_DelaunayMeshFaceBase2*> faceQueue;
-  fh->setInDomain(mark);
-  faceQueue.addLast(fh);
+  fhRef->setInDomain(mark);
+  faceQueue.addLast(fhRef);
   while( !faceQueue.isEmpty() )
     {
-      FaceHandle current = faceQueue.removeFirst();
+      /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+      FaceHandle currentRef = faceQueue.removeFirst();
       for(int i=0;i<3;i++)
         {
-          const FaceHandle nb = current->neighbor(i);
-          if( !current->isConstrained(i) && (mark != nb->isInDomain()) )
+          /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+          const FaceHandle nbRef = currentRef->neighbor(i);
+          if( !currentRef->isConstrained(i) && (mark != nbRef->isInDomain()) )
             {
-              nb->setInDomain(mark);
-              faceQueue.addLast(nb);
+              nbRef->setInDomain(mark);
+              faceQueue.addLast(nbRef);
             }
         }
     }

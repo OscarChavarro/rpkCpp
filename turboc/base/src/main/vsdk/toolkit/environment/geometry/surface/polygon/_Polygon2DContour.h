@@ -6,27 +6,40 @@
 #include "vsdk/toolkit/environment/geometry/element/Vertex2D.h"
 class _Polygon2DContour
 {
-public:
+private:
     ArrayList<Vertex2D> vertices;
     // If this contour is a hole, exteriorContour is the contour that contains it.
 private:
-    _Polygon2DContour* exteriorContour;
-public:
+    /// ARENA: contour of `Polygon2D::loops`, null for an outer one; deleted with the polygon.
+    _Polygon2DContour* exteriorContourRef;
+private:
     BOOLEAN fleetingFlag; //Caution, not a long term flag.
 
+public:
     _Polygon2DContour();
 
     void addVertex(double x, double y, double r, double g, double b);
     void addVertex(double x, double y);
     void pushVertex(double x, double y);
 
+    /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const;
     double calcMinMaxArea(BOOLEAN modifyState);
 
+    /// ARENA (return): contour of `Polygon2D::loops`, null for an outer one; deleted with the
+    /// polygon.
     _Polygon2DContour* getExteriorContour();
-    void setExteriorContour(_Polygon2DContour* exteriorContour);
+    /// ARENA: `exteriorContourRef`: contour of `Polygon2D::loops`, null for an outer one; deleted
+    /// with the polygon.
+    void setExteriorContour(_Polygon2DContour* exteriorContourRef);
 
-    int compareTo(_Polygon2DContour* obj);
+    /// BORROW: `objRef`: valid during the call; never deleted here.
+    int compareTo(_Polygon2DContour* objRef);
+
+    const ArrayList<Vertex2D> &getVertices() const { return vertices; }
+    ArrayList<Vertex2D> &getVertices() { return vertices; }
+    BOOLEAN isFleetingFlag() const { return fleetingFlag; }
+    void setFleetingFlag(BOOLEAN value) { fleetingFlag = value; }
 };
 
 #endif

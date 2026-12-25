@@ -6,7 +6,7 @@ _MgfColorRegistry::_MgfColorRegistry():
     namedColors(),
     ownedColors(),
     unNamedColor(new MgfColor()),
-    currentColor(unNamedColor)
+    currentColorRef(unNamedColor)
 {
     *unNamedColor = MgfColor::getDefault();
 }
@@ -17,7 +17,7 @@ _MgfColorRegistry::~_MgfColorRegistry() {
         delete unNamedColor;
         unNamedColor = NULL;
     }
-    currentColor = NULL;
+    currentColorRef = NULL;
 }
 
 void
@@ -31,12 +31,14 @@ _MgfColorRegistry::deleteNamedColors() {
 
 MgfColor *
 _MgfColorRegistry::find(const String &name) const {
-    MgfColor * const *found = namedColors.get(name);
-    return found != NULL ? *found : (MgfColor *)NULL;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    MgfColor * const *foundRef = namedColors.get(name);
+    return foundRef != NULL ? *foundRef : (MgfColor *)NULL;
 }
 
 MgfColor *
 _MgfColorRegistry::create(const String &name) {
+    /// OWN: handed to list `ownedColors`, handed to list `namedColors`, returned to the caller.
     MgfColor *color = new MgfColor();
     ownedColors.add(color);
     namedColors.put(name, color);
@@ -45,23 +47,23 @@ _MgfColorRegistry::create(const String &name) {
 
 MgfColor *
 _MgfColorRegistry::getCurrentColor() const {
-    return currentColor;
+    return currentColorRef;
 }
 
 void
-_MgfColorRegistry::setCurrent(MgfColor *color) {
-    currentColor = color;
+_MgfColorRegistry::setCurrent(MgfColor *colorRef) {
+    currentColorRef = colorRef;
 }
 
 void
 _MgfColorRegistry::selectUnnamed() {
     *unNamedColor = MgfColor::getDefault();
-    currentColor = unNamedColor;
+    currentColorRef = unNamedColor;
 }
 
 void
 _MgfColorRegistry::reset() {
     *unNamedColor = MgfColor::getDefault();
-    currentColor = unNamedColor;
+    currentColorRef = unNamedColor;
     deleteNamedColors();
 }

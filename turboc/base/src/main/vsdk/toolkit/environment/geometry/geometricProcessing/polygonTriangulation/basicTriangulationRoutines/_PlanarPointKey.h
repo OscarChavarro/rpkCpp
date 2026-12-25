@@ -5,10 +5,11 @@
 
 // Orders points by x, and then by y. Positive and negative zeros are equal.
 class _PlanarPointKey {
-public:
+private:
     double x;
     double y;
 
+public:
     // Only used by ArrayList
     _PlanarPointKey() : x(0.0), y(0.0) {}
     _PlanarPointKey(double px, double py) : x(px), y(py) {}
@@ -23,6 +24,9 @@ public:
         }
         return 0;
     }
+
+    double getX() const { return x; }
+    double getY() const { return y; }
 };
 
 inline int _naturalOrderValueLess(const _PlanarPointKey& a, const _PlanarPointKey& b)

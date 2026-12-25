@@ -21,8 +21,12 @@ gives it.
 class Formatter : public Closeable, public Flushable {
   private:
     /// Destination made by the formatter, or null
+    /// OWN: deleted in `Formatter::close`, `Formatter::~Formatter`.
     Appendable *ownDestination;
-    Appendable *destination;
+    /// BORROW: the destination made by this formatter, or the one of the caller, which must outlive
+    /// it; null once closed.
+    Appendable *destinationRef;
+    /// OWN: deleted in `Formatter::recordException`, `Formatter::~Formatter`.
     IOException *lastException;
 
     Formatter(const Formatter &);
@@ -41,30 +45,39 @@ class Formatter : public Closeable, public Flushable {
     Formatter();
 
     /**
-    @param destination null for a new `StringBuilder`
+    @param destinationRef null for a new `StringBuilder`
     */
-    explicit Formatter(Appendable *destination);
+    /// BORROW: `destinationRef`: destination of the caller, or null to make one; must outlive this
+    /// formatter; never deleted here.
+    explicit Formatter(Appendable *destinationRef);
 
-    explicit Formatter(PrintStream *stream);
+    /// BORROW: `streamRef`: stream of the caller; must outlive this formatter, whose `close` closes
+    /// it but never deletes it.
+    explicit Formatter(PrintStream *streamRef);
 
     /**
     The text is written to the stream by `flush` and `close`, or when there
     is much of it.
     */
-    explicit Formatter(OutputStream *stream);
+    /// BORROW: `streamRef`: stream of the caller; must outlive this formatter, whose `close` closes
+    /// it but never deletes it.
+    explicit Formatter(OutputStream *streamRef);
 
     /**
     As in Java, it does not close nor flush the destination.
     */
     virtual ~Formatter();
 
+    /// BORROW: `formatRef`: valid during the call; never deleted here.
     Formatter &
-    format(const char *format, ...);
+    format(const char *formatRef, ...);
 
     /**
     @return the destination of the text. It is valid while the formatter is
     open or, when it was given to the constructor, while that one exists
     */
+    /// BORROW (return): destination of this formatter or of the caller; valid while the formatter
+    /// is open; never deleted here.
     Appendable *
     out() const;
 
@@ -87,6 +100,8 @@ class Formatter : public Closeable, public Flushable {
     /**
     @return the last exception thrown by the destination, or null
     */
+    /// BORROW (return): exception kept by this formatter, or null; valid until the next one or its
+    /// end; never deleted.
     const IOException *
     ioException() const;
 };

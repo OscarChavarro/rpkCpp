@@ -10,22 +10,22 @@
 const double VSDK::EPSILON = 1e-6;
 
 #ifdef __TURBOC__
-int snprintf(char *buffer, size_t size, const char *format, ...)
+int snprintf(char *bufferRef, size_t size, const char *formatRef, ...)
 {
     va_list arguments;
-    va_start(arguments, format);
-    int written = vsnprintf(buffer, size, format, arguments);
+    va_start(arguments, formatRef);
+    int written = vsnprintf(bufferRef, size, formatRef, arguments);
     va_end(arguments);
     return written;
 }
 
-int vsnprintf(char *buffer, size_t size, const char *format,
+int vsnprintf(char *bufferRef, size_t size, const char *formatRef,
     va_list arguments)
 {
 #ifdef TURBO_C_286_ENABLED
-    return crt286VBuffer(buffer, size, format, arguments);
+    return crt286VBuffer(bufferRef, size, formatRef, arguments);
 #else
-    return vsprintf(buffer, format, arguments);
+    return vsprintf(bufferRef, formatRef, arguments);
 #endif
 }
 #endif

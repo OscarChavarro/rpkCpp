@@ -15,7 +15,7 @@
 #include "vsdk/toolkit/common/linealAlgebra/Vector4Df.h"
 #include "vsdk/toolkit/common/Cpp98Support.h"
 #include "java/lang/IllegalArgumentException.h"
-Vector2Df::Vector2Df(const Vector2Dd& other) : x_((float)other.x), y_((float)other.y) {}
+Vector2Df::Vector2Df(const Vector2Dd& other) : x_((float)other.x()), y_((float)other.y()) {}
 
 BOOLEAN Vector3Dd::epsilonEquals(const Vector3Dd& other, double epsilon) const
 {
@@ -125,7 +125,7 @@ BOOLEAN Quaternionf::epsilonEquals(const Quaternionf& other, float epsilon) cons
 
 String* Vector2Dd::toString() const
 {
-    return new String(("<" + VSDK::formatDouble(x) + ", " + VSDK::formatDouble(y) + ">").c_str());
+    return new String(("<" + VSDK::formatDouble(x_) + ", " + VSDK::formatDouble(y_) + ">").c_str());
 }
 
 String* Vector2Di::toString() const
@@ -154,6 +154,7 @@ String* Bounds2Di::toString() const
 
 float* Vector3Dd::exportToFloatArrayVector() const
 {
+    /// OWN: returned to the caller.
     float* out = new float[4];
     out[0] = (float)x_;
     out[1] = (float)y_;
@@ -174,9 +175,11 @@ String* Vector4Dd::toString() const
 
 String* Quaterniond::toString() const
 {
+    /// OWN: deleted in this function.
     String* d = direction_.toString();
     char buf[256];
     snprintf(buf, sizeof(buf), "%s / %s", d->c_str(), VSDK::formatDouble(magnitude_).c_str());
+    /// OWN: returned to the caller.
     String* out = new String(buf);
     delete d;
     return out;

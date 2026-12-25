@@ -147,30 +147,30 @@ Entity::setControlSpecifications(
 }
 
 void
-Entity::addEntityListener(EntityListener *listener)
+Entity::addEntityListener(EntityListener *listenerRef)
 {
-    if ( listener == NULL ) {
+    if ( listenerRef == NULL ) {
         return;
     }
     if ( entityListeners == NULL ) {
         entityListeners = new ArrayList<EntityListener *>();
     }
     for ( long int i = 0; i < entityListeners->size(); i++ ) {
-        if ( entityListeners->get(i) == listener ) {
+        if ( entityListeners->get(i) == listenerRef ) {
             return;
         }
     }
-    entityListeners->add(listener);
+    entityListeners->add(listenerRef);
 }
 
 void
-Entity::removeEntityListener(EntityListener *listener)
+Entity::removeEntityListener(EntityListener *listenerRef)
 {
     if ( entityListeners == NULL ) {
         return;
     }
     for ( long int i = 0; i < entityListeners->size(); i++ ) {
-        if ( entityListeners->get(i) == listener ) {
+        if ( entityListeners->get(i) == listenerRef ) {
             entityListeners->remove(i);
             return;
         }

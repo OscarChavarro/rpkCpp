@@ -151,7 +151,7 @@ Basismcrad::computeFilterCoefficients(
                 Vector2Dd up;
                 up = Vector2Dd(((double)(cr->getU(k))), ((double)(cr->getV(k))));
                 up = upxfm->transformPoint(up);
-                x += cr->getWeight(k) * parent_basis->function[a](up.x, up.y) *
+                x += cr->getWeight(k) * parent_basis->function[a](up.x(), up.y()) *
                      child_basis->function[b](cr->getU(k), cr->getV(k));
             }
             (*filter)[a][b] = x;

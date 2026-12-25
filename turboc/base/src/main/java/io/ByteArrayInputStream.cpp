@@ -10,18 +10,18 @@ ByteArrayInputStream::getClass() const {
     return &CLASS;
 }
 
-ByteArrayInputStream::ByteArrayInputStream(const unsigned char *buffer, int length):
-    buf(buffer), pos(0), count(0), markedPosition(0)
+ByteArrayInputStream::ByteArrayInputStream(const unsigned char *bufferRef, int length):
+    bufRef(bufferRef), pos(0), count(0), markedPosition(0)
 {
-    if ( buffer != NULL && length > 0 ) {
+    if ( bufferRef != NULL && length > 0 ) {
         count = length;
     }
 }
 
-ByteArrayInputStream::ByteArrayInputStream(const unsigned char *buffer, int offset, int length):
-    buf(buffer), pos(0), count(0), markedPosition(0)
+ByteArrayInputStream::ByteArrayInputStream(const unsigned char *bufferRef, int offset, int length):
+    bufRef(bufferRef), pos(0), count(0), markedPosition(0)
 {
-    if ( buffer != NULL && offset >= 0 && length > 0 ) {
+    if ( bufferRef != NULL && offset >= 0 && length > 0 ) {
         count = offset + length;
         pos = offset;
         markedPosition = offset;
@@ -36,12 +36,12 @@ ByteArrayInputStream::read() {
     if ( pos >= count ) {
         return -1;
     }
-    return buf[pos++] & 0xff;
+    return bufRef[pos++] & 0xff;
 }
 
 int
-ByteArrayInputStream::read(unsigned char *buffer, int offset, int length) {
-    if ( buffer == NULL || offset < 0 || length < 0 ) {
+ByteArrayInputStream::read(unsigned char *bufferRef, int offset, int length) {
+    if ( bufferRef == NULL || offset < 0 || length < 0 ) {
         return -1;
     }
     if ( pos >= count ) {
@@ -54,7 +54,7 @@ ByteArrayInputStream::read(unsigned char *buffer, int offset, int length) {
     if ( n <= 0 ) {
         return 0;
     }
-    memcpy(buffer + offset, buf + pos, ((size_t)(n)));
+    memcpy(bufferRef + offset, bufRef + pos, ((size_t)(n)));
     pos += n;
     return n;
 }

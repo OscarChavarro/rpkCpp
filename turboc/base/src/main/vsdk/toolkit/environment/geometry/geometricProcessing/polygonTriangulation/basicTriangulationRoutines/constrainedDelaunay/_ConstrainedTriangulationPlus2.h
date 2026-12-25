@@ -45,10 +45,11 @@ public:
   // C++ port note: it is public for the overload that gives its natural order,
   // and it has a constructor without arguments because the collections need it.
   class Subconstraint {
-  public:
+  private:
     Vector2Dd first;
     Vector2Dd second;
 
+  public:
     Subconstraint() { }
     Subconstraint(const Vector2Dd& p, const Vector2Dd& q);
 
@@ -77,37 +78,66 @@ public:
   virtual ~_ConstrainedTriangulationPlus2() {}
 
   // INSERTION
+  /// ARENA: `startRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle insert(const Point& a,
-                      FaceHandle start = NULL );
+                      FaceHandle startRef = NULL );
+  /// ARENA: `locRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle insert(const Point& p,
                       LocateType lt,
-                      FaceHandle loc, int li );
+                      FaceHandle locRef, int li );
 
-  void insertConstraint(VertexHandle va, VertexHandle vb);
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  void insertConstraint(VertexHandle vaRef, VertexHandle vbRef);
 
   // Inserts the segment [va, vb] without counting it, and remembers its index.
-  void insertSegmentConstraint(VertexHandle va, VertexHandle vb, int segment);
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  void insertSegmentConstraint(VertexHandle vaRef, VertexHandle vbRef, int segment);
 
-  virtual VertexHandle intersect(FaceHandle f, int i,
-                                 VertexHandle vaa,
-                                 VertexHandle vbb);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  /// ARENA: `vaaRef`, `vbbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  virtual VertexHandle intersect(FaceHandle fRef, int i,
+                                 VertexHandle vaaRef,
+                                 VertexHandle vbbRef);
 
   // Number of constraints that cover the constrained edge [va, vb].
-  long numberOfEnclosingConstraints(VertexHandle va, VertexHandle vb) const;
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  long numberOfEnclosingConstraints(VertexHandle vaRef, VertexHandle vbRef) const;
 
   // Lowest segment that covers the constrained edge [va, vb], or -1.
-  int lowestEnclosingSegment(VertexHandle va, VertexHandle vb) const;
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  int lowestEnclosingSegment(VertexHandle vaRef, VertexHandle vbRef) const;
 
 protected:
-  void insertSubconstraint(VertexHandle vaa, VertexHandle vbb);
+  /// ARENA: `vaaRef`, `vbbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  void insertSubconstraint(VertexHandle vaaRef, VertexHandle vbbRef);
 
 private:
-  void addMultiplicity(VertexHandle va, VertexHandle vb, long count);
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  void addMultiplicity(VertexHandle vaRef, VertexHandle vbRef, long count);
 
-  void addSegment(VertexHandle va, VertexHandle vb, int segment);
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  void addSegment(VertexHandle vaRef, VertexHandle vbRef, int segment);
 
   // Replaces the subconstraint [va, vb], if there is one, by [va, vc] and [vc, vb].
-  void splitConstraint(VertexHandle va, VertexHandle vb, VertexHandle vc);
+  /// ARENA: `vaRef`, `vbRef`, `vcRef`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
+  void splitConstraint(VertexHandle vaRef, VertexHandle vbRef, VertexHandle vcRef);
 };
 
 inline int

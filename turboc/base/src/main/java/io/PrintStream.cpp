@@ -6,13 +6,13 @@
 #include "java/lang/IndexOutOfBoundsException.h"
 #include "java/util/_CFormatter.h"
 
-PrintStream::PrintStream(OutputStream *stream):
-    stream(stream), autoFlush(FALSE), trouble(FALSE)
+PrintStream::PrintStream(OutputStream *streamRef):
+    streamRef(streamRef), autoFlush(FALSE), trouble(FALSE)
 {
 }
 
-PrintStream::PrintStream(OutputStream *stream, BOOLEAN autoFlush):
-    stream(stream), autoFlush(autoFlush), trouble(FALSE)
+PrintStream::PrintStream(OutputStream *streamRef, BOOLEAN autoFlush):
+    streamRef(streamRef), autoFlush(autoFlush), trouble(FALSE)
 {
 }
 
@@ -23,37 +23,37 @@ PrintStream::recordTrouble() const {
 }
 
 void
-PrintStream::writeText(OutputStream *stream, const char *text) {
-    if ( stream == NULL || text == NULL ) {
+PrintStream::writeText(OutputStream *streamRef, const char *textRef) {
+    if ( streamRef == NULL || textRef == NULL ) {
         return;
     }
-    const int length = ((int)(strlen(text)));
+    const int length = ((int)(strlen(textRef)));
     if ( length <= 0 ) {
         return;
     }
-    stream->write(((const unsigned char *)(text)), 0, length);
+    streamRef->write(((const unsigned char *)(textRef)), 0, length);
 }
 
 void
-PrintStream::writeFormatted(OutputStream *stream, const char *format, va_list arguments) {
-    if ( stream == NULL || format == NULL ) {
+PrintStream::writeFormatted(OutputStream *streamRef, const char *formatRef, va_list arguments) {
+    if ( streamRef == NULL || formatRef == NULL ) {
         return;
     }
-    const String text = _CFormatter::toString(format, arguments);
+    const String text = _CFormatter::toString(formatRef, arguments);
     if ( !text.isEmpty() ) {
-        writeText(stream, text.c_str());
+        writeText(streamRef, text.c_str());
     }
 }
 
 void
 PrintStream::write(int value) {
-    if ( stream == NULL ) {
+    if ( streamRef == NULL ) {
         return;
     }
     try {
-        stream->write(value);
+        streamRef->write(value);
         if ( autoFlush && value == '\n' ) {
-            stream->flush();
+            streamRef->flush();
         }
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -64,14 +64,14 @@ PrintStream::write(int value) {
 }
 
 void
-PrintStream::write(const unsigned char *buffer, int offset, int length) {
-    if ( stream == NULL ) {
+PrintStream::write(const unsigned char *bufferRef, int offset, int length) {
+    if ( streamRef == NULL ) {
         return;
     }
     try {
-        stream->write(buffer, offset, length);
+        streamRef->write(bufferRef, offset, length);
         if ( autoFlush ) {
-            stream->flush();
+            streamRef->flush();
         }
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -82,16 +82,16 @@ PrintStream::write(const unsigned char *buffer, int offset, int length) {
 }
 
 PrintStream &
-PrintStream::printf(const char *format, ...) {
-    if ( stream == NULL || format == NULL ) {
+PrintStream::printf(const char *formatRef, ...) {
+    if ( streamRef == NULL || formatRef == NULL ) {
         return *this;
     }
     va_list arguments;
-    va_start(arguments, format);
+    va_start(arguments, formatRef);
     try {
-        writeFormatted(stream, format, arguments);
+        writeFormatted(streamRef, formatRef, arguments);
         if ( autoFlush ) {
-            stream->flush();
+            streamRef->flush();
         }
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -152,9 +152,9 @@ PrintStream::asFlushable() {
 }
 
 void
-PrintStream::print(const char *text) const {
+PrintStream::print(const char *textRef) const {
     try {
-        writeText(stream, text);
+        writeText(streamRef, textRef);
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const IOException & ) {
@@ -164,15 +164,15 @@ PrintStream::print(const char *text) const {
 }
 
 void
-PrintStream::println(const char *text) const {
-    if ( stream == NULL ) {
+PrintStream::println(const char *textRef) const {
+    if ( streamRef == NULL ) {
         return;
     }
     try {
-        writeText(stream, text);
-        stream->write('\n');
+        writeText(streamRef, textRef);
+        streamRef->write('\n');
         if ( autoFlush ) {
-            stream->flush();
+            streamRef->flush();
         }
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -184,13 +184,13 @@ PrintStream::println(const char *text) const {
 
 void
 PrintStream::println() const {
-    if ( stream == NULL ) {
+    if ( streamRef == NULL ) {
         return;
     }
     try {
-        stream->write('\n');
+        streamRef->write('\n');
         if ( autoFlush ) {
-            stream->flush();
+            streamRef->flush();
         }
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -202,11 +202,11 @@ PrintStream::println() const {
 
 void
 PrintStream::flush() {
-    if ( stream == NULL ) {
+    if ( streamRef == NULL ) {
         return;
     }
     try {
-        stream->flush();
+        streamRef->flush();
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const IOException & ) {
@@ -217,18 +217,18 @@ PrintStream::flush() {
 
 void
 PrintStream::close() {
-    if ( stream == NULL ) {
+    if ( streamRef == NULL ) {
         return;
     }
     try {
-        stream->close();
+        streamRef->close();
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const IOException & ) {
         trouble = TRUE;
     }
 #endif
-    stream = NULL;
+    streamRef = NULL;
 }
 
 BOOLEAN

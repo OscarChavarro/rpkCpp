@@ -33,12 +33,14 @@ class SpatialGroupTree {
     ArrayList<double> groupBoxes;
     ArrayList<char> groupBounded;
     ArrayList<int> groupParent;
+    /// OWN: elements deleted in `SpatialGroupTree::~SpatialGroupTree`.
     ArrayList<ArrayList<int> *> groupMembers;
     ArrayList<int> groupPrimitiveCount;
     ArrayList<char> primitiveGrouped;
     int numberOfPrimitives;
 
-    int newGroup(int parent, const double *box);
+    /// BORROW: `boxRef`: valid during the call; never deleted here.
+    int newGroup(int parent, const double *boxRef);
 
     // C++ port note: not copyable (deleted in the cpp port): declared and
     // not defined
@@ -48,17 +50,19 @@ class SpatialGroupTree {
   public:
     /**
     @param inPrimitiveBoxes six values per primitive, ids 0 .. n - 1
-    @param rootBox six values, or null for an unbounded root group
+    @param rootBoxRef six values, or null for an unbounded root group
     */
-    SpatialGroupTree(const ArrayList<double> &inPrimitiveBoxes, const double *rootBox);
+    /// BORROW: `rootBoxRef`: valid during the call; never deleted here.
+    SpatialGroupTree(const ArrayList<double> &inPrimitiveBoxes, const double *rootBoxRef);
     ~SpatialGroupTree();
 
     /**
     Adds a group as the last member of `parent`.
-    @param box six values, or null for an unbounded group
+    @param boxRef six values, or null for an unbounded group
     @return the id of the new group, or -1 when `parent` is not a group
     */
-    int addGroup(int parent, const double *box);
+    /// BORROW: `boxRef`: valid during the call; never deleted here.
+    int addGroup(int parent, const double *boxRef);
 
     /**
     Adds a primitive as the last member of `group`.

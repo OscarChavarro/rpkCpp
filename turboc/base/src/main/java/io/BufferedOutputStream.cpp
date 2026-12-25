@@ -1,8 +1,8 @@
 #include <stddef.h>
 #include "java/io/BufferedOutputStream.h"
 
-BufferedOutputStream::BufferedOutputStream(OutputStream *outputStream):
-    outputStream(outputStream)
+BufferedOutputStream::BufferedOutputStream(OutputStream *outputStreamRef):
+    outputStreamRef(outputStreamRef)
 {
 }
 
@@ -12,26 +12,26 @@ BufferedOutputStream::~BufferedOutputStream() {
 
 void
 BufferedOutputStream::write(int value) {
-    if (outputStream == NULL) {
+    if (outputStreamRef == NULL) {
         return;
     }
-    outputStream->write(value);
+    outputStreamRef->write(value);
 }
 
 void
-BufferedOutputStream::write(const unsigned char *buffer, int offset, int length) {
-    if (outputStream == NULL) {
+BufferedOutputStream::write(const unsigned char *bufferRef, int offset, int length) {
+    if (outputStreamRef == NULL) {
         return;
     }
-    outputStream->write(buffer, offset, length);
+    outputStreamRef->write(bufferRef, offset, length);
 }
 
 void
 BufferedOutputStream::flush() {
-    if (outputStream == NULL) {
+    if (outputStreamRef == NULL) {
         return;
     }
-    outputStream->flush();
+    outputStreamRef->flush();
 }
 
 void
@@ -41,10 +41,10 @@ BufferedOutputStream::close() {
 
 void
 BufferedOutputStream::dispose() {
-    if (outputStream == NULL) {
+    if (outputStreamRef == NULL) {
         return;
     }
-    outputStream->dispose();
-    outputStream = NULL;
+    outputStreamRef->dispose();
+    outputStreamRef = NULL;
 }
 

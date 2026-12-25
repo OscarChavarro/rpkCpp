@@ -37,9 +37,10 @@ turboc port note: the message (of up to 64 characters) is written with
 sprintf, as legacy C libraries have no snprintf.
 */
 const char*
-ImagePersistenceTarga::open(const File& srcFile, char* message,
+ImagePersistenceTarga::open(const File& srcFile, char* messageRef,
                             int /*messageSize*/)
 {
+    /// BORROW: string constant; valid in this function; never deleted here.
     static const char* const IO_ERROR = "I/O Error while reading the image";
     FileInputStream input(srcFile.getPath().c_str());
     BufferedInputStream dis(&input);
@@ -76,14 +77,14 @@ ImagePersistenceTarga::open(const File& srcFile, char* message,
       case TYPE_RLE_GRAY_SCALE:
         return "Cannot load gray scale images";
       default:
-        sprintf(message,
+        sprintf(messageRef,
                       "Image type not recognized: %d", imageType);
-        return message;
+        return messageRef;
     }
     if ( pixelDepth != 24 && pixelDepth != 32 ) {
-        sprintf(message,
+        sprintf(messageRef,
                       "Cannot load images of %d bits by pixel", pixelDepth);
-        return message;
+        return messageRef;
     }
 
     // The identification text and the color map are skipped
@@ -108,21 +109,21 @@ ImagePersistenceTarga::open(const File& srcFile, char* message,
 @return false at the end of the stream (an `EOFException` in Java)
 */
 BOOLEAN
-ImagePersistenceTarga::readByte(InputStream& dis, int* value)
+ImagePersistenceTarga::readByte(InputStream& dis, int* valueRef)
 {
-    *value = dis.read();
-    return *value >= 0;
+    *valueRef = dis.read();
+    return *valueRef >= 0;
 }
 
 BOOLEAN
-ImagePersistenceTarga::readShortLE(InputStream& dis, int* value)
+ImagePersistenceTarga::readShortLE(InputStream& dis, int* valueRef)
 {
     int low;
     int high;
     if ( !readByte(dis, &low) || !readByte(dis, &high) ) {
         return FALSE;
     }
-    *value = low | (high << 8);
+    *valueRef = low | (high << 8);
     return TRUE;
 }
 
@@ -137,7 +138,7 @@ Reads a pixel, stored as blue, green, red (and alpha) bytes, as red,
 green, blue (and alpha).
 */
 BOOLEAN
-ImagePersistenceTarga::readPixel(InputStream& dis, unsigned char* pixel,
+ImagePersistenceTarga::readPixel(InputStream& dis, unsigned char* pixelRef,
                                  int length)
 {
     for ( int i = 0; i < length; i++ ) {
@@ -145,11 +146,11 @@ ImagePersistenceTarga::readPixel(InputStream& dis, unsigned char* pixel,
         if ( !readByte(dis, &value) ) {
             return FALSE;
         }
-        pixel[i] = (unsigned char)(value);
+        pixelRef[i] = (unsigned char)(value);
     }
-    unsigned char blue = pixel[0];
-    pixel[0] = pixel[2];
-    pixel[2] = blue;
+    unsigned char blue = pixelRef[0];
+    pixelRef[0] = pixelRef[2];
+    pixelRef[2] = blue;
     return TRUE;
 }
 
@@ -259,18 +260,20 @@ BOOLEAN
 ImagePersistenceTarga::openOrReport(const File& inFileFd)
 {
     char message[64];
-    const char* problem;
+    /// BORROW: result of `ImagePersistenceTarga::open`, string constant; valid in this function;
+    /// never deleted here.
+    const char* problemRef;
     try {
-        problem = open(inFileFd, message, (int)(sizeof(message)));
+        problemRef = open(inFileFd, message, (int)(sizeof(message)));
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const IOException& ) {
-        problem = "I/O Error while reading the image";
+        problemRef = "I/O Error while reading the image";
     }
 #endif
-    if ( problem != NULL ) {
+    if ( problemRef != NULL ) {
         Logger::reportMessage("ImagePersistenceTarga", Logger::ERROR,
-            "openOrReport", String(problem) + ": " + inFileFd.getPath());
+            "openOrReport", String(problemRef) + ": " + inFileFd.getPath());
         return FALSE;
     }
     return TRUE;
@@ -283,6 +286,7 @@ ImagePersistenceTarga::importRGB(const File& inFileFd)
         return NULL;
     }
 
+    /// OWN: returned to the caller.
     RGBImageUncompressed* img = new RGBImageUncompressed();
     img->init(xSize, ySize);
     long i = 0;
@@ -304,6 +308,7 @@ ImagePersistenceTarga::importRGBA(const File& inFileFd)
         return NULL;
     }
 
+    /// OWN: returned to the caller.
     RGBAImageUncompressed* img = new RGBAImageUncompressed();
     img->init(xSize, ySize);
     long i = 0;

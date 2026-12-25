@@ -22,15 +22,20 @@ class ColorRgbOption : public CommandLineOption {
     static void appendValue(StringBuilder &out, const ColorRgb &vector);
 
   protected:
-    BOOLEAN parseValues(const String *values, CommandLineDiagnostics &diagnostics);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    BOOLEAN parseValues(const String *valuesRef, CommandLineDiagnostics &diagnostics);
 
   public:
-    ColorRgbOption(const char *name, const char *valueNames, const char *description, const ColorRgb &defaultValue);
+    /// BORROW: `nameRef`, `valueNamesRef`, `descriptionRef`: valid during the call; never deleted
+    /// here.
+    ColorRgbOption(const char *nameRef, const char *valueNamesRef, const char *descriptionRef, const ColorRgb &defaultValue);
 
     /**
     An option without a default value: it has a value only when given
     */
-    ColorRgbOption(const char *name, const char *valueNames, const char *description);
+    /// BORROW: `nameRef`, `valueNamesRef`, `descriptionRef`: valid during the call; never deleted
+    /// here.
+    ColorRgbOption(const char *nameRef, const char *valueNamesRef, const char *descriptionRef);
 
     /**
     Components outside [minimum, maximum] are errors

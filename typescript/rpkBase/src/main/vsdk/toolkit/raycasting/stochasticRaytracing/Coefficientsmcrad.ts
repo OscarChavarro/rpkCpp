@@ -32,7 +32,7 @@ export class Coefficientsmcrad {
       if (src[i] === undefined || src[i] === null) {
         src[i] = new ColorRgbMutable();
       }
-      dst[i]!.set(src[i]!.red, src[i]!.green, src[i]!.blue);
+      dst[i]!.set(src[i]!.getRed(), src[i]!.getGreen(), src[i]!.getBlue());
     }
   }
 
@@ -67,7 +67,7 @@ export class Coefficientsmcrad {
     if (coefficients === null || galerkinBasis === null || color === null) {
       return;
     }
-    const c = new ColorRgbMutable(color.red, color.green, color.blue);
+    const c = new ColorRgbMutable(color.getRed(), color.getGreen(), color.getBlue());
 
     for (let i = 0; i < galerkinBasis.size; i++) {
       if (coefficients[i] === undefined || coefficients[i] === null) {

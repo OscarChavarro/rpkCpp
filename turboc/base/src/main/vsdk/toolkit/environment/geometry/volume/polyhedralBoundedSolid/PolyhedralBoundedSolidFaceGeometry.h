@@ -33,6 +33,7 @@ with snapshots owned by the caller, released with `dispose(out)`.
 */
 class PolyhedralBoundedSolidFaceGeometry {
 private:
+    /// OWN: deleted in `PolyhedralBoundedSolidFaceGeometry::~PolyhedralBoundedSolidFaceGeometry`.
     InfinitePlane* plane;
     int dominantCoordinate;
     double minX;
@@ -45,7 +46,8 @@ private:
     double planeDeviation;
     double longestEdge;
 
-    explicit PolyhedralBoundedSolidFaceGeometry(_PolyhedralBoundedSolidFace* face);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    explicit PolyhedralBoundedSolidFaceGeometry(_PolyhedralBoundedSolidFace* faceRef);
     PolyhedralBoundedSolidFaceGeometry(const PolyhedralBoundedSolidFaceGeometry& other);
     PolyhedralBoundedSolidFaceGeometry& operator=(const PolyhedralBoundedSolidFaceGeometry& other);
 
@@ -55,24 +57,29 @@ private:
 public:
     ~PolyhedralBoundedSolidFaceGeometry();
 
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static PolyhedralBoundedSolidFaceGeometry* of(
-        _PolyhedralBoundedSolidFace* face);
+        _PolyhedralBoundedSolidFace* faceRef);
 
     /** One snapshot per face, indexed like `solid.getPolygonsList()`. */
-    static void of(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static void of(PolyhedralBoundedSolid* solidRef,
         ArrayList<PolyhedralBoundedSolidFaceGeometry*>& out);
 
     /** Deletes the snapshots of `geometry` and empties it. */
     static void dispose(ArrayList<PolyhedralBoundedSolidFaceGeometry*>& geometry);
 
     /** The containing plane, or NULL for a degenerate face. */
+    /// BORROW (return): attribute `plane`; never deleted by the caller.
     InfinitePlane* getPlane() const;
 
     double getPlaneDeviation() const;
 
     BOOLEAN projectionExcludes(const Vector3Dd& point, double tolerance) const;
 
-    BOOLEAN boxSeparatedFrom(const PolyhedralBoundedSolidFaceGeometry* other,
+    /// BORROW: `otherRef`: valid during the call; never deleted here.
+    BOOLEAN boxSeparatedFrom(const PolyhedralBoundedSolidFaceGeometry* otherRef,
         double margin) const;
 
     BOOLEAN segmentSeparatedFrom(const Vector3Dd& from, const Vector3Dd& to,

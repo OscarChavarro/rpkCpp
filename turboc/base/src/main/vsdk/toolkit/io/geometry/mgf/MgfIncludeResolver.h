@@ -19,6 +19,7 @@ class MgfIncludeResolver {
     @return the data, to be deleted by the caller, or NULL when it can
     not be had
     */
+    /// OWN (return): new element, or null when it can not be had; the caller deletes it.
     virtual PersistenceElement *open(const String &name) = 0;
 
     /**

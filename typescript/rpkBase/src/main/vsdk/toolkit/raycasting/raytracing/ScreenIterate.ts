@@ -77,7 +77,7 @@ export class ScreenIterate {
     for (let x = x0; x < x1; x++) {
       for (let y = y0; y < y1; y++) {
         const c = rgb[y * globalThis.Math.trunc(camera.getViewportXSize()) + x];
-        c!.set(col.red, col.green, col.blue);
+        c!.set(col.getRed(), col.getGreen(), col.getBlue());
       }
     }
   }
@@ -97,7 +97,7 @@ export class ScreenIterate {
     const srcOffset = yMin * width;
     for (let i = 0; i < segment.length; i++) {
       const src = rgb[srcOffset + i];
-      segment[i] = new ColorRgbMutable(src!.red, src!.green, src!.blue);
+      segment[i] = new ColorRgbMutable(src!.getRed(), src!.getGreen(), src!.getBlue());
     }
     SoftIds.softRenderPixels(width, height, segment, toneMapOptions);
   }
@@ -134,7 +134,7 @@ export class ScreenIterate {
     const white = new ColorRgbMutable(1.0, 1.0, 1.0);
 
     for (let i = 0; i < width * height; i++) {
-      rgb[i] = new ColorRgbMutable(white.red, white.green, white.blue);
+      rgb[i] = new ColorRgbMutable(white.getRed(), white.getGreen(), white.getBlue());
     }
 
     stepSize = 64;

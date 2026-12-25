@@ -18,10 +18,12 @@ class FileChannel {
     FileChannel &operator=(const FileChannel &);
 
   protected:
-    FILE *stream;
+    /// BORROW: C stream of the file stream that holds this channel; null once that one is closed;
+    /// never closed here.
+    FILE *streamRef;
 
     // As in Java, the channels are made by the file streams
-    FileChannel() : stream(NULL) {}
+    FileChannel() : streamRef(NULL) {}
 
   public:
     BOOLEAN
@@ -37,6 +39,7 @@ class FileChannel {
     Moves to the byte `newPosition` (past the end is allowed, as in Java).
     @throws IllegalArgumentException when `newPosition` is negative
     */
+    /// BORROW (return): this object; never deleted by the caller.
     FileChannel *
     position(long newPosition);
 

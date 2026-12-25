@@ -47,14 +47,14 @@ ShaftPolygon::setPlane(const Vector3Dd &inNormal, const double inPlaneConstant) 
 }
 
 void
-ShaftPolygon::setVertices(const Vector3Dd *inVertices, const int inNumberOfVertices) {
+ShaftPolygon::setVertices(const Vector3Dd *inVerticesRef, const int inNumberOfVertices) {
     if ( inNumberOfVertices < 0 || inNumberOfVertices > MAXIMUM_VERTICES ) {
         Logger::reportMessage("ShaftPolygon", Logger::FATAL_ERROR, "setVertices", "Too many vertices for a shaft polygon");
     }
     numberOfVertices = inNumberOfVertices;
     bounds = AxisAlignedBoundingBox::empty();
     for ( int i = 0; i < numberOfVertices; i++ ) {
-        vertex[i] = inVertices[i];
+        vertex[i] = inVerticesRef[i];
         bounds = bounds.expandedBy(vertex[i]);
     }
 }

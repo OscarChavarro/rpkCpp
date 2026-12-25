@@ -25,18 +25,18 @@
 static Vector2Dd crossingPoint(const Vector2Dd& p0, const Vector2Dd& p1, const Vector2Dd& q0,
     const Vector2Dd& q1)
 {
-    if (p0.x == p1.x && q0.y == q1.y) {
-        return Vector2Dd(p0.x, q0.y);
+    if (p0.x() == p1.x() && q0.y() == q1.y()) {
+        return Vector2Dd(p0.x(), q0.y());
     }
-    if (p0.y == p1.y && q0.x == q1.x) {
-        return Vector2Dd(q0.x, p0.y);
+    if (p0.y() == p1.y() && q0.x() == q1.x()) {
+        return Vector2Dd(q0.x(), p0.y());
     }
-    const double px = p0.x - p1.x;
-    const double py = p0.y - p1.y;
-    const double qx = q1.x - q0.x;
-    const double qy = q1.y - q0.y;
-    const double lx = q1.x - p1.x;
-    const double ly = q1.y - p1.y;
+    const double px = p0.x() - p1.x();
+    const double py = p0.y() - p1.y();
+    const double qx = q1.x() - q0.x();
+    const double qy = q1.y() - q0.y();
+    const double lx = q1.x() - p1.x();
+    const double ly = q1.y() - p1.y();
     double weight = Math::fma(lx, qy, -ly * qx) / Math::fma(px, qy, -py * qx);
     if (Double::isNaN(weight)) {
         weight = 0.5;
@@ -46,7 +46,7 @@ static Vector2Dd crossingPoint(const Vector2Dd& p0, const Vector2Dd& p1, const V
         weight = 1.0;
     }
     const double otherWeight = 1.0 - weight;
-    return Vector2Dd(weight * p0.x + otherWeight * p1.x, weight * p0.y + otherWeight * p1.y);
+    return Vector2Dd(weight * p0.x() + otherWeight * p1.x(), weight * p0.y() + otherWeight * p1.y());
 }
 
 // Both segments go from left to right and p0 < q0 <= p1 in lexicographic order.
@@ -121,8 +121,8 @@ static void exactDeterminant(const Vector2Dd& a, const Vector2Dd& b, const Vecto
 {
     CsgDyadic first;
     CsgDyadic second;
-    multiplyDifferences(b.x, a.x, d.y, c.y, first);
-    multiplyDifferences(b.y, a.y, d.x, c.x, second);
+    multiplyDifferences(b.x(), a.x(), d.y(), c.y(), first);
+    multiplyDifferences(b.y(), a.y(), d.x(), c.x(), second);
     check(CsgDyadic::subtract(first, second, result));
 }
 
@@ -183,12 +183,12 @@ double _PlanarConstructions::determinant(double ux, double uy, double vx, double
 
 double _PlanarConstructions::dotProduct(const Vector2Dd& u, const Vector2Dd& v)
 {
-    return u.x * v.x + u.y * v.y;
+    return u.x() * v.x() + u.y() * v.y();
 }
 
 double _PlanarConstructions::signedArea(const Vector2Dd& p, const Vector2Dd& q, const Vector2Dd& r)
 {
-    return determinant(q.x - p.x, q.y - p.y, r.x - p.x, r.y - p.y) / 2.0;
+    return determinant(q.x() - p.x(), q.y() - p.y(), r.x() - p.x(), r.y() - p.y()) / 2.0;
 }
 
 double _PlanarConstructions::squaredDistance(const Vector2Dd& p, const Vector2Dd& q)
@@ -198,34 +198,34 @@ double _PlanarConstructions::squaredDistance(const Vector2Dd& p, const Vector2Dd
 
 double _PlanarConstructions::squaredDistance(const Vector2Dd& point, const _PlanarLine& line)
 {
-    const double value = line.xCoefficient * point.x + line.yCoefficient * point.y +
-        line.constantCoefficient;
-    return value * value / (line.xCoefficient * line.xCoefficient +
-        line.yCoefficient * line.yCoefficient);
+    const double value = line.getXCoefficient() * point.x() + line.getYCoefficient() * point.y() +
+        line.getConstantCoefficient();
+    return value * value / (line.getXCoefficient() * line.getXCoefficient() +
+        line.getYCoefficient() * line.getYCoefficient());
 }
 
 double _PlanarConstructions::squaredDistance(const Vector2Dd& point, const _PlanarSegment& segment)
 {
-    const Vector2Dd toPoint = point.subtract(segment.source);
-    const Vector2Dd toTarget = segment.target.subtract(segment.source);
+    const Vector2Dd toPoint = point.subtract(segment.getSource());
+    const Vector2Dd toTarget = segment.getTarget().subtract(segment.getSource());
     const double projection = dotProduct(toPoint, toTarget);
     if (projection <= 0.0) {
         return toPoint.lengthSquared();
     }
     if (projection > toTarget.lengthSquared()) {
-        return squaredDistance(point, segment.target);
+        return squaredDistance(point, segment.getTarget());
     }
-    return squaredDistance(point, _PlanarLine(segment.source, segment.target));
+    return squaredDistance(point, _PlanarLine(segment.getSource(), segment.getTarget()));
 }
 
 Vector2Dd _PlanarConstructions::midpoint(const Vector2Dd& p, const Vector2Dd& q)
 {
-    return Vector2Dd((p.x + q.x) / 2.0, (p.y + q.y) / 2.0);
+    return Vector2Dd((p.x() + q.x()) / 2.0, (p.y() + q.y()) / 2.0);
 }
 
 Vector2Dd _PlanarConstructions::centroid(const Vector2Dd& p, const Vector2Dd& q, const Vector2Dd& r)
 {
-    return Vector2Dd((p.x + q.x + r.x) / 3.0, (p.y + q.y + r.y) / 3.0);
+    return Vector2Dd((p.x() + q.x() + r.x()) / 3.0, (p.y() + q.y() + r.y()) / 3.0);
 }
 
 Vector2Dd _PlanarConstructions::circumcenter(const Vector2Dd& p, const Vector2Dd& q,
@@ -236,24 +236,24 @@ Vector2Dd _PlanarConstructions::circumcenter(const Vector2Dd& p, const Vector2Dd
     const Vector2Dd pr = r.subtract(p);
     const double q2 = pq.lengthSquared();
     const double r2 = pr.lengthSquared();
-    const double denominator = 2.0 * determinant(pq.x, pq.y, pr.x, pr.y);
-    const double x = determinant(pr.y, pq.y, r2, q2) / denominator;
-    const double y = -determinant(pr.x, pq.x, r2, q2) / denominator;
-    return Vector2Dd(x + p.x, y + p.y);
+    const double denominator = 2.0 * determinant(pq.x(), pq.y(), pr.x(), pr.y());
+    const double x = determinant(pr.y(), pq.y(), r2, q2) / denominator;
+    const double y = -determinant(pr.x(), pq.x(), r2, q2) / denominator;
+    return Vector2Dd(x + p.x(), y + p.y());
 }
 
 BOOLEAN _PlanarConstructions::intersect(const _PlanarLine& line, const _PlanarLine& other,
     Vector2Dd& point)
 {
-    const double denominator = line.xCoefficient * other.yCoefficient -
-        other.xCoefficient * line.yCoefficient;
+    const double denominator = line.getXCoefficient() * other.getYCoefficient() -
+        other.getXCoefficient() * line.getYCoefficient();
     if (denominator == 0.0) {
         return FALSE;
     }
-    const double x = (line.yCoefficient * other.constantCoefficient -
-        other.yCoefficient * line.constantCoefficient) / denominator;
-    const double y = (other.xCoefficient * line.constantCoefficient -
-        line.xCoefficient * other.constantCoefficient) / denominator;
+    const double x = (line.getYCoefficient() * other.getConstantCoefficient() -
+        other.getYCoefficient() * line.getConstantCoefficient()) / denominator;
+    const double y = (other.getXCoefficient() * line.getConstantCoefficient() -
+        line.getXCoefficient() * other.getConstantCoefficient()) / denominator;
     if (!Double::isFinite(x) || !Double::isFinite(y)) {
         return FALSE;
     }
@@ -264,12 +264,12 @@ BOOLEAN _PlanarConstructions::intersect(const _PlanarLine& line, const _PlanarLi
 BOOLEAN _PlanarConstructions::intersect(const _PlanarSegment& segment, const _PlanarSegment& other,
     Vector2Dd& point)
 {
-    const BOOLEAN isForward = _PlanarPredicates::compareXY(segment.source, segment.target) < 0;
-    const Vector2Dd& p0 = isForward ? segment.source : segment.target;
-    const Vector2Dd& p1 = isForward ? segment.target : segment.source;
-    const BOOLEAN isOtherForward = _PlanarPredicates::compareXY(other.source, other.target) < 0;
-    const Vector2Dd& q0 = isOtherForward ? other.source : other.target;
-    const Vector2Dd& q1 = isOtherForward ? other.target : other.source;
+    const BOOLEAN isForward = _PlanarPredicates::compareXY(segment.getSource(), segment.getTarget()) < 0;
+    const Vector2Dd& p0 = isForward ? segment.getSource() : segment.getTarget();
+    const Vector2Dd& p1 = isForward ? segment.getTarget() : segment.getSource();
+    const BOOLEAN isOtherForward = _PlanarPredicates::compareXY(other.getSource(), other.getTarget()) < 0;
+    const Vector2Dd& q0 = isOtherForward ? other.getSource() : other.getTarget();
+    const Vector2Dd& q1 = isOtherForward ? other.getTarget() : other.getSource();
 
     // In the lexicographic order, the segments have to overlap.
     if (_PlanarPredicates::compareXY(p1, q0) < 0 || _PlanarPredicates::compareXY(q1, p0) < 0) {
@@ -307,16 +307,16 @@ Vector2Dd _PlanarConstructions::closestToCrossing(const _PlanarSegment& segment,
     const _PlanarSegment& other)
 {
     // Each end is weighted by its side to the other segment.
-    const Vector2Dd& p = segment.source;
-    const Vector2Dd& q = segment.target;
+    const Vector2Dd& p = segment.getSource();
+    const Vector2Dd& q = segment.getTarget();
     CsgDyadic sourceWeight;
     CsgDyadic targetWeight;
-    exactDeterminant(other.source, other.target, other.source, q, sourceWeight);
-    exactDeterminant(other.source, other.target, p, other.source, targetWeight);
+    exactDeterminant(other.getSource(), other.getTarget(), other.getSource(), q, sourceWeight);
+    exactDeterminant(other.getSource(), other.getTarget(), p, other.getSource(), targetWeight);
     if (sourceWeight.getSign() < 0 || targetWeight.getSign() < 0) {
         sourceWeight.negate();
         targetWeight.negate();
     }
-    return Vector2Dd(closestToAverage(p.x, sourceWeight, q.x, targetWeight),
-        closestToAverage(p.y, sourceWeight, q.y, targetWeight));
+    return Vector2Dd(closestToAverage(p.x(), sourceWeight, q.x(), targetWeight),
+        closestToAverage(p.y(), sourceWeight, q.y(), targetWeight));
 }

@@ -33,32 +33,39 @@ described: interfaces (as `Material`) are not part of the chain.
 */
 class Class {
   public:
-    const char *simpleName;
-    const Class *superclass;
+    /// BORROW: string constant; never deleted.
+    const char *simpleNameRef;
+    /// BORROW: static descriptor of the superclass, or null at the root; never deleted.
+    const Class *superclassRef;
 
     /**
     @return the name of the class, without namespaces
     */
+    /// BORROW (return): attribute `simpleNameRef`; never deleted by the caller.
     const char *getSimpleName() const
     {
-        return simpleName;
+        return simpleNameRef;
     }
 
     /**
     @return the superclass, or NULL for the root of a hierarchy
     */
+    /// BORROW (return): attribute `superclassRef`; never deleted by the caller.
     const Class *getSuperclass() const
     {
-        return superclass;
+        return superclassRef;
     }
 
     /**
-    @return true if `other` is this class or one of its subclasses
+    @return true if `otherRef` is this class or one of its subclasses
     */
-    BOOLEAN isAssignableFrom(const Class *other) const
+    /// BORROW: `otherRef`: valid during the call; never deleted here.
+    BOOLEAN isAssignableFrom(const Class *otherRef) const
     {
-        for ( const Class *c = other; c != NULL; c = c->superclass ) {
-            if ( c == this ) {
+        /// BORROW: `superclassRef`, parameter `otherRef`; valid in this function; never deleted
+        /// here.
+        for ( const Class *cRef = otherRef; cRef != NULL; cRef = cRef->superclassRef ) {
+            if ( cRef == this ) {
                 return TRUE;
             }
         }

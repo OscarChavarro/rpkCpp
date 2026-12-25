@@ -2,7 +2,7 @@ import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { ElementHierarchyState } from "./ElementHierarchyState";
 import { StochasticRadiosityBasis } from "./StochasticRadiosityBasis";
-type StochasticRadiosityElement = any;
+import type { StochasticRadiosityElement } from "./StochasticRadiosityElement";
 
 export class McradP {
   private constructor() {
@@ -17,15 +17,15 @@ export class McradP {
   }
 
   public static getTopLevelPatchRad(patch: Patch): ColorRgbMutable[] | null {
-    return McradP.topLevelStochasticRadiosityElement(patch).radiance;
+    return McradP.topLevelStochasticRadiosityElement(patch).getRadiance();
   }
 
   public static getTopLevelPatchUnShotRad(patch: Patch): ColorRgbMutable[] | null {
-    return McradP.topLevelStochasticRadiosityElement(patch).unShotRadiance;
+    return McradP.topLevelStochasticRadiosityElement(patch).getUnShotRadiance();
   }
 
   public static getTopLevelPatchReceivedRad(patch: Patch): ColorRgbMutable[] | null {
-    return McradP.topLevelStochasticRadiosityElement(patch).receivedRadiance;
+    return McradP.topLevelStochasticRadiosityElement(patch).getReceivedRadiance();
   }
 
   public static getTopLevelPatchBasis(patch: Patch): StochasticRadiosityBasis | null {

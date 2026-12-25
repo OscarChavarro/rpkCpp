@@ -4,8 +4,8 @@
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/common/concurrent/ReentrantLockGuard.h"
 
-GalerkinLinkListTable::GalerkinLinkListTable(ArrayAllocator *inAllocator):
-    allocator(inAllocator),
+GalerkinLinkListTable::GalerkinLinkListTable(ArrayAllocator *inAllocatorRef):
+    allocatorRef(inAllocatorRef),
     chunks(NULL),
     lock()
 {
@@ -46,20 +46,22 @@ GalerkinLinkListTable::prepare(int element) {
         Logger::reportMessage("GalerkinLinkListTable", Logger::FATAL_ERROR, "prepare", "Too many Galerkin elements");
     }
     if ( chunks[chunkIndex] == NULL ) {
+        /// OWN: new chunk; ownership passes to `chunks`; deleted in the destructor of the table.
         Chunk *newChunk = new Chunk();
-        allocator->allocateUint8(newChunk->segmentClass, CHUNK_SIZE);
-        allocator->allocateInt32(newChunk->segment, CHUNK_SIZE);
-        allocator->allocateInt32(newChunk->size, CHUNK_SIZE);
-        newChunk->segmentClassCells = ArrayListStorage<char>::data(newChunk->segmentClass);
-        newChunk->segmentCells = ArrayListStorage<int>::data(newChunk->segment);
-        newChunk->sizeCells = ArrayListStorage<int>::data(newChunk->size);
+        allocatorRef->allocateUint8(newChunk->segmentClass, CHUNK_SIZE);
+        allocatorRef->allocateInt32(newChunk->segment, CHUNK_SIZE);
+        allocatorRef->allocateInt32(newChunk->size, CHUNK_SIZE);
+        newChunk->segmentClassCellsRef = ArrayListStorage<char>::data(newChunk->segmentClass);
+        newChunk->segmentCellsRef = ArrayListStorage<int>::data(newChunk->segment);
+        newChunk->sizeCellsRef = ArrayListStorage<int>::data(newChunk->size);
         chunks[chunkIndex] = newChunk;
     }
-    Chunk *elementChunk = chunks[chunkIndex];
+    /// BORROW: element of `chunks`; valid in this function; never deleted here.
+    Chunk *elementChunkRef = chunks[chunkIndex];
     const int index = element & CHUNK_MASK;
-    elementChunk->segmentClassCells[index] = ((char)(NO_SEGMENT));
-    elementChunk->segmentCells[index] = -1;
-    elementChunk->sizeCells[index] = 0;
+    elementChunkRef->segmentClassCellsRef[index] = ((char)(NO_SEGMENT));
+    elementChunkRef->segmentCellsRef[index] = -1;
+    elementChunkRef->sizeCellsRef[index] = 0;
 }
 
 /**
@@ -81,9 +83,11 @@ GalerkinLinkListTable::allocateSegment(int segmentClass) {
         Logger::reportMessage("GalerkinLinkListTable", Logger::FATAL_ERROR, "allocateSegment", "Too many Galerkin link list segments");
     }
     if ( segmentChunks[segmentClass][chunkIndex] == NULL ) {
+        /// OWN: new chunk; ownership passes to `segmentChunks`; deleted in the destructor of the
+        /// table.
         SegmentChunk *newChunk = new SegmentChunk();
-        allocator->allocateInt32(newChunk->rows, ((long int)(perChunk)) << segmentClass);
-        newChunk->rowCells = ArrayListStorage<int>::data(newChunk->rows);
+        allocatorRef->allocateInt32(newChunk->rows, ((long int)(perChunk)) << segmentClass);
+        newChunk->rowCellsRef = ArrayListStorage<int>::data(newChunk->rows);
         segmentChunks[segmentClass][chunkIndex] = newChunk;
     }
     segmentCount[segmentClass]++;
@@ -98,52 +102,62 @@ GalerkinLinkListTable::freeSegment(int segmentClass, int segment) {
 
 void
 GalerkinLinkListTable::add(int element, int linkRow) {
-    Chunk *elementChunk = chunk(element);
+    /// BORROW: result of `GalerkinLinkListTable::chunk`; valid in this function; never deleted
+    /// here.
+    Chunk *elementChunkRef = chunk(element);
     const int index = element & CHUNK_MASK;
-    const int size = elementChunk->sizeCells[index];
-    int segmentClass = ((unsigned char)(elementChunk->segmentClassCells[index]));
+    const int size = elementChunkRef->sizeCellsRef[index];
+    int segmentClass = ((unsigned char)(elementChunkRef->segmentClassCellsRef[index]));
     if ( segmentClass == NO_SEGMENT ) {
         segmentClass = MINIMUM_CLASS;
-        elementChunk->segmentCells[index] = allocateSegment(segmentClass);
-        elementChunk->segmentClassCells[index] = ((char)(segmentClass));
+        elementChunkRef->segmentCellsRef[index] = allocateSegment(segmentClass);
+        elementChunkRef->segmentClassCellsRef[index] = ((char)(segmentClass));
     } else if ( size == (1 << segmentClass) ) {
         if ( segmentClass == MAXIMUM_CLASS ) {
             Logger::reportMessage("GalerkinLinkListTable", Logger::FATAL_ERROR, "add", "Too many links in the list of an element");
         }
-        const int oldSegment = elementChunk->segmentCells[index];
-        const int *oldCells = cellsOf(segmentClass, oldSegment);
+        const int oldSegment = elementChunkRef->segmentCellsRef[index];
+        /// BORROW: result of `GalerkinLinkListTable::cellsOf`; valid in this function; never
+        /// deleted here.
+        const int *oldCellsRef = cellsOf(segmentClass, oldSegment);
         const int newSegment = allocateSegment(segmentClass + 1);
-        int *newCells = cellsOf(segmentClass + 1, newSegment);
+        /// BORROW: result of `GalerkinLinkListTable::cellsOf`; valid in this function; never
+        /// deleted here.
+        int *newCellsRef = cellsOf(segmentClass + 1, newSegment);
         for ( int i = 0; i < size; i++ ) {
-            newCells[i] = oldCells[i];
+            newCellsRef[i] = oldCellsRef[i];
         }
         freeSegment(segmentClass, oldSegment);
         segmentClass++;
-        elementChunk->segmentCells[index] = newSegment;
-        elementChunk->segmentClassCells[index] = ((char)(segmentClass));
+        elementChunkRef->segmentCellsRef[index] = newSegment;
+        elementChunkRef->segmentClassCellsRef[index] = ((char)(segmentClass));
     }
-    cellsOf(segmentClass, elementChunk->segmentCells[index])[size] = linkRow;
-    elementChunk->sizeCells[index] = size + 1;
+    cellsOf(segmentClass, elementChunkRef->segmentCellsRef[index])[size] = linkRow;
+    elementChunkRef->sizeCellsRef[index] = size + 1;
 }
 
 void
 GalerkinLinkListTable::truncate(int element, int size) {
-    Chunk *elementChunk = chunk(element);
+    /// BORROW: result of `GalerkinLinkListTable::chunk`; valid in this function; never deleted
+    /// here.
+    Chunk *elementChunkRef = chunk(element);
     const int index = element & CHUNK_MASK;
-    if ( size < elementChunk->sizeCells[index] ) {
-        elementChunk->sizeCells[index] = size < 0 ? 0 : size;
+    if ( size < elementChunkRef->sizeCellsRef[index] ) {
+        elementChunkRef->sizeCellsRef[index] = size < 0 ? 0 : size;
     }
 }
 
 void
 GalerkinLinkListTable::release(int element) {
-    Chunk *elementChunk = chunk(element);
+    /// BORROW: result of `GalerkinLinkListTable::chunk`; valid in this function; never deleted
+    /// here.
+    Chunk *elementChunkRef = chunk(element);
     const int index = element & CHUNK_MASK;
-    const int segmentClass = ((unsigned char)(elementChunk->segmentClassCells[index]));
+    const int segmentClass = ((unsigned char)(elementChunkRef->segmentClassCellsRef[index]));
     if ( segmentClass != NO_SEGMENT ) {
-        freeSegment(segmentClass, elementChunk->segmentCells[index]);
+        freeSegment(segmentClass, elementChunkRef->segmentCellsRef[index]);
     }
-    elementChunk->segmentClassCells[index] = ((char)(NO_SEGMENT));
-    elementChunk->segmentCells[index] = -1;
-    elementChunk->sizeCells[index] = 0;
+    elementChunkRef->segmentClassCellsRef[index] = ((char)(NO_SEGMENT));
+    elementChunkRef->segmentCellsRef[index] = -1;
+    elementChunkRef->sizeCellsRef[index] = 0;
 }

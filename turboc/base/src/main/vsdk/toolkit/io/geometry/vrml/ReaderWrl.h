@@ -23,11 +23,15 @@ stops it, and no document is given.
 class ReaderWrl {
   public:
     /**
-    @param diagnostics where problems are added; may be nullptr
+    @param diagnosticsRef where problems are added; may be nullptr
     @return the document, to be deleted by the caller, or nullptr when an
     error stopped the reading
     */
-    static WrlDocument *readDocument(PersistenceElement *source, ArrayList<WrlDiagnostic> *diagnostics);
+    /// BORROW: `sourceRef`: data of the caller, valid during the read; never deleted here.
+    /// BORROW: `diagnosticsRef`: list of the caller, where the problems are added; may be null;
+    /// never deleted here.
+    /// OWN (return): new document, or null when an error stops the read; the caller deletes it.
+    static WrlDocument *readDocument(PersistenceElement *sourceRef, ArrayList<WrlDiagnostic> *diagnosticsRef);
 
     /// True when one of the diagnostics is an error
     static BOOLEAN hasErrors(const ArrayList<WrlDiagnostic> &diagnostics);

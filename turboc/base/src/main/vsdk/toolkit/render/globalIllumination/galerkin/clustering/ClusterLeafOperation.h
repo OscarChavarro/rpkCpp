@@ -4,7 +4,8 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElement.h"
 class ClusterLeafOperation {
   public:
-    virtual void apply(GalerkinElement *galerkinElement, const GalerkinState *galerkinState, double epsilon) = 0;
+    /// BORROW: `galerkinElementRef`, `galerkinStateRef`: valid during the call; never deleted here.
+    virtual void apply(GalerkinElement *galerkinElementRef, const GalerkinState *galerkinStateRef, double epsilon) = 0;
     virtual ~ClusterLeafOperation();
 };
 

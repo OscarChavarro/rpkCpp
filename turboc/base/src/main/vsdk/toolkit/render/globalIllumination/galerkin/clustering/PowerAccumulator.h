@@ -13,7 +13,8 @@ class PowerAccumulator : public ClusterLeafOperation {
     explicit
     PowerAccumulator(const ColorRgb &inSourceRadiance, Vector3Dd inSamplePoint);
     ~PowerAccumulator();
-    void apply(GalerkinElement *galerkinElement, const GalerkinState *galerkinState, double epsilon);
+    /// BORROW: `galerkinElementRef`, `galerkinStateRef`: valid during the call; never deleted here.
+    void apply(GalerkinElement *galerkinElementRef, const GalerkinState *galerkinStateRef, double epsilon);
     ColorRgb getAccumulatedRadiance() const;
 };
 

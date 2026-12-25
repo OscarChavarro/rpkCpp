@@ -159,7 +159,7 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
         // Input: the direct potentials of the faces, recomputed for the first
         // iteration and after each change of the camera of an importance-driven
         // solve, and the radiometry of the scene
-        final boolean directPotentialsUpdated = solver.getState().importanceDriven != 0
+        final boolean directPotentialsUpdated = solver.getState().getImportanceDriven() != 0
             && ( solver.getIterationNumber() < 1 || scene.isCameraChanged() );
         if ( directPotentialsUpdated ) {
             Potential.updateDirectPotential(scene, backfaceCulling, epsilon);
@@ -227,7 +227,7 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
         final GalerkinState galerkinState = solver.getState();
         StringBuilder stats = new StringBuilder(STRING_LENGTH);
         stats.append("Galerkin Radiosity Statistics:\n\n");
-        stats.append(String.format(Locale.US, "Iteration nr: %d\n", galerkinState.iterationNumber));
+        stats.append(String.format(Locale.US, "Iteration nr: %d\n", galerkinState.getIterationNumber()));
         stats.append(String.format(Locale.US, "Nr. elements: %d\n", GalerkinElement.getNumberOfElements()));
         stats.append(String.format(Locale.US, "clusters: %d\n", GalerkinElement.getNumberOfClusters()));
         stats.append(String.format(Locale.US, "surface elements: %d\n", GalerkinElement.getNumberOfSurfaceElements()));
@@ -238,9 +238,9 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
         stats.append(String.format(Locale.US, "surface to surface: %d\n", Interaction.getNumberOfSurfaceToSurfaceInteractions()));
         stats.append(String.format(Locale.US, "shadow hits: %d\n", galerkinState.getShadowStatistics().getShadowRays()));
         stats.append(String.format(Locale.US, "shadow hits cached: %d\n", galerkinState.getShadowStatistics().getShadowCacheHits()));
-        stats.append(String.format(Locale.US, "CPU time: %g secs\n", galerkinState.cpuSeconds));
-        stats.append(String.format(Locale.US, "Clustered: %d\n", galerkinState.clustered));
-        stats.append(String.format(Locale.US, "Importance driven: %d\n", galerkinState.importanceDriven));
+        stats.append(String.format(Locale.US, "CPU time: %g secs\n", galerkinState.getCpuSeconds()));
+        stats.append(String.format(Locale.US, "Clustered: %d\n", galerkinState.getClustered()));
+        stats.append(String.format(Locale.US, "Importance driven: %d\n", galerkinState.getImportanceDriven()));
         return stats.toString();
     }
 }

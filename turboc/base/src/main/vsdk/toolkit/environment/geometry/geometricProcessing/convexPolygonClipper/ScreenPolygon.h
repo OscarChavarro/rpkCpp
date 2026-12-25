@@ -28,7 +28,8 @@ class ScreenPolygon {
     ScreenPolygon(): numberOfVertices(0), mask(0UL) {}
 
     /** Copies the first inNumberOfVertices vertices of inVertices */
-    ScreenPolygon(int inNumberOfVertices, unsigned long inMask, const PolygonVertex *inVertices):
+    /// BORROW: `inVerticesRef`: valid during the call; never deleted here.
+    ScreenPolygon(int inNumberOfVertices, unsigned long inMask, const PolygonVertex *inVerticesRef):
         numberOfVertices(inNumberOfVertices), mask(inMask)
     {
         int i;
@@ -38,7 +39,7 @@ class ScreenPolygon {
             System::exit(1);
         }
         for ( i = 0; i < inNumberOfVertices; i++ ) {
-            vertices[i] = inVertices[i];
+            vertices[i] = inVerticesRef[i];
         }
     }
 

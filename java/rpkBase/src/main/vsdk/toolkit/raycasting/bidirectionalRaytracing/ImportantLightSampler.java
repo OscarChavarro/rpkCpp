@@ -44,12 +44,12 @@ public class ImportantLightSampler extends NextEventSampler {
         // use the Connect method of a surface sampler and a light direction
         // sampler. Otherwise, pdf's cannot be calculated
         // Visibility is NOT determined here!
-        newNode.depth = 0;
-        newNode.rayType = PathRayType.STOPS;
+        newNode.setDepth(0);
+        newNode.setRayType(PathRayType.STOPS);
         newNode.useBsdf = null;
         newNode.inBsdf = null;
         newNode.outBsdf = null;
-        newNode.geometricFactor = 1.0;
+        newNode.setGeometricFactor(1.0);
 
         // Choose light
         if ( lightList == null ) {
@@ -62,7 +62,7 @@ public class ImportantLightSampler extends NextEventSampler {
             if ( thisNode.outBsdf == null ) {
                 Vector3Dd invNormal = new Vector3Dd();
 
-                invNormal = thisNode.normal.multiply(-1.0);
+                invNormal = thisNode.getNormal().multiply(-1.0);
 
                 Vector3Dd position = thisNode.hit.getPoint();
                 light = lightList.sampleImportant(position, invNormal, localX1, outPdfLight, epsilon);
@@ -73,7 +73,7 @@ public class ImportantLightSampler extends NextEventSampler {
         } else {
             if ( thisNode.inBsdf == null ) {
                 Vector3Dd position = thisNode.hit.getPoint();
-                light = lightList.sampleImportant(position, thisNode.normal, localX1, outPdfLight, epsilon);
+                light = lightList.sampleImportant(position, thisNode.getNormal(), localX1, outPdfLight, epsilon);
             } else {
                 light = null;
             }
@@ -101,9 +101,9 @@ public class ImportantLightSampler extends NextEventSampler {
             newNode.hit.init(light, point, null, light.getMaterial());
 
             // fill in directions
-            newNode.inDirT = dir.multiply(-1.0);
-            newNode.inDirF = dir;
-            newNode.normal = dir;
+            newNode.setInDirT(dir.multiply(-1.0));
+            newNode.setInDirF(dir);
+            newNode.setNormal(dir);
 
             pdfPoint = pdf[0]; // Every direction corresponds to 1 point
         } else {
@@ -118,12 +118,12 @@ public class ImportantLightSampler extends NextEventSampler {
             Vector3Dd[] normal = {new Vector3Dd()};
             newNode.hit.shadingNormal(normal, epsilon);
             newNode.hit.setNormal(normal[0]);
-            newNode.normal = newNode.hit.getNormal();
+            newNode.setNormal(newNode.hit.getNormal());
         }
 
         // outDir's, geometricFactor not filled in yet (light direction sampler does this)
 
-        newNode.pdfFromPrev = pdfLight * pdfPoint;
+        newNode.setPdfFromPrev(pdfLight * pdfPoint);
 
         return true;
     }
@@ -151,7 +151,7 @@ public class ImportantLightSampler extends NextEventSampler {
             newNode.hit.getPatch(),
             newPosition,
             thisPosition,
-            thisNode.normal, epsilon);
+            thisNode.getNormal(), epsilon);
 
         // Prob for choosing this point(/direction)
         if ( newNode.hit.getPatch().hasZeroVertices() ) {
@@ -163,7 +163,7 @@ public class ImportantLightSampler extends NextEventSampler {
                 double[] outPdfDir = new double[] {0.0};
                 newNode.hit.getPatch().getMaterial().emissionEvaluate(
                     null,
-                    newNode.inDirF,
+                    newNode.getInDirF(),
                     ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR,
                     outPdfDir);
                 pdfDir = outPdfDir[0];

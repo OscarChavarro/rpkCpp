@@ -8,7 +8,8 @@ it; the reader reports them at the position of the input being read
 class MgfWarningReporter {
   public:
     virtual ~MgfWarningReporter();
-    virtual void warning(const char *message) = 0;
+    /// BORROW: `messageRef`: valid during the call; never deleted here.
+    virtual void warning(const char *messageRef) = 0;
 };
 
 inline

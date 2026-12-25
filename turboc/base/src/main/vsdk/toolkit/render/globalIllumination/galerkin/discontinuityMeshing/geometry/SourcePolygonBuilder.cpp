@@ -6,8 +6,8 @@ const double SourcePolygonBuilder::RELATIVE_TOLERANCE = 1.0e-6;
 const double SourcePolygonBuilder::COLLINEAR_SINE = 1.0e-9;
 
 double
-SourcePolygonBuilder::toleranceOf(const PatchMesh *a, const PatchMesh *b) {
-    const double size = Math::sqrt(a->getFace().getArea() + b->getFace().getArea());
+SourcePolygonBuilder::toleranceOf(const PatchMesh *aRef, const PatchMesh *bRef) {
+    const double size = Math::sqrt(aRef->getFace().getArea() + bRef->getFace().getArea());
     return RELATIVE_TOLERANCE * size;
 }
 
@@ -17,28 +17,30 @@ SourcePolygonBuilder::samePoint(const Vector3Dd &a, const Vector3Dd &b, double t
 }
 
 BOOLEAN
-SourcePolygonBuilder::mergeable(const PatchMesh *a, const PatchMesh *b) {
-    const PlanarFace *p = &a->getFace();
-    const PlanarFace *q = &b->getFace();
-    if ( a->getMaterialId() != b->getMaterialId() ) {
+SourcePolygonBuilder::mergeable(const PatchMesh *aRef, const PatchMesh *bRef) {
+    /// BORROW: `getFace`; valid in this function; never deleted here.
+    const PlanarFace *pRef = &aRef->getFace();
+    /// BORROW: `getFace`; valid in this function; never deleted here.
+    const PlanarFace *qRef = &bRef->getFace();
+    if ( aRef->getMaterialId() != bRef->getMaterialId() ) {
         return FALSE;
     }
-    const double tolerance = toleranceOf(a, b);
-    if ( p->getNormal().dotProduct(q->getNormal()) < 1.0 - COLLINEAR_SINE ) {
+    const double tolerance = toleranceOf(aRef, bRef);
+    if ( pRef->getNormal().dotProduct(qRef->getNormal()) < 1.0 - COLLINEAR_SINE ) {
         return FALSE;
     }
     int i;
-    for ( i = 0; i < q->getNumberOfVertices(); i++ ) {
-        const double distance = p->getNormal().dotProduct(q->getPosition(i)) + p->getPlaneConstant();
+    for ( i = 0; i < qRef->getNumberOfVertices(); i++ ) {
+        const double distance = pRef->getNormal().dotProduct(qRef->getPosition(i)) + pRef->getPlaneConstant();
         if ( Math::abs(distance) > tolerance ) {
             return FALSE;
         }
     }
     // A shared edge: two consecutive vertices of p on two vertices of q
     int shared = 0;
-    for ( i = 0; i < p->getNumberOfVertices(); i++ ) {
-        for ( int j = 0; j < q->getNumberOfVertices(); j++ ) {
-            if ( samePoint(p->getPosition(i), q->getPosition(j), tolerance) ) {
+    for ( i = 0; i < pRef->getNumberOfVertices(); i++ ) {
+        for ( int j = 0; j < qRef->getNumberOfVertices(); j++ ) {
+            if ( samePoint(pRef->getPosition(i), qRef->getPosition(j), tolerance) ) {
                 shared++;
             }
         }
@@ -50,16 +52,18 @@ SourcePolygonBuilder::mergeable(const PatchMesh *a, const PatchMesh *b) {
 Same material and a shared vertex
 */
 BOOLEAN
-SourcePolygonBuilder::touching(const PatchMesh *a, const PatchMesh *b) {
-    const PlanarFace *p = &a->getFace();
-    const PlanarFace *q = &b->getFace();
-    if ( a->getMaterialId() != b->getMaterialId() ) {
+SourcePolygonBuilder::touching(const PatchMesh *aRef, const PatchMesh *bRef) {
+    /// BORROW: `getFace`; valid in this function; never deleted here.
+    const PlanarFace *pRef = &aRef->getFace();
+    /// BORROW: `getFace`; valid in this function; never deleted here.
+    const PlanarFace *qRef = &bRef->getFace();
+    if ( aRef->getMaterialId() != bRef->getMaterialId() ) {
         return FALSE;
     }
-    const double tolerance = toleranceOf(a, b);
-    for ( int i = 0; i < p->getNumberOfVertices(); i++ ) {
-        for ( int j = 0; j < q->getNumberOfVertices(); j++ ) {
-            if ( samePoint(p->getPosition(i), q->getPosition(j), tolerance) ) {
+    const double tolerance = toleranceOf(aRef, bRef);
+    for ( int i = 0; i < pRef->getNumberOfVertices(); i++ ) {
+        for ( int j = 0; j < qRef->getNumberOfVertices(); j++ ) {
+            if ( samePoint(pRef->getPosition(i), qRef->getPosition(j), tolerance) ) {
                 return TRUE;
             }
         }
@@ -68,10 +72,10 @@ SourcePolygonBuilder::touching(const PatchMesh *a, const PatchMesh *b) {
 }
 
 int
-SourcePolygonBuilder::findRoot(ArrayList<int> *parent, int i) {
-    while ( parent->get(i) != i ) {
-        parent->set(i, parent->get(parent->get(i)));
-        i = parent->get(i);
+SourcePolygonBuilder::findRoot(ArrayList<int> *parentRef, int i) {
+    while ( parentRef->get(i) != i ) {
+        parentRef->set(i, parentRef->get(parentRef->get(i)));
+        i = parentRef->get(i);
     }
     return i;
 }
@@ -79,18 +83,19 @@ SourcePolygonBuilder::findRoot(ArrayList<int> *parent, int i) {
 BOOLEAN
 SourcePolygonBuilder::buildBoundary(
     const ArrayList<PatchMesh *> &members,
-    ArrayList<Vector3Dd> *vertices,
-    ArrayList<int> *loopStarts)
+    ArrayList<Vector3Dd> *verticesRef,
+    ArrayList<int> *loopStartsRef)
 {
     const double tolerance = toleranceOf(members.get(0), members.get(0));
     ArrayList<Vector3Dd> edgeStart;
     ArrayList<Vector3Dd> edgeEnd;
     for ( long m = 0; m < members.size(); m++ ) {
-        const PlanarFace *patch = &members.get(m)->getFace();
-        const int n = patch->getNumberOfVertices();
+        /// BORROW: `getFace`; valid in this function; never deleted here.
+        const PlanarFace *patchRef = &members.get(m)->getFace();
+        const int n = patchRef->getNumberOfVertices();
         for ( int i = 0; i < n; i++ ) {
-            edgeStart.add(patch->getPosition(i));
-            edgeEnd.add(patch->getPosition((i + 1) % n));
+            edgeStart.add(patchRef->getPosition(i));
+            edgeEnd.add(patchRef->getPosition((i + 1) % n));
         }
     }
     const long numberOfEdges = edgeStart.size();
@@ -137,7 +142,7 @@ SourcePolygonBuilder::buildBoundary(
         }
         // Without the collinear vertices
         const long n = loop.size();
-        const int start = ((int)(vertices->size()));
+        const int start = ((int)(verticesRef->size()));
         for ( long i = 0; i < n; i++ ) {
             const Vector3Dd &previous = loop.get((i + n - 1) % n);
             const Vector3Dd &vertex = loop.get(i);
@@ -145,22 +150,22 @@ SourcePolygonBuilder::buildBoundary(
             const Vector3Dd in = vertex.subtract(previous);
             const Vector3Dd out = next.subtract(vertex);
             if ( in.crossProduct(out).length() > COLLINEAR_SINE * in.length() * out.length() ) {
-                vertices->add(vertex);
+                verticesRef->add(vertex);
             }
         }
-        if ( ((int)(vertices->size())) - start < 3 ) {
+        if ( ((int)(verticesRef->size())) - start < 3 ) {
             return FALSE;
         }
-        loopStarts->add(start);
+        loopStartsRef->add(start);
     }
-    return loopStarts->size() > 0;
+    return loopStartsRef->size() > 0;
 }
 
 void
 SourcePolygonBuilder::addPolygon(
     const ArrayList<PatchMesh *> &members,
     int level,
-    ArrayList<SourcePolygon *> *sources)
+    ArrayList<SourcePolygon *> *sourcesRef)
 {
     ArrayList<Vector3Dd> vertices;
     ArrayList<int> loopStarts;
@@ -169,13 +174,14 @@ SourcePolygonBuilder::addPolygon(
     for ( m = 0; m < members.size(); m++ ) {
         memberIndices.add(members.get(m)->getIndex());
     }
-    const PlanarFace *first = &members.get(0)->getFace();
+    /// BORROW: `getFace`; valid in this function; never deleted here.
+    const PlanarFace *firstRef = &members.get(0)->getFace();
     if ( !buildBoundary(members, &vertices, &loopStarts) ) {
         if ( members.size() > 1 ) {
             for ( long m = 0; m < members.size(); m++ ) {
                 ArrayList<PatchMesh *> single;
                 single.add(members.get(m));
-                addPolygon(single, level, sources);
+                addPolygon(single, level, sourcesRef);
             }
             return;
         }
@@ -183,13 +189,13 @@ SourcePolygonBuilder::addPolygon(
         vertices.clear();
         loopStarts.clear();
         loopStarts.add(0);
-        for ( int i = 0; i < first->getNumberOfVertices(); i++ ) {
-            vertices.add(first->getPosition(i));
+        for ( int i = 0; i < firstRef->getNumberOfVertices(); i++ ) {
+            vertices.add(firstRef->getPosition(i));
         }
     }
-    const int index = ((int)(sources->size()));
-    sources->add(new SourcePolygon(
-        index, level, first->getNormal(), first->getPlaneConstant(), vertices, loopStarts, memberIndices));
+    const int index = ((int)(sourcesRef->size()));
+    sourcesRef->add(new SourcePolygon(
+        index, level, firstRef->getNormal(), firstRef->getPlaneConstant(), vertices, loopStarts, memberIndices));
     for ( m = 0; m < members.size(); m++ ) {
         members.get(m)->setSourcePolygonIndex(index);
     }
@@ -197,16 +203,16 @@ SourcePolygonBuilder::addPolygon(
 
 void
 SourcePolygonBuilder::build(
-    const ArrayList<PatchMesh *> *meshes,
+    const ArrayList<PatchMesh *> *meshesRef,
     int maximumLevel,
-    ArrayList<SourcePolygon *> *sources)
+    ArrayList<SourcePolygon *> *sourcesRef)
 {
     for ( int level = 1; level <= maximumLevel; level++ ) {
         ArrayList<PatchMesh *> candidates;
         long i;
-        for ( i = 0; i < meshes->size(); i++ ) {
-            if ( meshes->get(i)->getSourceLevel() == level ) {
-                candidates.add(meshes->get(i));
+        for ( i = 0; i < meshesRef->size(); i++ ) {
+            if ( meshesRef->get(i)->getSourceLevel() == level ) {
+                candidates.add(meshesRef->get(i));
             }
         }
         const long n = candidates.size();
@@ -261,7 +267,7 @@ SourcePolygonBuilder::build(
                     members.add(candidates.get(j));
                 }
             }
-            addPolygon(members, level, sources);
+            addPolygon(members, level, sourcesRef);
         }
     }
 }

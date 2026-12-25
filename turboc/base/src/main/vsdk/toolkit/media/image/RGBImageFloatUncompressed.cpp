@@ -17,9 +17,9 @@ int RGBImageFloatUncompressed::getSizeInBytes() const {
         + 2 * INT_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES;
 }
 
-void RGBImageFloatUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+void RGBImageFloatUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocatorRef)
 {
-    Image::setArrayAllocator(inArrayAllocator);
+    Image::setArrayAllocator(inArrayAllocatorRef);
     ArrayList<double> moved;
     getArrayAllocator()->allocateFloat64(moved, data.size());
     for (long int i = 0; i < data.size(); i++) {
@@ -109,26 +109,27 @@ ColorRgb RGBImageFloatUncompressed::getPixel(int x, int y) const {
     return ColorRgb(data.get(index), data.get(index + 1), data.get(index + 2));
 }
 
-void RGBImageFloatUncompressed::putPixelRgb(int x, int y, RGBPixel* p) {
+void RGBImageFloatUncompressed::putPixelRgb(int x, int y, RGBPixel* pRef) {
     putPixel(
         x,
         y,
-        (double)(unsigned char)p->r / 255.0,
-        (double)(unsigned char)p->g / 255.0,
-        (double)(unsigned char)p->b / 255.0);
+        (double)(unsigned char)pRef->getR() / 255.0,
+        (double)(unsigned char)pRef->getG() / 255.0,
+        (double)(unsigned char)pRef->getB() / 255.0);
 }
 
 RGBPixel* RGBImageFloatUncompressed::getPixelRgb(int x, int y) const {
+    /// OWN: returned to the caller.
     RGBPixel* p = new RGBPixel();
     getPixelRgb(x, y, p);
     return p;
 }
 
-void RGBImageFloatUncompressed::getPixelRgb(int x, int y, RGBPixel* p) const {
+void RGBImageFloatUncompressed::getPixelRgb(int x, int y, RGBPixel* pRef) const {
     long index = pixelBaseIndex(x, y);
-    p->r = componentToByte(data.get(index));
-    p->g = componentToByte(data.get(index + 1));
-    p->b = componentToByte(data.get(index + 2));
+    pRef->setR(componentToByte(data.get(index)));
+    pRef->setG(componentToByte(data.get(index + 1)));
+    pRef->setB(componentToByte(data.get(index + 2)));
 }
 
 int RGBImageFloatUncompressed::getXSize() const {

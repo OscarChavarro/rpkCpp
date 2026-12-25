@@ -33,33 +33,49 @@ class ScratchVisibilityWorkspace;
 class GalerkinState {
   private:
     // The faces of the scene, the input of the solve (not owned)
-    const GalerkinFaceTable *faces;
+    /// BORROW: table of the host; must outlive the solve; never deleted here.
+    const GalerkinFaceTable *facesRef;
     // The geometry hierarchies over the faces, the input of the solve (not owned)
-    const GalerkinGeometryTable *geometries;
+    /// BORROW: table of the host; must outlive the solve; never deleted here.
+    const GalerkinGeometryTable *geometriesRef;
     // The occluder candidates of a visibility test against the whole scene:
     // the top-level nodes of the cluster hierarchy and of the scene hierarchy
     // (not owned)
-    const GalerkinCandidateList *clusterWorld;
-    const GalerkinCandidateList *sceneWorld;
+    /// BORROW: candidate list of the `GalerkinSolver` that owns this state; never deleted here.
+    const GalerkinCandidateList *clusterWorldRef;
+    /// BORROW: candidate list of the `GalerkinSolver` that owns this state; never deleted here.
+    const GalerkinCandidateList *sceneWorldRef;
     // The host's visibility query, and the workspace of the serial solver
     // with it (not owned)
-    const GalerkinVisibilityQuery *visibility;
-    GalerkinVisibilityWorkspace *visibilityWorkspace;
+    /// BORROW: visibility query of the host; must outlive the solve; never deleted here.
+    const GalerkinVisibilityQuery *visibilityRef;
+    /// BORROW: owned by the `GalerkinSolver`; deleted in
+    /// `GalerkinSolver::deleteVisibilityWorkspace`.
+    GalerkinVisibilityWorkspace *visibilityWorkspaceRef;
     // The top-level (surface) element of each face, by face index: an owned
     // array of numberOfTopLevelElements entries (null for a face without
     // element), grown by setTopLevelElement
+    /// OWN: array deleted when it grows and in the destructor; its elements are deleted by
+    /// `GalerkinState::deleteTopLevelElement`, also called by the destructor.
     GalerkinElement **topLevelElements;
     int numberOfTopLevelElements;
     // The cluster element of each node of the cluster hierarchy, by node index
     // (null for the nodes of the scene hierarchy)
+    /// ARENA: cluster of the tree of the top cluster; deleted by
+    /// `ClusterCreationStrategy::destroyClusterHierarchy`.
     ArrayList<GalerkinElement *> clusterElements;
+    /// OWN: deleted in `GalerkinState::prepareElements`, `GalerkinState::~GalerkinState`.
     GalerkinElementTable *elements;
+    /// OWN: deleted in `GalerkinState::prepareElements`, `GalerkinState::~GalerkinState`.
     GalerkinLinkListTable *linkLists;
+    /// OWN: deleted in `GalerkinState::prepareElements`, `GalerkinState::prepareLinks`,
+    /// `GalerkinState::~GalerkinState`.
     GalerkinLinkTable *links;
     // The radiometric summary of the faces, an input of the solve
     GalerkinRadiometry radiometry;
     // The direct potentials of the faces, an input of the solve (not owned)
-    const GalerkinDirectPotentials *directPotentials;
+    /// BORROW: table of the host, or `noDirectPotentials` of the solver; never deleted here.
+    const GalerkinDirectPotentials *directPotentialsRef;
     // The output of the solve: set by an iteration that changed the radiance
     // of the faces, cleared by the host once it has read the new radiance
     BOOLEAN radianceChanged;
@@ -103,7 +119,7 @@ class GalerkinState {
     GalerkinState(const GalerkinState &);
     GalerkinState &operator=(const GalerkinState &);
 
-  public:
+  private:
     int iterationNumber;
     BOOLEAN hierarchical; // Set true for hierarchical refinement
     int importanceDriven; // Set true for potential-driven comp
@@ -119,6 +135,8 @@ class GalerkinState {
     GalerkinShaftCullMode shaftCullMode; // When to do shaft culling
 
     // Global variables concerning clustering
+    /// OWN: root of the cluster tree; deleted by `GalerkinState::deleteClusters`, also called by the
+    /// destructor.
     GalerkinElement *topCluster; // Top level cluster containing the whole scene
 
     // Parameters that control accuracy
@@ -140,6 +158,8 @@ class GalerkinState {
 
     // Scratch offscreen renderer of the solver for the Z-visibility
     // clustering strategy
+    /// OWN: made by `ScratchVisibilityStrategy::scratchInit`; deleted by
+    /// `GalerkinState::deleteScratchVisibilityWorkspace`, also called by the destructor.
     ScratchVisibilityWorkspace *scratchVisibilityWorkspace;
     int scratchFrameBufferSize;
 
@@ -149,49 +169,91 @@ class GalerkinState {
     ShaftCullStrategy shaftCullStrategy;
 
     // Form factor scratch owned by the solver
+    /// OWN: deleted in `GalerkinState::~GalerkinState`.
     FormFactorWorkspace *formFactorWorkspace;
 
+  public:
     GalerkinState();
     ~GalerkinState();
 
+    /// BORROW (return): address of `receiverTriangleCubatureRule`; never deleted by the caller.
     const CubatureRule *getReceiverTriangleCubatureRule() const;
+    /// BORROW (return): address of `receiverQuadCubatureRule`; never deleted by the caller.
     const CubatureRule *getReceiverQuadCubatureRule() const;
+    /// BORROW (return): address of `sourceTriangleCubatureRule`; never deleted by the caller.
     const CubatureRule *getSourceTriangleCubatureRule() const;
+    /// BORROW (return): address of `sourceQuadCubatureRule`; never deleted by the caller.
     const CubatureRule *getSourceQuadCubatureRule() const;
+    /// BORROW (return): address of `clusterRule`; never deleted by the caller.
     const CubatureRule *getClusterRule() const;
 
     /** Jacobi iterations: gathering with the radiance of the previous iteration (the cpp port also has PARALLEL_JACOBI) */
     BOOLEAN isJacobi() const;
 
     /** The faces of the solve, bound before any surface element is created */
+    /// BORROW (return): attribute `facesRef`; never deleted by the caller.
     const GalerkinFaceTable *getFaces() const;
-    void setFaces(const GalerkinFaceTable *inFaces);
+    /// BORROW: `inFacesRef`: kept in attribute `facesRef` (see its owner); never deleted here.
+    void setFaces(const GalerkinFaceTable *inFacesRef);
     /** The geometry hierarchies of the solve, bound before the clusters are created */
+    /// BORROW (return): attribute `geometriesRef`; never deleted by the caller.
     const GalerkinGeometryTable *getGeometries() const;
-    void setGeometries(const GalerkinGeometryTable *inGeometries);
+    /// BORROW: `inGeometriesRef`: kept in attribute `geometriesRef` (see its owner); never deleted
+    /// here.
+    void setGeometries(const GalerkinGeometryTable *inGeometriesRef);
     /** The top-level nodes of the cluster hierarchy, as occluder candidates */
+    /// BORROW (return): attribute `clusterWorldRef`; never deleted by the caller.
     const GalerkinCandidateList *getClusterWorld() const;
     /** The top-level nodes of the scene hierarchy, as occluder candidates */
+    /// BORROW (return): attribute `sceneWorldRef`; never deleted by the caller.
     const GalerkinCandidateList *getSceneWorld() const;
-    void setWorlds(const GalerkinCandidateList *inClusterWorld, const GalerkinCandidateList *inSceneWorld);
+    /// BORROW: `inClusterWorldRef`: kept in attribute `clusterWorldRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `inSceneWorldRef`: kept in attribute `sceneWorldRef` (see its owner); never deleted
+    /// here.
+    void setWorlds(const GalerkinCandidateList *inClusterWorldRef, const GalerkinCandidateList *inSceneWorldRef);
     /** The host's visibility query, bound before the first iteration */
+    /// BORROW (return): attribute `visibilityRef`; never deleted by the caller.
     const GalerkinVisibilityQuery *getVisibility() const;
     /** The workspace of the visibility query for the serial solver */
+    /// BORROW (return): attribute `visibilityWorkspaceRef`; never deleted by the caller.
     GalerkinVisibilityWorkspace *getVisibilityWorkspace() const;
-    void setVisibility(const GalerkinVisibilityQuery *inVisibility, GalerkinVisibilityWorkspace *inVisibilityWorkspace);
+    /// BORROW: `inVisibilityRef`: kept in attribute `visibilityRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `inVisibilityWorkspaceRef`: kept in attribute `visibilityWorkspaceRef` (see its
+    /// owner); never deleted here.
+    void setVisibility(const GalerkinVisibilityQuery *inVisibilityRef, GalerkinVisibilityWorkspace *inVisibilityWorkspaceRef);
 
     /** Top-level element of a face, without checks (hot path) */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     GalerkinElement *topLevelElement(int faceIndex) const;
-    /** Top-level element of a face, or nullptr when the face has none */
+    /** Top-level element of a face, or NULL when the face has none */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     GalerkinElement *topLevelElementOrNull(int faceIndex) const;
+    /// OWN: `element`: ownership passes to `topLevelElements`; deleted by
+    /// `GalerkinState::deleteTopLevelElement`.
     void setTopLevelElement(int faceIndex, GalerkinElement *element);
+    /**
+    Deletes the top-level element of a face, if there is one, with its regular
+    sub-elements. When a cluster lists it, all the clusters are deleted first.
+    */
+    void deleteTopLevelElement(int faceIndex);
     /** Size of the top-level element array: faces from 0 to this number minus one may have one */
     int getNumberOfTopLevelElements() const;
-    /** Cluster element of a node of the cluster hierarchy, or nullptr */
+    /** Cluster element of a node of the cluster hierarchy, or NULL */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     GalerkinElement *clusterElement(int node) const;
-    void setClusterElement(int node, GalerkinElement *element);
+    /// ARENA: `elementRef`: cluster of the tree of the top cluster; deleted by
+    /// `ClusterCreationStrategy::destroyClusterHierarchy`.
+    void setClusterElement(int node, GalerkinElement *elementRef);
     /** Forgets the cluster elements (it does not delete them) */
     void clearClusterElements();
+    /** Deletes the cluster hierarchy, not the surface elements it lists */
+    void deleteClusters();
+    void deleteScratchVisibilityWorkspace();
 
     /**
     The scene's radiometric summary and direct potentials, bound when the
@@ -200,14 +262,19 @@ class GalerkinState {
     */
     const GalerkinRadiometry &getRadiometry() const;
     void setRadiometry(const GalerkinRadiometry &inRadiometry);
+    /// BORROW (return): attribute `directPotentialsRef`; never deleted by the caller.
     const GalerkinDirectPotentials *getDirectPotentials() const;
-    void setDirectPotentials(const GalerkinDirectPotentials *inDirectPotentials);
+    /// BORROW: `inDirectPotentialsRef`: kept in attribute `directPotentialsRef` (see its owner);
+    /// never deleted here.
+    void setDirectPotentials(const GalerkinDirectPotentials *inDirectPotentialsRef);
     /** Whether an iteration changed the radiance of the faces since the host last read it */
     BOOLEAN isRadianceChanged() const;
     void setRadianceChanged(BOOLEAN inRadianceChanged);
 
     /** Shadow rays of the solve, with the ones the shadow cache answered */
+    /// BORROW (return): address of `shadowStatistics`; never deleted by the caller.
     RenderRayStatistics *getShadowStatistics();
+    /// BORROW (return): address of `shadowStatistics`; never deleted by the caller.
     const RenderRayStatistics *getShadowStatistics() const;
 
     /**
@@ -217,12 +284,15 @@ class GalerkinState {
     table of another basis is replaced when it has no elements (with the link
     list table and the link table), and is an error otherwise
     */
+    /// BORROW (return): attribute `elements`; never deleted by the caller.
     GalerkinElementTable *prepareElements();
 
     /** The element table of the solve (see prepareElements) */
+    /// BORROW (return): attribute `elements`; never deleted by the caller.
     GalerkinElementTable *getElements() const;
 
     /** The link lists of the elements of the solve, created with the element table (see prepareElements) */
+    /// BORROW (return): attribute `linkLists`; never deleted by the caller.
     GalerkinLinkListTable *getLinkLists() const;
 
     /**
@@ -234,6 +304,7 @@ class GalerkinState {
     void prepareLinks();
 
     /** The link table of the solve (see prepareLinks) */
+    /// BORROW (return): attribute `links`; never deleted by the caller.
     GalerkinLinkTable *getLinks() const;
 
     /** Coefficients of the largest basis of the type */
@@ -241,6 +312,71 @@ class GalerkinState {
 
     /** Coefficients of a link between two elements of the largest basis of the type */
     static int coefficientsPerLink(GalerkinBasisType type);
+
+    int getIterationNumber() const { return iterationNumber; }
+    void setIterationNumber(int value) { iterationNumber = value; }
+    BOOLEAN isHierarchical() const { return hierarchical; }
+    void setHierarchical(BOOLEAN value) { hierarchical = value; }
+    int getImportanceDriven() const { return importanceDriven; }
+    void setImportanceDriven(int value) { importanceDriven = value; }
+    int getClustered() const { return clustered; }
+    void setClustered(int value) { clustered = value; }
+    GalerkinIterationMethod getGalerkinIterationMethod() const { return galerkinIterationMethod; }
+    void setGalerkinIterationMethod(GalerkinIterationMethod value) { galerkinIterationMethod = value; }
+    int getLazyLinking() const { return lazyLinking; }
+    void setLazyLinking(int value) { lazyLinking = value; }
+    int getExactVisibility() const { return exactVisibility; }
+    void setExactVisibility(int value) { exactVisibility = value; }
+    int getMultiResolutionVisibility() const { return multiResolutionVisibility; }
+    void setMultiResolutionVisibility(int value) { multiResolutionVisibility = value; }
+    int getUseConstantRadiance() const { return useConstantRadiance; }
+    void setUseConstantRadiance(int value) { useConstantRadiance = value; }
+    int getUseAmbientRadiance() const { return useAmbientRadiance; }
+    void setUseAmbientRadiance(int value) { useAmbientRadiance = value; }
+    const ColorRgb &getConstantRadiance() const { return constantRadiance; }
+    void setConstantRadiance(const ColorRgb &value) { constantRadiance = value; }
+    const ColorRgb &getAmbientRadiance() const { return ambientRadiance; }
+    void setAmbientRadiance(const ColorRgb &value) { ambientRadiance = value; }
+    GalerkinShaftCullMode getShaftCullMode() const { return shaftCullMode; }
+    void setShaftCullMode(GalerkinShaftCullMode value) { shaftCullMode = value; }
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
+    GalerkinElement *getTopCluster() const { return topCluster; }
+    /// OWN: `value`: ownership passes to this state; deleted by `GalerkinState::deleteClusters`.
+    void setTopCluster(GalerkinElement *value) { topCluster = value; }
+    GalerkinErrorNorm getErrorNorm() const { return errorNorm; }
+    void setErrorNorm(GalerkinErrorNorm value) { errorNorm = value; }
+    double getRelMinElemArea() const { return relMinElemArea; }
+    void setRelMinElemArea(double value) { relMinElemArea = value; }
+    double getRelLinkErrorThreshold() const { return relLinkErrorThreshold; }
+    void setRelLinkErrorThreshold(double value) { relLinkErrorThreshold = value; }
+    double getRefinementMinimumArea() const { return refinementMinimumArea; }
+    void setRefinementMinimumArea(double value) { refinementMinimumArea = value; }
+    double getRefRadianceErrorThreshold() const { return refRadianceErrorThreshold; }
+    void setRefRadianceErrorThreshold(double value) { refRadianceErrorThreshold = value; }
+    double getRefPowerErrorThresholdNumerator() const { return refPowerErrorThresholdNumerator; }
+    void setRefPowerErrorThresholdNumerator(double value) { refPowerErrorThresholdNumerator = value; }
+    double getRefinementMaxDirectPotential() const { return refinementMaxDirectPotential; }
+    void setRefinementMaxDirectPotential(double value) { refinementMaxDirectPotential = value; }
+    GalerkinBasisType getBasisType() const { return basisType; }
+    void setBasisType(GalerkinBasisType value) { basisType = value; }
+    GalerkinClusteringStrategy getClusteringStrategy() const { return clusteringStrategy; }
+    void setClusteringStrategy(GalerkinClusteringStrategy value) { clusteringStrategy = value; }
+    /// BORROW (return): attribute `scratchVisibilityWorkspace`; never deleted by the caller.
+    ScratchVisibilityWorkspace *getScratchVisibilityWorkspace() const { return scratchVisibilityWorkspace; }
+    /// OWN: `value`: ownership passes to this state; deleted by
+    /// `GalerkinState::deleteScratchVisibilityWorkspace`.
+    void setScratchVisibilityWorkspace(ScratchVisibilityWorkspace *value) { scratchVisibilityWorkspace = value; }
+    int getScratchFrameBufferSize() const { return scratchFrameBufferSize; }
+    void setScratchFrameBufferSize(int value) { scratchFrameBufferSize = value; }
+    long long getLastClock() const { return lastClock; }
+    void setLastClock(long long value) { lastClock = value; }
+    double getCpuSeconds() const { return cpuSeconds; }
+    void setCpuSeconds(double value) { cpuSeconds = value; }
+    ShaftCullStrategy getShaftCullStrategy() const { return shaftCullStrategy; }
+    void setShaftCullStrategy(ShaftCullStrategy value) { shaftCullStrategy = value; }
+    /// BORROW (return): attribute `formFactorWorkspace`; never deleted by the caller.
+    FormFactorWorkspace *getFormFactorWorkspace() const { return formFactorWorkspace; }
 };
 
 inline const GalerkinRadiometry &
@@ -255,12 +391,12 @@ GalerkinState::setRadiometry(const GalerkinRadiometry &inRadiometry) {
 
 inline const GalerkinDirectPotentials *
 GalerkinState::getDirectPotentials() const {
-    return directPotentials;
+    return directPotentialsRef;
 }
 
 inline void
-GalerkinState::setDirectPotentials(const GalerkinDirectPotentials *inDirectPotentials) {
-    directPotentials = inDirectPotentials;
+GalerkinState::setDirectPotentials(const GalerkinDirectPotentials *inDirectPotentialsRef) {
+    directPotentialsRef = inDirectPotentialsRef;
 }
 
 inline BOOLEAN
@@ -300,54 +436,54 @@ GalerkinState::getLinks() const {
 
 inline const GalerkinFaceTable *
 GalerkinState::getFaces() const {
-    return faces;
+    return facesRef;
 }
 
 inline void
-GalerkinState::setFaces(const GalerkinFaceTable *inFaces) {
-    faces = inFaces;
+GalerkinState::setFaces(const GalerkinFaceTable *inFacesRef) {
+    facesRef = inFacesRef;
 }
 
 inline const GalerkinVisibilityQuery *
 GalerkinState::getVisibility() const {
-    return visibility;
+    return visibilityRef;
 }
 
 inline GalerkinVisibilityWorkspace *
 GalerkinState::getVisibilityWorkspace() const {
-    return visibilityWorkspace;
+    return visibilityWorkspaceRef;
 }
 
 inline void
-GalerkinState::setVisibility(const GalerkinVisibilityQuery *inVisibility, GalerkinVisibilityWorkspace *inVisibilityWorkspace) {
-    visibility = inVisibility;
-    visibilityWorkspace = inVisibilityWorkspace;
+GalerkinState::setVisibility(const GalerkinVisibilityQuery *inVisibilityRef, GalerkinVisibilityWorkspace *inVisibilityWorkspaceRef) {
+    visibilityRef = inVisibilityRef;
+    visibilityWorkspaceRef = inVisibilityWorkspaceRef;
 }
 
 inline const GalerkinGeometryTable *
 GalerkinState::getGeometries() const {
-    return geometries;
+    return geometriesRef;
 }
 
 inline void
-GalerkinState::setGeometries(const GalerkinGeometryTable *inGeometries) {
-    geometries = inGeometries;
+GalerkinState::setGeometries(const GalerkinGeometryTable *inGeometriesRef) {
+    geometriesRef = inGeometriesRef;
 }
 
 inline const GalerkinCandidateList *
 GalerkinState::getClusterWorld() const {
-    return clusterWorld;
+    return clusterWorldRef;
 }
 
 inline const GalerkinCandidateList *
 GalerkinState::getSceneWorld() const {
-    return sceneWorld;
+    return sceneWorldRef;
 }
 
 inline void
-GalerkinState::setWorlds(const GalerkinCandidateList *inClusterWorld, const GalerkinCandidateList *inSceneWorld) {
-    clusterWorld = inClusterWorld;
-    sceneWorld = inSceneWorld;
+GalerkinState::setWorlds(const GalerkinCandidateList *inClusterWorldRef, const GalerkinCandidateList *inSceneWorldRef) {
+    clusterWorldRef = inClusterWorldRef;
+    sceneWorldRef = inSceneWorldRef;
 }
 
 inline GalerkinElement *
@@ -374,17 +510,17 @@ classes are complete)
 */
 inline const PlanarFace &
 GalerkinElement::getFace() const {
-    return galerkinState->getFaces()->getFace(faceIndex);
+    return galerkinStateRef->getFaces()->getFace(faceIndex);
 }
 
 inline const AxisAlignedBoundingBox &
 GalerkinElement::getClusterBounds() const {
-    return galerkinState->getGeometries()->getBounds(node);
+    return galerkinStateRef->getGeometries()->getBounds(node);
 }
 
 inline Interaction *
 GalerkinElement::getInteraction(int index) const {
-    return galerkinState->getLinks()->getLink(linkLists->get(number, index));
+    return galerkinStateRef->getLinks()->getLink(linkListsRef->get(number, index));
 }
 
 inline BOOLEAN

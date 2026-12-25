@@ -39,20 +39,28 @@ There is no GLSL counterpart: the scheme is evaluated on the CPU only.
 */
 class GalerkinIndirectIlluminationProvider : public IndirectIlluminationProvider {
   private:
-    const GalerkinState *galerkinState;
-    const GalerkinFaceLocator *faceLocator;
+    /// BORROW: state of the solver; must outlive this provider; never deleted here.
+    const GalerkinState *galerkinStateRef;
+    /// BORROW: face locator of the host; must outlive this provider; never deleted here.
+    const GalerkinFaceLocator *faceLocatorRef;
 
     static double irradianceOverPi(double radiance, double emitted, double reflectance);
 
   public:
-    GalerkinIndirectIlluminationProvider(const GalerkinState *inGalerkinState, const GalerkinFaceLocator *inFaceLocator);
+    /// BORROW: `inGalerkinStateRef`: kept in attribute `galerkinStateRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `inFaceLocatorRef`: kept in attribute `faceLocatorRef` (see its owner); never
+    /// deleted here.
+    GalerkinIndirectIlluminationProvider(const GalerkinState *inGalerkinStateRef, const GalerkinFaceLocator *inFaceLocatorRef);
     ~GalerkinIndirectIlluminationProvider();
 
     /** @return E / pi at the point of the query, see the class comment; black off the faces of the solve */
     ColorRgb evaluateIrradiance(const IndirectIlluminationQuery &query) const;
     IndirectIlluminationReflectance::Value getReflectance() const;
     BOOLEAN includesDirectDiffuse() const;
+    /// BORROW (return): string constant; never deleted by the caller.
     const char *getName() const;
+    /// OWN (return): new object; the caller deletes it.
     IndirectIlluminationProvider *copy() const;
 };
 

@@ -4,18 +4,18 @@
 #include "vsdk/toolkit/io/geometry/mgf/_MgfTessellationMath.h"
 
 void
-_MgfTessellationMath::formatFloat(char *target, int targetLength, double value) {
-    snprintf(target, targetLength, "%.12g", value);
+_MgfTessellationMath::formatFloat(char *targetRef, int targetLength, double value) {
+    snprintf(targetRef, targetLength, "%.12g", value);
 }
 
 /**
 Compute u and v given w (normalized)
 */
 void
-_MgfTessellationMath::mgfMakeAxes(Vector3Dd *u, Vector3Dd *v, const Vector3Dd *w, double epsilon)
+_MgfTessellationMath::mgfMakeAxes(Vector3Dd *uRef, Vector3Dd *vRef, const Vector3Dd *wRef, double epsilon)
 {
     double vArr[3] = {0.0, 0.0, 0.0};
-    double wArr[3] = {w->x(), w->y(), w->z()};
+    double wArr[3] = {wRef->x(), wRef->y(), wRef->z()};
 
     int i;
     for ( i = 0; i < 3; i++ ) {
@@ -28,20 +28,20 @@ _MgfTessellationMath::mgfMakeAxes(Vector3Dd *u, Vector3Dd *v, const Vector3Dd *w
         vArr[i] = 1.0;
     }
 
-    *v = Vector3Dd(vArr[0], vArr[1], vArr[2]);
+    *vRef = Vector3Dd(vArr[0], vArr[1], vArr[2]);
 
-    *u = v->crossProduct(*w);
-    normalizeAndGivePreviousNorm(u, epsilon);
-    *v = w->crossProduct(*u);
+    *uRef = vRef->crossProduct(*wRef);
+    normalizeAndGivePreviousNorm(uRef, epsilon);
+    *vRef = wRef->crossProduct(*uRef);
 }
 
 /**
 Normalize a vector, return old magnitude
 */
 double
-_MgfTessellationMath::normalizeAndGivePreviousNorm(Vector3Dd *vector, double epsilon)
+_MgfTessellationMath::normalizeAndGivePreviousNorm(Vector3Dd *vectorRef, double epsilon)
 {
-    double len = vector->dotProduct(*vector); // Note: this starts being length ^ 2
+    double len = vectorRef->dotProduct(*vectorRef); // Note: this starts being length ^ 2
 
     if ( len <= 0.0 ) {
         return 0.0;
@@ -54,7 +54,7 @@ _MgfTessellationMath::normalizeAndGivePreviousNorm(Vector3Dd *vector, double eps
         len = Math::sqrt(len);
     }
 
-    *vector = Vector3Dd(vector->x() / len, vector->y() / len, vector->z() / len);
+    *vectorRef = Vector3Dd(vectorRef->x() / len, vectorRef->y() / len, vectorRef->z() / len);
 
     return len;
 }

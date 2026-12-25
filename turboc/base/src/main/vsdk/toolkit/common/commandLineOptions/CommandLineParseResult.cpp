@@ -62,19 +62,19 @@ CommandLineParseResult::addKeptArgument(const String &argument, int argumentInde
 }
 
 void
-CommandLineParseResult::writeRemainingArguments(int *argc, char **argv) const {
+CommandLineParseResult::writeRemainingArguments(int *argcRef, char **argvRef) const {
     int count = 1;
     int i;
     for ( i = 0; i < keptArgumentIndices.size(); i++ ) {
         const int index = keptArgumentIndices.get(i);
-        if ( index > 0 && index < *argc ) {
+        if ( index > 0 && index < *argcRef ) {
             // Indices grow, so the copy never overwrites an argument still to be moved
-            argv[count] = argv[index];
+            argvRef[count] = argvRef[index];
             count++;
         }
     }
-    for ( i = count; i < *argc; i++ ) {
-        argv[i] = NULL;
+    for ( i = count; i < *argcRef; i++ ) {
+        argvRef[i] = NULL;
     }
-    *argc = count;
+    *argcRef = count;
 }

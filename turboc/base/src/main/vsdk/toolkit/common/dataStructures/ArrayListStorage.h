@@ -24,11 +24,15 @@ class ArrayListStorage {
     @return the address of the first element, or NULL if the list is empty
     (also when it has capacity for elements not added yet)
     */
+    /// BORROW (return): storage of the list; valid until the list changes its size or capacity;
+    /// never deleted by the caller.
     static T *data(ArrayList<T> &list)
     {
         return list.isEmpty() ? (T *)NULL : &list.get(0);
     }
 
+    /// BORROW (return): storage of the list; valid until the list changes its size or capacity;
+    /// never deleted by the caller.
     static const T *data(const ArrayList<T> &list)
     {
         return list.isEmpty() ? (const T *)NULL : &list.get(0);

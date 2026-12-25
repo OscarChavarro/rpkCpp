@@ -3,8 +3,8 @@
 
 PersistenceLabel PersistenceLabel::NONE(NULL, -1, "", "");
 
-PersistenceLabel::PersistenceLabel(PersistenceElement *owner, int id, const char *typeName, const char *name):
-    owner(owner), id(id), typeName(typeName == NULL ? "" : typeName), name(name == NULL ? "" : name)
+PersistenceLabel::PersistenceLabel(PersistenceElement *ownerRef, int id, const char *typeNameRef, const char *nameRef):
+    ownerRef(ownerRef), id(id), typeName(typeNameRef == NULL ? "" : typeNameRef), name(nameRef == NULL ? "" : nameRef)
 {
 }
 
@@ -43,7 +43,7 @@ PersistenceLabel::setText(const String &value)
 void
 PersistenceLabel::close()
 {
-    if ( owner != NULL ) {
-        owner->endLabel(this);
+    if ( ownerRef != NULL ) {
+        ownerRef->endLabel(this);
     }
 }

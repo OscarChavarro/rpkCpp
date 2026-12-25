@@ -35,6 +35,8 @@ class PreparedScene {
     ArrayList<int> types;
     ArrayList<int> firstMaterialIndices;
     SceneIndexMethod::Value indexMethod;
+    /// OWN: deleted in `PreparedScene::buildGridIndex`, `PreparedScene::buildIndex`,
+    /// `PreparedScene::~PreparedScene`.
     SpatialIndex* index; // Owned; null for BRUTE_FORCE, which needs none
     ArrayList<int> unboundedPrimitives; // Out of a VOXEL_GRID: tested first
 
@@ -53,13 +55,14 @@ class PreparedScene {
 
     /**
     @param type tag of the integrator for the kind of primitive
-    @param box minimum x, y, z and maximum x, y, z of a box that contains
+    @param boxRef minimum x, y, z and maximum x, y, z of a box that contains
     every hit the exact test may accept, or null when it is not bounded
     @param firstMaterialIndex material index of the primitive, or the first
     one when it has several
     @return the index of the primitive
     */
-    int addPrimitive(int type, const double* box, int firstMaterialIndex);
+    /// BORROW: `boxRef`: valid during the call; never deleted here.
+    int addPrimitive(int type, const double* boxRef, int firstMaterialIndex);
 
     /** Builds the index that prunes the queries; call it once, at the end */
     void buildIndex(SceneIndexMethod::Value method);
@@ -76,8 +79,10 @@ class PreparedScene {
     int getFirstMaterialIndex(int primitive) const { return firstMaterialIndices.get(primitive); }
     BOOLEAN isBounded(int primitive) const { return bounded.get(primitive) != 0; }
     /** @return the six values of the box; zeros when it is not bounded */
+    /// BORROW (return): address of `get`; never deleted by the caller.
     const double* getBounds(int primitive) const { return &bounds.get(6L * primitive); }
     SceneIndexMethod::Value getIndexMethod() const { return indexMethod; }
+    /// BORROW (return): attribute `index`; never deleted by the caller.
     const SpatialIndex* getIndex() const { return index; }
     /**
     The order in which the primitives lie in the ranges of

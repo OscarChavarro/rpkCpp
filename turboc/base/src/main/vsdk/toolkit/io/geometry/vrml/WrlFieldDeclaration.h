@@ -23,6 +23,7 @@ declarations of a Script inside a PROTO body may be `IS`-mapped instead
 */
 class WrlFieldDeclaration {
   private:
+    /// BORROW: string constant; never deleted.
     static const char *const ACCESS_NAMES[];
 
     WrlFieldAccess access;
@@ -59,6 +60,7 @@ class WrlFieldDeclaration {
     BOOLEAN sendsEvents() const;
 
     /// "field", "exposedField", "eventIn" or "eventOut"
+    /// BORROW (return): string constant; never deleted.
     static const char *getAccessName(WrlFieldAccess access);
 };
 

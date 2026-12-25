@@ -38,9 +38,9 @@ RayFirstHitStatus::Value Triangle::queryIntersection(const Ray& ray, const Vecto
 {
     const Vector3Dd& p = ray.getOrigin();
     const Vector3Dd& d = ray.getDirection();
-    if (Double::isNaN(query.minT) || Double::isNaN(query.maxT) || query.minT > query.maxT ||
-        !Double::isFinite(query.minimumChordSquared) || query.minimumChordSquared < 0 ||
-        Double::isNaN(query.minimumExteriorApproach) ||
+    if (Double::isNaN(query.getMinT()) || Double::isNaN(query.getMaxT()) || query.getMinT() > query.getMaxT() ||
+        !Double::isFinite(query.getMinimumChordSquared()) || query.getMinimumChordSquared() < 0 ||
+        Double::isNaN(query.getMinimumExteriorApproach()) ||
         !Double::isFinite(p.x()) || !Double::isFinite(p.y()) || !Double::isFinite(p.z()) ||
         !Double::isFinite(d.x()) || !Double::isFinite(d.y()) || !Double::isFinite(d.z()) ||
         (d.x() == 0 && d.y() == 0 && d.z() == 0) ||
@@ -48,11 +48,11 @@ RayFirstHitStatus::Value Triangle::queryIntersection(const Ray& ray, const Vecto
         !Double::isFinite(v1.x()) || !Double::isFinite(v1.y()) || !Double::isFinite(v1.z()) ||
         !Double::isFinite(v2.x()) || !Double::isFinite(v2.y()) || !Double::isFinite(v2.z()))
         return RayFirstHitStatus::InvalidInput;
-    if (query.minimumChordSquared != 0 || query.minimumExteriorApproach != Double::NEGATIVE_INFINITY)
+    if (query.getMinimumChordSquared() != 0 || query.getMinimumExteriorApproach() != Double::NEGATIVE_INFINITY)
         return RayFirstHitStatus::Unsupported;
     const double lengthSquared = d.dotProduct(d);
     if (!Double::isFinite(lengthSquared) || lengthSquared == 0) return RayFirstHitStatus::Indeterminate;
-    return intersectRayCore(ray, v0, v1, v2, query.minT, query.maxT, 0, TRUE, TRUE, t, u, v);
+    return intersectRayCore(ray, v0, v1, v2, query.getMinT(), query.getMaxT(), 0, TRUE, TRUE, t, u, v);
 }
 
 Intersection* Triangle::doIntersectionWithTriangle(const Ray& ray, const Vector3Dd& v0, const Vector3Dd& v1, const Vector3Dd& v2)
@@ -72,14 +72,14 @@ int Triangle::containmentTest(const Vector3Dd& p0, const Vector3Dd& p1, const Ve
     return ((int)(Containment::OUTSIDE));
 }
 
-void Triangle::minMax(const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p2, double mm[6])
+void Triangle::minMax(const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p2, double mmRef[6])
 {
-    mm[0] = Math::min(p0.x(), Math::min(p1.x(), p2.x()));
-    mm[1] = Math::min(p0.y(), Math::min(p1.y(), p2.y()));
-    mm[2] = Math::min(p0.z(), Math::min(p1.z(), p2.z()));
-    mm[3] = Math::max(p0.x(), Math::max(p1.x(), p2.x()));
-    mm[4] = Math::max(p0.y(), Math::max(p1.y(), p2.y()));
-    mm[5] = Math::max(p0.z(), Math::max(p1.z(), p2.z()));
+    mmRef[0] = Math::min(p0.x(), Math::min(p1.x(), p2.x()));
+    mmRef[1] = Math::min(p0.y(), Math::min(p1.y(), p2.y()));
+    mmRef[2] = Math::min(p0.z(), Math::min(p1.z(), p2.z()));
+    mmRef[3] = Math::max(p0.x(), Math::max(p1.x(), p2.x()));
+    mmRef[4] = Math::max(p0.y(), Math::max(p1.y(), p2.y()));
+    mmRef[5] = Math::max(p0.z(), Math::max(p1.z(), p2.z()));
 }
 
 String Triangle::intToStr(int val) {

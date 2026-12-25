@@ -51,23 +51,23 @@ export class PixelSampler extends Sampler {
       * (camera.getViewPlaneHeight() / camera.getViewportYSize());
     const pdfDir = (1.0 / pixelArea) * (distPixel2 / cosPixel); // 1 / Area pixel
 
-    thisNode.rayType = PathRayType.STARTS;
+    thisNode.setRayType(PathRayType.STARTS);
     newNode.inBsdf = thisNode.outBsdf;
 
     if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir, epsilon)) {
-      thisNode.rayType = PathRayType.STOPS;
+      thisNode.setRayType(PathRayType.STOPS);
       return false;
     }
 
-    thisNode.bsdfEval.setMonochrome(1.0);
+    thisNode.getBsdfEval().setMonochrome(1.0);
 
     thisNode.bsdfComp.Clear();
-    thisNode.bsdfComp.Fill(thisNode.bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
+    thisNode.bsdfComp.Fill(thisNode.getBsdfEval(), ScatteringComponent.REFLECTION_DIFFUSE);
 
-    thisNode.usedComponents = 0;
-    newNode.accUsedComponents = thisNode.accUsedComponents | thisNode.usedComponents;
+    thisNode.setUsedComponents(0);
+    newNode.setAccUsedComponents(thisNode.getAccUsedComponents() | thisNode.getUsedComponents());
 
-    newNode.accumulatedRussianRouletteFactors = thisNode.accumulatedRussianRouletteFactors;
+    newNode.setAccumulatedRussianRouletteFactors(thisNode.getAccumulatedRussianRouletteFactors());
 
     return true;
   }
@@ -103,13 +103,13 @@ export class PixelSampler extends Sampler {
     dist = globalThis.Math.sqrt(dist2);
     outDir = outDir.multiplyByInverse(dist, epsilon);
 
-    cosA = thisNode.normal.dotProduct(outDir);
+    cosA = thisNode.getNormal().dotProduct(outDir);
 
     const pixelArea = camera.getViewPlaneWidth() / camera.getViewportXSize()
       * (camera.getViewPlaneHeight() / camera.getViewportYSize());
     localPdf = 1.0 / (pixelArea * cosA * cosA * cosA);
 
-    cosB = -newNode.normal.dotProduct(outDir);
+    cosB = -newNode.getNormal().dotProduct(outDir);
     localPdf = PathVertex.areaDensity(localPdf, cosB, dist2);
 
     if (pdf !== null && pdf.length > 0) {

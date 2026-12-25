@@ -74,8 +74,8 @@ Kernel2D::cover(const Vector2Dd &point, double scale, const ColorRgb &col, Scree
     double factor;
 
     // Get extents of possible pixels that are affected
-    screen->getPixel(point.x - kernelSize, point.y - kernelSize, &nxMin, &nyMin);
-    screen->getPixel(point.x + kernelSize, point.y + kernelSize, &nxMax, &nyMax);
+    screen->getPixel(point.x() - kernelSize, point.y() - kernelSize, &nxMin, &nyMin);
+    screen->getPixel(point.x() + kernelSize, point.y() + kernelSize, &nxMax, &nyMax);
 
     for ( int nx = nxMin; nx <= nxMax; nx++ ) {
         for ( int ny = nyMin; ny <= nyMax; ny++ ) {
@@ -122,7 +122,7 @@ Kernel2D::varCover(
     // Now compute h for this sample
 
     // Reference estimated function
-    ColorRgb fe = ref->getBiLinear(center.x, center.y);
+    ColorRgb fe = ref->getBiLinear(center.x(), center.y());
 
     double avgFe = ColorRgbMutable(fe).average();
     double avgG = ColorRgbMutable(color).average();

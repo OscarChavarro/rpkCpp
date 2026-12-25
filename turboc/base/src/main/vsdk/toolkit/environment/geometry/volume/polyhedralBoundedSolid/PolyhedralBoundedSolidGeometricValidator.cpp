@@ -25,10 +25,11 @@ typedef PolyhedralBoundedSolidNumericPolicy::ToleranceContext ToleranceContext;
 
 static const double INVERTED_FACE_THRESHOLD = 0.5;
 
-static void append(String* msg, const String& text)
+/// BORROW: `msgRef`: valid during the call; never deleted here.
+static void append(String* msgRef, const String& text)
 {
-    if ( msg != 0 ) {
-        *msg += text.c_str();
+    if ( msgRef != 0 ) {
+        *msgRef += text.c_str();
     }
 }
 
@@ -37,9 +38,10 @@ static String str(int value)
     return Cpp98Support::toString(value);
 }
 
-static int dominantCoordinateForPlane(const InfinitePlane* plane)
+/// BORROW: `planeRef`: valid during the call; never deleted here.
+static int dominantCoordinateForPlane(const InfinitePlane* planeRef)
 {
-    Vector3Dd n = plane->getNormal();
+    Vector3Dd n = planeRef->getNormal();
     if ( fabs(n.x()) >= fabs(n.y()) && fabs(n.x()) >= fabs(n.z()) ) {
         return 1;
     }
@@ -49,9 +51,11 @@ static int dominantCoordinateForPlane(const InfinitePlane* plane)
     return 3;
 }
 
-static int dominantCoordinateForFace(_PolyhedralBoundedSolidFace* face)
+/// BORROW: `faceRef`: valid during the call; never deleted here.
+static int dominantCoordinateForFace(_PolyhedralBoundedSolidFace* faceRef)
 {
-    InfinitePlane* plane = face->getContainingPlane();
+    /// OWN: deleted in this function.
+    InfinitePlane* plane = faceRef->getContainingPlane();
     int dominantCoordinate = dominantCoordinateForPlane(plane);
     delete plane;
     return dominantCoordinate;
@@ -70,13 +74,13 @@ static Vector2Dd projectPointTo2D(const Vector3Dd& in, int dominantCoordinate)
 
 static double orientation2D(const Vector2Dd& a, const Vector2Dd& b, const Vector2Dd& c)
 {
-    return (b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x);
+    return (b.x()-a.x())*(c.y()-a.y()) - (b.y()-a.y())*(c.x()-a.x());
 }
 
 static double length2D(const Vector2Dd& a, const Vector2Dd& b)
 {
-    double dx = b.x - a.x;
-    double dy = b.y - a.y;
+    double dx = b.x() - a.x();
+    double dy = b.y() - a.y();
 
     return Math::sqrt(dx * dx + dy * dy);
 }
@@ -93,11 +97,11 @@ static BOOLEAN pointOnSegment2D(const Vector2Dd& p, const Vector2Dd& a, const Ve
          linearTolerance * length2D(a, b) ) {
         return FALSE;
     }
-    double minX = Math::min(a.x, b.x) - linearTolerance;
-    double maxX = Math::max(a.x, b.x) + linearTolerance;
-    double minY = Math::min(a.y, b.y) - linearTolerance;
-    double maxY = Math::max(a.y, b.y) + linearTolerance;
-    return p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY;
+    double minX = Math::min(a.x(), b.x()) - linearTolerance;
+    double maxX = Math::max(a.x(), b.x()) + linearTolerance;
+    double minY = Math::min(a.y(), b.y()) - linearTolerance;
+    double maxY = Math::max(a.y(), b.y()) + linearTolerance;
+    return p.x() >= minX && p.x() <= maxX && p.y() >= minY && p.y() <= maxY;
 }
 
 /** True when the line from `a` to `b` separates `p` from `q` clearly. */
@@ -137,31 +141,41 @@ pass more than once through a vertex: two corners of a face that touch
 there, with the surface of the solid going above one side and below the
 other. The edges must have nothing else in common.
 */
-static BOOLEAN edgesMeetOnlyAtSharedVertex(_PolyhedralBoundedSolidHalfEdge* heA,
-                                 _PolyhedralBoundedSolidHalfEdge* heB,
+/// BORROW: `heARef`, `heBRef`: valid during the call; never deleted here.
+static BOOLEAN edgesMeetOnlyAtSharedVertex(_PolyhedralBoundedSolidHalfEdge* heARef,
+                                 _PolyhedralBoundedSolidHalfEdge* heBRef,
                                  int dominantCoordinate,
                                  const ToleranceContext& numericContext)
 {
-    _PolyhedralBoundedSolidVertex* a1 = heA->startingVertex;
-    _PolyhedralBoundedSolidVertex* a2 = heA->next()->startingVertex;
-    _PolyhedralBoundedSolidVertex* b1 = heB->startingVertex;
-    _PolyhedralBoundedSolidVertex* b2 = heB->next()->startingVertex;
-    _PolyhedralBoundedSolidVertex* shared;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* a1Ref = heARef->getStartingVertex();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* a2Ref = heARef->next()->getStartingVertex();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* b1Ref = heBRef->getStartingVertex();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* b2Ref = heBRef->next()->getStartingVertex();
+    /// BORROW: `a1Ref`, `a2Ref`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidVertex* sharedRef;
 
-    if ( a1 == b1 || a1 == b2 ) {
-        shared = a1;
+    if ( a1Ref == b1Ref || a1Ref == b2Ref ) {
+        sharedRef = a1Ref;
     }
-    else if ( a2 == b1 || a2 == b2 ) {
-        shared = a2;
+    else if ( a2Ref == b1Ref || a2Ref == b2Ref ) {
+        sharedRef = a2Ref;
     }
     else {
         return FALSE;
     }
-    Vector2Dd p = projectPointTo2D(shared->position, dominantCoordinate);
+    Vector2Dd p = projectPointTo2D(sharedRef->getPosition(), dominantCoordinate);
     Vector2Dd a = projectPointTo2D(
-        (shared == a1 ? a2 : a1)->position, dominantCoordinate);
+        (sharedRef == a1Ref ? a2Ref : a1Ref)->getPosition(), dominantCoordinate);
     Vector2Dd b = projectPointTo2D(
-        (shared == b1 ? b2 : b1)->position, dominantCoordinate);
+        (sharedRef == b1Ref ? b2Ref : b1Ref)->getPosition(), dominantCoordinate);
     double linearTolerance =
         PolyhedralBoundedSolidNumericPolicy::linearTolerance2D(numericContext);
 
@@ -180,50 +194,58 @@ static ToleranceContext contactContext(const ToleranceContext& numericContext)
         0.1 * numericContext.modelScale());
 }
 
-static BOOLEAN loopHasSelfIntersection(_PolyhedralBoundedSolidFace* face,
-                             _PolyhedralBoundedSolidLoop* loop,
+/// BORROW: `faceRef`, `loopRef`, `msgRef`: valid during the call; never deleted here.
+static BOOLEAN loopHasSelfIntersection(_PolyhedralBoundedSolidFace* faceRef,
+                             _PolyhedralBoundedSolidLoop* loopRef,
                              const ToleranceContext& numericContext,
-                             String* msg)
+                             String* msgRef)
 {
-    long int n = loop->halfEdgesList.size();
+    long int n = loopRef->getHalfEdgesList().size();
     if ( n < 3 ) {
-        append(msg, "  - Face [" + str(face->id) +
+        append(msgRef, "  - Face [" + str(faceRef->getId()) +
             "] has a loop with fewer than 3 edges.\n");
         return TRUE;
     }
 
-    int dominantCoordinate = dominantCoordinateForFace(face);
+    int dominantCoordinate = dominantCoordinateForFace(faceRef);
     long int i;
     long int j;
     for ( i = 0; i < n; i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* heA = loop->halfEdgesList.get(i);
-        _PolyhedralBoundedSolidHalfEdge* heANext = heA->next();
-        if ( heANext == 0 ) {
-            append(msg, "  - Face [" + str(face->id) +
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heARef = loopRef->getHalfEdgesList().get(i);
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+        /// deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heANextRef = heARef->next();
+        if ( heANextRef == 0 ) {
+            append(msgRef, "  - Face [" + str(faceRef->getId()) +
                 "] has a non-closed loop during strict validation.\n");
             return TRUE;
         }
-        Vector2Dd a1 = projectPointTo2D(heA->startingVertex->position, dominantCoordinate);
-        Vector2Dd a2 = projectPointTo2D(heANext->startingVertex->position, dominantCoordinate);
+        Vector2Dd a1 = projectPointTo2D(heARef->getStartingVertex()->getPosition(), dominantCoordinate);
+        Vector2Dd a2 = projectPointTo2D(heANextRef->getStartingVertex()->getPosition(), dominantCoordinate);
 
         for ( j = i+1; j < n; j++ ) {
             if ( j == (i+1)%n || i == (j+1)%n ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge* heB = loop->halfEdgesList.get(j);
-            _PolyhedralBoundedSolidHalfEdge* heBNext = heB->next();
-            if ( heBNext == 0 ) {
-                append(msg, "  - Face [" + str(face->id) +
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidHalfEdge* heBRef = loopRef->getHalfEdgesList().get(j);
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function;
+            /// never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* heBNextRef = heBRef->next();
+            if ( heBNextRef == 0 ) {
+                append(msgRef, "  - Face [" + str(faceRef->getId()) +
                     "] has a non-closed loop during strict validation.\n");
                 return TRUE;
             }
-            Vector2Dd b1 = projectPointTo2D(heB->startingVertex->position, dominantCoordinate);
-            Vector2Dd b2 = projectPointTo2D(heBNext->startingVertex->position, dominantCoordinate);
+            Vector2Dd b1 = projectPointTo2D(heBRef->getStartingVertex()->getPosition(), dominantCoordinate);
+            Vector2Dd b2 = projectPointTo2D(heBNextRef->getStartingVertex()->getPosition(), dominantCoordinate);
 
             if ( segmentsIntersect2D(a1, a2, b1, b2, numericContext) &&
-                 !edgesMeetOnlyAtSharedVertex(heA, heB,
+                 !edgesMeetOnlyAtSharedVertex(heARef, heBRef,
                      dominantCoordinate, numericContext) ) {
-                append(msg, "  - Face [" + str(face->id) +
+                append(msgRef, "  - Face [" + str(faceRef->getId()) +
                     "] has a self-intersecting loop.\n");
                 return TRUE;
             }
@@ -232,40 +254,48 @@ static BOOLEAN loopHasSelfIntersection(_PolyhedralBoundedSolidFace* face,
     return FALSE;
 }
 
-static BOOLEAN loopsIntersect(_PolyhedralBoundedSolidFace* face,
-                    _PolyhedralBoundedSolidLoop* loopA,
-                    _PolyhedralBoundedSolidLoop* loopB,
+/// BORROW: `faceRef`, `loopARef`, `loopBRef`, `msgRef`: valid during the call; never deleted here.
+static BOOLEAN loopsIntersect(_PolyhedralBoundedSolidFace* faceRef,
+                    _PolyhedralBoundedSolidLoop* loopARef,
+                    _PolyhedralBoundedSolidLoop* loopBRef,
                     const ToleranceContext& numericContext,
-                    String* msg)
+                    String* msgRef)
 {
-    int dominantCoordinate = dominantCoordinateForFace(face);
+    int dominantCoordinate = dominantCoordinateForFace(faceRef);
     long int i;
     long int j;
-    for ( i = 0; i < loopA->halfEdgesList.size(); i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* heA = loopA->halfEdgesList.get(i);
-        _PolyhedralBoundedSolidHalfEdge* heANext = heA->next();
-        if ( heANext == 0 ) {
-            append(msg, "  - Face [" + str(face->id) +
+    for ( i = 0; i < loopARef->getHalfEdgesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heARef = loopARef->getHalfEdgesList().get(i);
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+        /// deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heANextRef = heARef->next();
+        if ( heANextRef == 0 ) {
+            append(msgRef, "  - Face [" + str(faceRef->getId()) +
                 "] has a non-closed loop during strict validation.\n");
             return TRUE;
         }
-        Vector2Dd a1 = projectPointTo2D(heA->startingVertex->position, dominantCoordinate);
-        Vector2Dd a2 = projectPointTo2D(heANext->startingVertex->position, dominantCoordinate);
+        Vector2Dd a1 = projectPointTo2D(heARef->getStartingVertex()->getPosition(), dominantCoordinate);
+        Vector2Dd a2 = projectPointTo2D(heANextRef->getStartingVertex()->getPosition(), dominantCoordinate);
 
-        for ( j = 0; j < loopB->halfEdgesList.size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge* heB = loopB->halfEdgesList.get(j);
-            _PolyhedralBoundedSolidHalfEdge* heBNext = heB->next();
-            if ( heBNext == 0 ) {
-                append(msg, "  - Face [" + str(face->id) +
+        for ( j = 0; j < loopBRef->getHalfEdgesList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidHalfEdge* heBRef = loopBRef->getHalfEdgesList().get(j);
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function;
+            /// never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* heBNextRef = heBRef->next();
+            if ( heBNextRef == 0 ) {
+                append(msgRef, "  - Face [" + str(faceRef->getId()) +
                     "] has a non-closed loop during strict validation.\n");
                 return TRUE;
             }
-            Vector2Dd b1 = projectPointTo2D(heB->startingVertex->position, dominantCoordinate);
-            Vector2Dd b2 = projectPointTo2D(heBNext->startingVertex->position, dominantCoordinate);
+            Vector2Dd b1 = projectPointTo2D(heBRef->getStartingVertex()->getPosition(), dominantCoordinate);
+            Vector2Dd b2 = projectPointTo2D(heBNextRef->getStartingVertex()->getPosition(), dominantCoordinate);
             if ( segmentsIntersect2D(a1, a2, b1, b2, numericContext) &&
-                 !edgesMeetOnlyAtSharedVertex(heA, heB,
+                 !edgesMeetOnlyAtSharedVertex(heARef, heBRef,
                      dominantCoordinate, numericContext) ) {
-                append(msg, "  - Face [" + str(face->id) +
+                append(msgRef, "  - Face [" + str(faceRef->getId()) +
                     "] has intersecting loops.\n");
                 return TRUE;
             }
@@ -274,8 +304,10 @@ static BOOLEAN loopsIntersect(_PolyhedralBoundedSolidFace* face,
     return FALSE;
 }
 
-static BOOLEAN faceAgreesWithNeighbours(_PolyhedralBoundedSolidFace* face, String* msg)
+/// BORROW: `faceRef`, `msgRef`: valid during the call; never deleted here.
+static BOOLEAN faceAgreesWithNeighbours(_PolyhedralBoundedSolidFace* faceRef, String* msgRef)
 {
+    /// OWN: deleted in this function.
     InfinitePlane* planeF;
     Vector3Dd nF;
     long int i;
@@ -284,10 +316,10 @@ static BOOLEAN faceAgreesWithNeighbours(_PolyhedralBoundedSolidFace* face, Strin
     int anomalousCount;
     double worstDot;
 
-    if ( face == 0 || face->boundariesList.size() == 0 ) {
+    if ( faceRef == 0 || faceRef->getBoundariesList().size() == 0 ) {
         return TRUE;
     }
-    planeF = face->getContainingPlane();
+    planeF = faceRef->getContainingPlane();
     if ( planeF == 0 ) {
         return TRUE;
     }
@@ -296,23 +328,29 @@ static BOOLEAN faceAgreesWithNeighbours(_PolyhedralBoundedSolidFace* face, Strin
     neighbourCount = 0;
     anomalousCount = 0;
     worstDot = 1.0;
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        if ( loop == 0 ) {
+    for ( i = 0; i < faceRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(i);
+        if ( loopRef == 0 ) {
             continue;
         }
-        for ( j = 0; j < loop->halfEdgesList.size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge* he = loop->halfEdgesList.get(j);
-            if ( he == 0 || he->mirrorHalfEdge() == 0 ||
-                 he->mirrorHalfEdge()->parentLoop == 0 ) {
+        for ( j = 0; j < loopRef->getHalfEdgesList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidHalfEdge* heRef = loopRef->getHalfEdgesList().get(j);
+            if ( heRef == 0 || heRef->mirrorHalfEdge() == 0 ||
+                 heRef->mirrorHalfEdge()->getParentLoop() == 0 ) {
                 continue;
             }
-            _PolyhedralBoundedSolidFace* neighbour =
-                he->mirrorHalfEdge()->parentLoop->parentFace;
-            if ( neighbour == 0 || neighbour == face ) {
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop::getParentFace`; valid in this
+            /// function; never deleted here.
+            _PolyhedralBoundedSolidFace* neighbourRef =
+                heRef->mirrorHalfEdge()->getParentLoop()->getParentFace();
+            if ( neighbourRef == 0 || neighbourRef == faceRef ) {
                 continue;
             }
-            InfinitePlane* planeN = neighbour->getContainingPlane();
+            /// OWN: deleted in this function.
+            InfinitePlane* planeN = neighbourRef->getContainingPlane();
             if ( planeN == 0 ) {
                 continue;
             }
@@ -333,7 +371,7 @@ static BOOLEAN faceAgreesWithNeighbours(_PolyhedralBoundedSolidFace* face, Strin
     if ( neighbourCount >= 2 && anomalousCount == neighbourCount ) {
         char worst[64];
         snprintf(worst, sizeof(worst), "%.3f", worstDot);
-        append(msg, "  - Face [" + str(face->id) + "] is opposed to all " +
+        append(msgRef, "  - Face [" + str(faceRef->getId()) + "] is opposed to all " +
             str(neighbourCount) + " neighbours (worst cos=" + worst + ")\n");
         return FALSE;
     }
@@ -341,17 +379,19 @@ static BOOLEAN faceAgreesWithNeighbours(_PolyhedralBoundedSolidFace* face, Strin
 }
 
 /** True when all the vertices of the face are within the tolerance. */
-static BOOLEAN faceIsOnPlane(_PolyhedralBoundedSolidFace* face, InfinitePlane* plane,
+/// BORROW: `faceRef`, `planeRef`: valid during the call; never deleted here.
+static BOOLEAN faceIsOnPlane(_PolyhedralBoundedSolidFace* faceRef, InfinitePlane* planeRef,
                    const ToleranceContext& numericContext)
 {
     int i;
     int j;
 
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        for ( j = 0; j < loop->halfEdgesList.size(); j++ ) {
-            if ( fabs(plane->pointDistance(
-                     loop->halfEdgesList.get(j)->startingVertex->position)) >
+    for ( i = 0; i < faceRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(i);
+        for ( j = 0; j < loopRef->getHalfEdgesList().size(); j++ ) {
+            if ( fabs(planeRef->pointDistance(
+                     loopRef->getHalfEdgesList().get(j)->getStartingVertex()->getPosition())) >
                  numericContext.bigEpsilon() ) {
                 return FALSE;
             }
@@ -365,64 +405,87 @@ True when all the vertices of one of the faces are within the tolerance
 of the plane of the other. An angle would not do: two big faces can make
 a small one and be far apart away from their common edge.
 */
-static BOOLEAN facesAreCoplanar(_PolyhedralBoundedSolidFace* faceA,
-                      _PolyhedralBoundedSolidFace* faceB,
-                      InfinitePlane* planeA, InfinitePlane* planeB,
+/// BORROW: `faceARef`, `faceBRef`, `planeARef`, `planeBRef`: valid during the call; never deleted
+/// here.
+static BOOLEAN facesAreCoplanar(_PolyhedralBoundedSolidFace* faceARef,
+                      _PolyhedralBoundedSolidFace* faceBRef,
+                      InfinitePlane* planeARef, InfinitePlane* planeBRef,
                       const ToleranceContext& numericContext)
 {
-    return planeA != 0 && planeB != 0 &&
-        (faceIsOnPlane(faceA, planeB, numericContext) ||
-         faceIsOnPlane(faceB, planeA, numericContext));
+    return planeARef != 0 && planeBRef != 0 &&
+        (faceIsOnPlane(faceARef, planeBRef, numericContext) ||
+         faceIsOnPlane(faceBRef, planeARef, numericContext));
 }
 
-static BOOLEAN segmentSharesEndpoint(_PolyhedralBoundedSolidHalfEdge* a,
-                           _PolyhedralBoundedSolidHalfEdge* b)
+/// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+static BOOLEAN segmentSharesEndpoint(_PolyhedralBoundedSolidHalfEdge* aRef,
+                           _PolyhedralBoundedSolidHalfEdge* bRef)
 {
-    _PolyhedralBoundedSolidHalfEdge* an = a->next();
-    _PolyhedralBoundedSolidHalfEdge* bn = b->next();
-    if ( an == 0 || bn == 0 ) {
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* anRef = aRef->next();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* bnRef = bRef->next();
+    if ( anRef == 0 || bnRef == 0 ) {
         return FALSE;
     }
-    _PolyhedralBoundedSolidVertex* a0 = a->startingVertex;
-    _PolyhedralBoundedSolidVertex* a1 = an->startingVertex;
-    _PolyhedralBoundedSolidVertex* b0 = b->startingVertex;
-    _PolyhedralBoundedSolidVertex* b1 = bn->startingVertex;
-    return a0 == b0 || a0 == b1 || a1 == b0 || a1 == b1;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* a0Ref = aRef->getStartingVertex();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* a1Ref = anRef->getStartingVertex();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* b0Ref = bRef->getStartingVertex();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* b1Ref = bnRef->getStartingVertex();
+    return a0Ref == b0Ref || a0Ref == b1Ref || a1Ref == b0Ref || a1Ref == b1Ref;
 }
 
-static BOOLEAN vertexStrictlyInsideFace(_PolyhedralBoundedSolidVertex* v,
-                              _PolyhedralBoundedSolidFace* face,
-                              const PolyhedralBoundedSolidFaceGeometry* faceGeometry,
+/// BORROW: `vRef`, `faceRef`, `faceGeometryRef`: valid during the call; never deleted here.
+static BOOLEAN vertexStrictlyInsideFace(_PolyhedralBoundedSolidVertex* vRef,
+                              _PolyhedralBoundedSolidFace* faceRef,
+                              const PolyhedralBoundedSolidFaceGeometry* faceGeometryRef,
                               const ToleranceContext& numericContext)
 {
-    InfinitePlane* plane = faceGeometry->getPlane();
-    if ( plane->doContainmentTest(v->position,
+    /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry::getPlane`; valid in this function;
+    /// never deleted here.
+    InfinitePlane* planeRef = faceGeometryRef->getPlane();
+    if ( planeRef->doContainmentTest(vRef->getPosition(),
         numericContext.bigEpsilon()) != Geometry::LIMIT ) {
         return FALSE;
     }
-    if ( faceGeometry->projectionExcludes(v->position,
+    if ( faceGeometryRef->projectionExcludes(vRef->getPosition(),
              numericContext.bigEpsilon()) ) {
         return FALSE;
     }
-    return face->testPointInside(v->position, numericContext.bigEpsilon(),
-        plane) == Geometry::INSIDE;
+    return faceRef->testPointInside(vRef->getPosition(), numericContext.bigEpsilon(),
+        planeRef) == Geometry::INSIDE;
 }
 
-static BOOLEAN edgePiercesFaceInterior(_PolyhedralBoundedSolidHalfEdge* he,
-                             _PolyhedralBoundedSolidFace* face,
-                             const PolyhedralBoundedSolidFaceGeometry* faceGeometry,
+/// BORROW: `heRef`, `faceRef`, `faceGeometryRef`: valid during the call; never deleted here.
+static BOOLEAN edgePiercesFaceInterior(_PolyhedralBoundedSolidHalfEdge* heRef,
+                             _PolyhedralBoundedSolidFace* faceRef,
+                             const PolyhedralBoundedSolidFaceGeometry* faceGeometryRef,
                              const ToleranceContext& numericContext)
 {
-    _PolyhedralBoundedSolidHalfEdge* next = he->next();
-    InfinitePlane* plane = faceGeometry->getPlane();
-    if ( next == 0 || plane == 0 ) {
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* nextRef = heRef->next();
+    /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry::getPlane`; valid in this function;
+    /// never deleted here.
+    InfinitePlane* planeRef = faceGeometryRef->getPlane();
+    if ( nextRef == 0 || planeRef == 0 ) {
         return FALSE;
     }
 
-    Vector3Dd p0 = he->startingVertex->position;
-    Vector3Dd p1 = next->startingVertex->position;
-    double d0 = plane->pointDistance(p0);
-    double d1 = plane->pointDistance(p1);
+    Vector3Dd p0 = heRef->getStartingVertex()->getPosition();
+    Vector3Dd p1 = nextRef->getStartingVertex()->getPosition();
+    double d0 = planeRef->pointDistance(p0);
+    double d1 = planeRef->pointDistance(p1);
 
     if ( fabs(d0) <= numericContext.bigEpsilon() &&
          fabs(d1) <= numericContext.bigEpsilon() ) {
@@ -443,98 +506,116 @@ static BOOLEAN edgePiercesFaceInterior(_PolyhedralBoundedSolidHalfEdge* he,
     }
 
     Vector3Dd p = p0.add(p1.subtract(p0).multiply(t));
-    if ( faceGeometry->projectionExcludes(p, numericContext.bigEpsilon()) ) {
+    if ( faceGeometryRef->projectionExcludes(p, numericContext.bigEpsilon()) ) {
         return FALSE;
     }
-    return face->testPointInside(p, numericContext.bigEpsilon(), plane) ==
+    return faceRef->testPointInside(p, numericContext.bigEpsilon(), planeRef) ==
         Geometry::INSIDE;
 }
 
-static void appendImproperIntersection(String* msg,
-    _PolyhedralBoundedSolidFace* faceA, _PolyhedralBoundedSolidFace* faceB)
+/// BORROW: `msgRef`, `faceARef`, `faceBRef`: valid during the call; never deleted here.
+static void appendImproperIntersection(String* msgRef,
+    _PolyhedralBoundedSolidFace* faceARef, _PolyhedralBoundedSolidFace* faceBRef)
 {
-    append(msg, "  - Faces [" + str(faceA->id) + "] and [" + str(faceB->id) +
+    append(msgRef, "  - Faces [" + str(faceARef->getId()) + "] and [" + str(faceBRef->getId()) +
         "] intersect improperly.\n");
 }
 
-static BOOLEAN facesHaveImproperIntersection(_PolyhedralBoundedSolidFace* faceA,
-                                   _PolyhedralBoundedSolidFace* faceB,
-                                   const PolyhedralBoundedSolidFaceGeometry* geometryA,
-                                   const PolyhedralBoundedSolidFaceGeometry* geometryB,
+/// BORROW: `faceARef`, `faceBRef`, `geometryARef`, `geometryBRef`, `msgRef`: valid during the call;
+/// never deleted here.
+static BOOLEAN facesHaveImproperIntersection(_PolyhedralBoundedSolidFace* faceARef,
+                                   _PolyhedralBoundedSolidFace* faceBRef,
+                                   const PolyhedralBoundedSolidFaceGeometry* geometryARef,
+                                   const PolyhedralBoundedSolidFaceGeometry* geometryBRef,
                                    const ToleranceContext& numericContext,
-                                   String* msg)
+                                   String* msgRef)
 {
     long int i;
     long int j;
     long int k;
-    _PolyhedralBoundedSolidHalfEdge* he;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
 
-    for ( i = 0; i < faceA->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = faceA->boundariesList.get(i);
-        for ( j = 0; j < loop->halfEdgesList.size(); j++ ) {
-            he = loop->halfEdgesList.get(j);
-            if ( geometryB->getPlane() != 0 &&
-                 vertexStrictlyInsideFace(he->startingVertex, faceB,
-                                          geometryB, numericContext) ) {
-                appendImproperIntersection(msg, faceA, faceB);
+    for ( i = 0; i < faceARef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = faceARef->getBoundariesList().get(i);
+        for ( j = 0; j < loopRef->getHalfEdgesList().size(); j++ ) {
+            heRef = loopRef->getHalfEdgesList().get(j);
+            if ( geometryBRef->getPlane() != 0 &&
+                 vertexStrictlyInsideFace(heRef->getStartingVertex(), faceBRef,
+                                          geometryBRef, numericContext) ) {
+                appendImproperIntersection(msgRef, faceARef, faceBRef);
                 return TRUE;
             }
-            if ( edgePiercesFaceInterior(he, faceB, geometryB,
+            if ( edgePiercesFaceInterior(heRef, faceBRef, geometryBRef,
                                          numericContext) ) {
-                appendImproperIntersection(msg, faceA, faceB);
+                appendImproperIntersection(msgRef, faceARef, faceBRef);
                 return TRUE;
             }
         }
     }
 
-    for ( i = 0; i < faceB->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = faceB->boundariesList.get(i);
-        for ( j = 0; j < loop->halfEdgesList.size(); j++ ) {
-            he = loop->halfEdgesList.get(j);
-            if ( geometryA->getPlane() != 0 &&
-                 vertexStrictlyInsideFace(he->startingVertex, faceA,
-                                          geometryA, numericContext) ) {
-                appendImproperIntersection(msg, faceA, faceB);
+    for ( i = 0; i < faceBRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = faceBRef->getBoundariesList().get(i);
+        for ( j = 0; j < loopRef->getHalfEdgesList().size(); j++ ) {
+            heRef = loopRef->getHalfEdgesList().get(j);
+            if ( geometryARef->getPlane() != 0 &&
+                 vertexStrictlyInsideFace(heRef->getStartingVertex(), faceARef,
+                                          geometryARef, numericContext) ) {
+                appendImproperIntersection(msgRef, faceARef, faceBRef);
                 return TRUE;
             }
-            if ( edgePiercesFaceInterior(he, faceA, geometryA,
+            if ( edgePiercesFaceInterior(heRef, faceARef, geometryARef,
                                          numericContext) ) {
-                appendImproperIntersection(msg, faceA, faceB);
+                appendImproperIntersection(msgRef, faceARef, faceBRef);
                 return TRUE;
             }
         }
     }
 
-    if ( facesAreCoplanar(faceA, faceB, geometryA->getPlane(),
-             geometryB->getPlane(), numericContext) ) {
-        int dominantCoordinate = dominantCoordinateForFace(faceA);
-        for ( i = 0; i < faceA->boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop* loopA = faceA->boundariesList.get(i);
-            for ( j = 0; j < loopA->halfEdgesList.size(); j++ ) {
-                _PolyhedralBoundedSolidHalfEdge* heA = loopA->halfEdgesList.get(j);
-                _PolyhedralBoundedSolidHalfEdge* heANext = heA->next();
-                if ( heANext == 0 ) {
+    if ( facesAreCoplanar(faceARef, faceBRef, geometryARef->getPlane(),
+             geometryBRef->getPlane(), numericContext) ) {
+        int dominantCoordinate = dominantCoordinateForFace(faceARef);
+        for ( i = 0; i < faceARef->getBoundariesList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidLoop* loopARef = faceARef->getBoundariesList().get(i);
+            for ( j = 0; j < loopARef->getHalfEdgesList().size(); j++ ) {
+                /// BORROW: result of `CircularArrayList::get`; valid in this function; never
+                /// deleted here.
+                _PolyhedralBoundedSolidHalfEdge* heARef = loopARef->getHalfEdgesList().get(j);
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+                /// function; never deleted here.
+                _PolyhedralBoundedSolidHalfEdge* heANextRef = heARef->next();
+                if ( heANextRef == 0 ) {
                     continue;
                 }
-                Vector2Dd a1 = projectPointTo2D(heA->startingVertex->position, dominantCoordinate);
-                Vector2Dd a2 = projectPointTo2D(heANext->startingVertex->position, dominantCoordinate);
+                Vector2Dd a1 = projectPointTo2D(heARef->getStartingVertex()->getPosition(), dominantCoordinate);
+                Vector2Dd a2 = projectPointTo2D(heANextRef->getStartingVertex()->getPosition(), dominantCoordinate);
 
-                for ( k = 0; k < faceB->boundariesList.size(); k++ ) {
-                    _PolyhedralBoundedSolidLoop* loopB = faceB->boundariesList.get(k);
-                    for ( long int m = 0; m < loopB->halfEdgesList.size(); m++ ) {
-                        _PolyhedralBoundedSolidHalfEdge* heB = loopB->halfEdgesList.get(m);
-                        _PolyhedralBoundedSolidHalfEdge* heBNext = heB->next();
-                        if ( heBNext == 0 ) {
+                for ( k = 0; k < faceBRef->getBoundariesList().size(); k++ ) {
+                    /// BORROW: result of `CircularArrayList::get`; valid in this function; never
+                    /// deleted here.
+                    _PolyhedralBoundedSolidLoop* loopBRef = faceBRef->getBoundariesList().get(k);
+                    for ( long int m = 0; m < loopBRef->getHalfEdgesList().size(); m++ ) {
+                        /// BORROW: result of `CircularArrayList::get`; valid in this function;
+                        /// never deleted here.
+                        _PolyhedralBoundedSolidHalfEdge* heBRef = loopBRef->getHalfEdgesList().get(m);
+                        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+                        /// function; never deleted here.
+                        _PolyhedralBoundedSolidHalfEdge* heBNextRef = heBRef->next();
+                        if ( heBNextRef == 0 ) {
                             continue;
                         }
-                        if ( heA->parentEdge == heB->parentEdge ) {
+                        if ( heARef->getParentEdge() == heBRef->getParentEdge() ) {
                             continue;
                         }
-                        Vector2Dd b1 = projectPointTo2D(heB->startingVertex->position, dominantCoordinate);
-                        Vector2Dd b2 = projectPointTo2D(heBNext->startingVertex->position, dominantCoordinate);
+                        Vector2Dd b1 = projectPointTo2D(heBRef->getStartingVertex()->getPosition(), dominantCoordinate);
+                        Vector2Dd b2 = projectPointTo2D(heBNextRef->getStartingVertex()->getPosition(), dominantCoordinate);
                         if ( segmentsIntersect2D(a1, a2, b1, b2, numericContext) &&
-                             !segmentSharesEndpoint(heA, heB) ) {
-                            appendImproperIntersection(msg, faceA, faceB);
+                             !segmentSharesEndpoint(heARef, heBRef) ) {
+                            appendImproperIntersection(msgRef, faceARef, faceBRef);
                             return TRUE;
                         }
                     }
@@ -591,6 +672,7 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateFacePointsAreCoplanar(
     Vector3Dd b;
     Vector3Dd n;
     double aDotB;
+    /// OWN: deleted in this function.
     InfinitePlane* facePlane = 0;
     long int j;
     long int k;
@@ -650,54 +732,59 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateFacePointsAreCoplanar(
 }
 
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::extractPointsFromFace(
-    _PolyhedralBoundedSolidFace* face,
+    _PolyhedralBoundedSolidFace* faceRef,
     ArrayList<Vector3Dd>& outPoints)
 {
     long int j;
 
-    for ( j = 0; j < face->boundariesList.size(); j++ ) {
-        _PolyhedralBoundedSolidLoop* loop;
-        _PolyhedralBoundedSolidHalfEdge* he;
-        _PolyhedralBoundedSolidHalfEdge* heStart;
+    for ( j = 0; j < faceRef->getBoundariesList().size(); j++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+        /// `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this function; never
+        /// deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef;
+        /// BORROW: `heRef`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heStartRef;
 
-        loop = face->boundariesList.get(j);
-        he = loop->boundaryStartHalfEdge;
-        if ( he == 0 ) {
+        loopRef = faceRef->getBoundariesList().get(j);
+        heRef = loopRef->getBoundaryStartHalfEdge();
+        if ( heRef == 0 ) {
             return FALSE;
         }
-        heStart = he;
+        heStartRef = heRef;
         do {
-            he = he->next();
-            if ( he == 0 ) {
+            heRef = heRef->next();
+            if ( heRef == 0 ) {
                 return FALSE;
             }
-            outPoints.add(he->startingVertex->position);
-        } while ( he != heStart );
+            outPoints.add(heRef->getStartingVertex()->getPosition());
+        } while ( heRef != heStartRef );
     }
     return TRUE;
 }
 
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateFaceIsPlanar(
-    _PolyhedralBoundedSolidFace* face)
+    _PolyhedralBoundedSolidFace* faceRef)
 {
-    return validateFaceIsPlanar(face,
-        PolyhedralBoundedSolidNumericPolicy::forFace(face));
+    return validateFaceIsPlanar(faceRef,
+        PolyhedralBoundedSolidNumericPolicy::forFace(faceRef));
 }
 
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateFaceIsPlanar(
-    _PolyhedralBoundedSolidFace* face,
+    _PolyhedralBoundedSolidFace* faceRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext)
 {
     ArrayList<Vector3Dd> points;
-    return extractPointsFromFace(face, points) &&
+    return extractPointsFromFace(faceRef, points) &&
         validateFacePointsAreCoplanar(points, numericContext);
 }
 
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateAllFacesPlanarityAndPlanes(
-    PolyhedralBoundedSolid* solid, String* msg)
+    PolyhedralBoundedSolid* solidRef, String* msgRef)
 {
-    return validateAllFacesPlanarityAndPlanes(solid,
-        PolyhedralBoundedSolidNumericPolicy::forSolid(solid), msg);
+    return validateAllFacesPlanarityAndPlanes(solidRef,
+        PolyhedralBoundedSolidNumericPolicy::forSolid(solidRef), msgRef);
 }
 
 /**
@@ -705,11 +792,11 @@ Applies the face-planarity and face-equation checks corresponding to
 [MANT1988].10.2.1 and [MANT1988].13.1 to every face of the solid.
 */
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateAllFacesPlanarityAndPlanes(
-    PolyhedralBoundedSolid* solid,
+    PolyhedralBoundedSolid* solidRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-    String* msg)
+    String* msgRef)
 {
-    return validateAllFacesPlanarityAndPlanes(solid, numericContext, FALSE, msg);
+    return validateAllFacesPlanarityAndPlanes(solidRef, numericContext, FALSE, msgRef);
 }
 
 /**
@@ -717,30 +804,32 @@ As the overload without the flag; with it, a face without area (below
 collapsedFaceAreaThreshold) needs no plane.
 */
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateAllFacesPlanarityAndPlanes(
-    PolyhedralBoundedSolid* solid,
+    PolyhedralBoundedSolid* solidRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
     BOOLEAN acceptingFacesWithoutArea,
-    String* msg)
+    String* msgRef)
 {
     long int i;
     BOOLEAN test = TRUE;
     double areaThreshold = collapsedFaceAreaThreshold(numericContext);
-    for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        if ( acceptingFacesWithoutArea && faceArea(face) < areaThreshold ) {
+    for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = solidRef->getPolygonsList().get(i);
+        if ( acceptingFacesWithoutArea && faceArea(faceRef) < areaThreshold ) {
             continue;
         }
-        if ( validateFaceIsPlanar(face, numericContext) ) {
-            InfinitePlane* plane = face->getContainingPlane();
+        if ( validateFaceIsPlanar(faceRef, numericContext) ) {
+            /// OWN: deleted in this function.
+            InfinitePlane* plane = faceRef->getContainingPlane();
             if ( plane == 0 ) {
-                append(msg, "  - Face [" + str(face->id) +
+                append(msgRef, "  - Face [" + str(faceRef->getId()) +
                     "] was not able to compute containing plane\n");
                 test = FALSE;
             }
             delete plane;
         }
         else {
-            append(msg, "  - Face [" + str(face->id) + "] is not coplanar\n");
+            append(msgRef, "  - Face [" + str(faceRef->getId()) + "] is not coplanar\n");
             test = FALSE;
         }
     }
@@ -748,10 +837,10 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateAllFacesPlanarityAndPl
 }
 
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateConsistentFaceOrientations(
-    PolyhedralBoundedSolid* solid, String* msg)
+    PolyhedralBoundedSolid* solidRef, String* msgRef)
 {
-    return validateConsistentFaceOrientations(solid,
-        PolyhedralBoundedSolidNumericPolicy::forSolid(solid), msg);
+    return validateConsistentFaceOrientations(solidRef,
+        PolyhedralBoundedSolidNumericPolicy::forSolid(solidRef), msgRef);
 }
 
 /**
@@ -761,21 +850,22 @@ compared against the normals of its neighbours through shared edges, and a
 face is flagged only when it is strongly opposed to all of them.
 */
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateConsistentFaceOrientations(
-    PolyhedralBoundedSolid* solid,
+    PolyhedralBoundedSolid* solidRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-    String* msg)
+    String* msgRef)
 {
     long int i;
     BOOLEAN test;
 
     (void)numericContext;
-    if ( solid == 0 || solid->getPolygonsList().size() == 0 ) {
+    if ( solidRef == 0 || solidRef->getPolygonsList().size() == 0 ) {
         return TRUE;
     }
     test = TRUE;
-    for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        if ( !faceAgreesWithNeighbours(face, msg) ) {
+    for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = solidRef->getPolygonsList().get(i);
+        if ( !faceAgreesWithNeighbours(faceRef, msgRef) ) {
             test = FALSE;
         }
     }
@@ -783,10 +873,10 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateConsistentFaceOrientat
 }
 
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateLoopsStrict(
-    PolyhedralBoundedSolid* solid, String* msg)
+    PolyhedralBoundedSolid* solidRef, String* msgRef)
 {
-    return validateLoopsStrict(solid,
-        PolyhedralBoundedSolidNumericPolicy::forSolid(solid), msg);
+    return validateLoopsStrict(solidRef,
+        PolyhedralBoundedSolidNumericPolicy::forSolid(solidRef), msgRef);
 }
 
 /**
@@ -795,35 +885,39 @@ by [MANT1988].10.2.1 and manipulated by the geometric tools of chapter
 [MANT1988].13.
 */
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateLoopsStrict(
-    PolyhedralBoundedSolid* solid,
+    PolyhedralBoundedSolid* solidRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-    String* msg)
+    String* msgRef)
 {
     ToleranceContext contact = contactContext(numericContext);
     long int i;
     long int j;
     long int k;
-    for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        InfinitePlane* plane = face->getContainingPlane();
+    for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = solidRef->getPolygonsList().get(i);
+        /// OWN: deleted in this function.
+        InfinitePlane* plane = faceRef->getContainingPlane();
         if ( plane == 0 ) {
-            append(msg, "  - Face [" + str(face->id) +
+            append(msgRef, "  - Face [" + str(faceRef->getId()) +
                 "] has no containing plane for strict checks.\n");
             return FALSE;
         }
         delete plane;
 
-        for ( j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(j);
-            if ( loopHasSelfIntersection(face, loop, contact, msg) ) {
+        for ( j = 0; j < faceRef->getBoundariesList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(j);
+            if ( loopHasSelfIntersection(faceRef, loopRef, contact, msgRef) ) {
                 return FALSE;
             }
         }
-        for ( j = 0; j < face->boundariesList.size(); j++ ) {
-            for ( k = j+1; k < face->boundariesList.size(); k++ ) {
-                if ( loopsIntersect(face, face->boundariesList.get(j),
-                                    face->boundariesList.get(k),
-                                    contact, msg) ) {
+        for ( j = 0; j < faceRef->getBoundariesList().size(); j++ ) {
+            for ( k = j+1; k < faceRef->getBoundariesList().size(); k++ ) {
+                if ( loopsIntersect(faceRef, faceRef->getBoundariesList().get(j),
+                                    faceRef->getBoundariesList().get(k),
+                                    contact, msgRef) ) {
                     return FALSE;
                 }
             }
@@ -833,10 +927,10 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateLoopsStrict(
 }
 
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateFaceIntersectionsStrict(
-    PolyhedralBoundedSolid* solid, String* msg)
+    PolyhedralBoundedSolid* solidRef, String* msgRef)
 {
-    return validateFaceIntersectionsStrict(solid,
-        PolyhedralBoundedSolidNumericPolicy::forSolid(solid), msg);
+    return validateFaceIntersectionsStrict(solidRef,
+        PolyhedralBoundedSolidNumericPolicy::forSolid(solidRef), msgRef);
 }
 
 /**
@@ -845,14 +939,14 @@ condition from [MANT1988].15.2, criterion 3, using predicates from chapter
 [MANT1988].13.
 */
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateFaceIntersectionsStrict(
-    PolyhedralBoundedSolid* solid,
+    PolyhedralBoundedSolid* solidRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-    String* msg)
+    String* msgRef)
 {
     ToleranceContext contact = contactContext(numericContext);
     int i;
     int j;
-    int n = solid->getPolygonsList().size();
+    int n = solidRef->getPolygonsList().size();
     BOOLEAN ok = TRUE;
     ArrayList<_PolyhedralBoundedSolidFace*> faces;
     ArrayList<PolyhedralBoundedSolidFaceGeometry*> geometry;
@@ -864,9 +958,9 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateFaceIntersectionsStric
     // a witness point that lies in both grown boxes: a vertex of one face
     // inside the other, the point where an edge pierces a face, or a
     // crossing of two coplanar edges.
-    PolyhedralBoundedSolidFaceGeometry::of(solid, geometry);
+    PolyhedralBoundedSolidFaceGeometry::of(solidRef, geometry);
     for ( i = 0; i < n; i++ ) {
-        faces.add(solid->getPolygonsList().get(i));
+        faces.add(solidRef->getPolygonsList().get(i));
         margin.add(geometry.get(i)->containmentMargin(
             contact.bigEpsilon()));
     }
@@ -877,7 +971,7 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateFaceIntersectionsStric
                 continue;
             }
             if ( facesHaveImproperIntersection(faces.get(i), faces.get(j),
-                     geometry.get(i), geometry.get(j), contact, msg) ) {
+                     geometry.get(i), geometry.get(j), contact, msgRef) ) {
                 ok = FALSE;
                 break;
             }
@@ -904,34 +998,40 @@ Area of a face: half the length of the Newell vector summed over all its
 loops, so inner loops (holes, oriented the other way) are subtracted.
 */
 double PolyhedralBoundedSolidGeometricValidator::faceArea(
-    _PolyhedralBoundedSolidFace* face)
+    _PolyhedralBoundedSolidFace* faceRef)
 {
     double nx = 0.0;
     double ny = 0.0;
     double nz = 0.0;
     long int i;
 
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        _PolyhedralBoundedSolidHalfEdge* start;
-        _PolyhedralBoundedSolidHalfEdge* he;
-        if ( loop == 0 || loop->boundaryStartHalfEdge == 0 ) {
+    for ( i = 0; i < faceRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(i);
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* startRef;
+        /// BORROW: `startRef`, `nextRef`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef;
+        if ( loopRef == 0 || loopRef->getBoundaryStartHalfEdge() == 0 ) {
             continue;
         }
-        start = loop->boundaryStartHalfEdge;
-        he = start;
+        startRef = loopRef->getBoundaryStartHalfEdge();
+        heRef = startRef;
         do {
-            _PolyhedralBoundedSolidHalfEdge* next = he->next();
-            if ( next == 0 ) {
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function;
+            /// never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* nextRef = heRef->next();
+            if ( nextRef == 0 ) {
                 break;
             }
-            Vector3Dd p = he->startingVertex->position;
-            Vector3Dd q = next->startingVertex->position;
+            Vector3Dd p = heRef->getStartingVertex()->getPosition();
+            Vector3Dd q = nextRef->getStartingVertex()->getPosition();
             nx += (p.y() - q.y()) * (p.z() + q.z());
             ny += (p.z() - q.z()) * (p.x() + q.x());
             nz += (p.x() - q.x()) * (p.y() + q.y());
-            he = next;
-        } while ( he != start );
+            heRef = nextRef;
+        } while ( heRef != startRef );
     }
     return 0.5 * sqrt(nx * nx + ny * ny + nz * nz);
 }
@@ -944,9 +1044,9 @@ collapsedFaceAreaThreshold. Small faces of shells that enclose volume
 (slivers of a tessellation) are not judged by this rule.
 */
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateNoCollapsedLaminae(
-    PolyhedralBoundedSolid* solid,
+    PolyhedralBoundedSolid* solidRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-    String* msg)
+    String* msgRef)
 {
     double threshold = collapsedFaceAreaThreshold(numericContext);
     // C++ port note: an identity TreeMap stands for Java's IdentityHashMap
@@ -957,37 +1057,49 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateNoCollapsedLaminae(
     long int j;
     long int k;
 
-    for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace* seed = solid->getPolygonsList().get(i);
-        if ( shellOf.containsKey(seed) ) {
+    for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* seedRef = solidRef->getPolygonsList().get(i);
+        if ( shellOf.containsKey(seedRef) ) {
             continue;
         }
+        /// OWN: handed to list `shells`.
         ArrayList<_PolyhedralBoundedSolidFace*>* shell =
             new ArrayList<_PolyhedralBoundedSolidFace*>();
         ArrayDeque<_PolyhedralBoundedSolidFace*> pending;
-        shellOf.put(seed, (int)shells.size());
-        pending.addLast(seed);
+        shellOf.put(seedRef, (int)shells.size());
+        pending.addLast(seedRef);
         while ( !pending.isEmpty() ) {
-            _PolyhedralBoundedSolidFace* face = pending.pollFirst();
-            shell->add(face);
-            for ( j = 0; j < face->boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop* loop =
-                    face->boundariesList.get(j);
-                for ( k = 0; k < loop->halfEdgesList.size(); k++ ) {
-                    _PolyhedralBoundedSolidHalfEdge* he =
-                        loop->halfEdgesList.get(k);
-                    _PolyhedralBoundedSolidHalfEdge* mate = 0;
-                    if ( he->parentEdge != 0 ) {
-                        mate = he->mirrorHalfEdge();
+            /// BORROW: result of `ArrayDeque::pollFirst`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidFace* faceRef = pending.pollFirst();
+            shell->add(faceRef);
+            for ( j = 0; j < faceRef->getBoundariesList().size(); j++ ) {
+                /// BORROW: result of `CircularArrayList::get`; valid in this function; never
+                /// deleted here.
+                _PolyhedralBoundedSolidLoop* loopRef =
+                    faceRef->getBoundariesList().get(j);
+                for ( k = 0; k < loopRef->getHalfEdgesList().size(); k++ ) {
+                    /// BORROW: result of `CircularArrayList::get`; valid in this function; never
+                    /// deleted here.
+                    _PolyhedralBoundedSolidHalfEdge* heRef =
+                        loopRef->getHalfEdgesList().get(k);
+                    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::mirrorHalfEdge`; valid
+                    /// in this function; never deleted here.
+                    _PolyhedralBoundedSolidHalfEdge* mateRef = 0;
+                    if ( heRef->getParentEdge() != 0 ) {
+                        mateRef = heRef->mirrorHalfEdge();
                     }
-                    if ( mate == 0 || mate->parentLoop == 0 ) {
+                    if ( mateRef == 0 || mateRef->getParentLoop() == 0 ) {
                         continue;
                     }
-                    _PolyhedralBoundedSolidFace* other =
-                        mate->parentLoop->parentFace;
-                    if ( other != 0 && !shellOf.containsKey(other) ) {
-                        shellOf.put(other, (int)shells.size());
-                        pending.addLast(other);
+                    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getParentFace`; valid in
+                    /// this function; never deleted here.
+                    _PolyhedralBoundedSolidFace* otherRef =
+                        mateRef->getParentLoop()->getParentFace();
+                    if ( otherRef != 0 && !shellOf.containsKey(otherRef) ) {
+                        shellOf.put(otherRef, (int)shells.size());
+                        pending.addLast(otherRef);
                     }
                 }
             }
@@ -996,14 +1108,15 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateNoCollapsedLaminae(
     }
 
     for ( i = 0; i < shells.size(); i++ ) {
-        ArrayList<_PolyhedralBoundedSolidFace*>* shell = shells.get(i);
-        if ( shell->size() != 2 ) {
+        /// BORROW: element of `shells`; valid in this function; never deleted here.
+        ArrayList<_PolyhedralBoundedSolidFace*>* shellRef = shells.get(i);
+        if ( shellRef->size() != 2 ) {
             continue;
         }
-        double area = faceArea(shell->get(0));
+        double area = faceArea(shellRef->get(0));
         if ( area < threshold ) {
-            append(msg, "  - Lamina of faces [" + str(shell->get(0)->id) +
-                "] and [" + str(shell->get(1)->id) + "] is collapsed: area " +
+            append(msgRef, "  - Lamina of faces [" + str(shellRef->get(0)->getId()) +
+                "] and [" + str(shellRef->get(1)->getId()) + "] is collapsed: area " +
                 Double::toString(area) + " < " + Double::toString(threshold) +
                 ".\n");
             ok = FALSE;
@@ -1016,32 +1129,35 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateNoCollapsedLaminae(
 }
 
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateNoCoincidentVertices(
-    PolyhedralBoundedSolid* solid,
+    PolyhedralBoundedSolid* solidRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& context,
-    String* msg)
+    String* msgRef)
 {
     long int i;
     long int j;
     BOOLEAN ok;
-    _PolyhedralBoundedSolidVertex* vi;
-    _PolyhedralBoundedSolidVertex* vj;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidVertex* viRef;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidVertex* vjRef;
 
     ok = TRUE;
-    for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
-        vi = solid->getVerticesList().get(i);
-        if ( vi == 0 ) {
+    for ( i = 0; i < solidRef->getVerticesList().size(); i++ ) {
+        viRef = solidRef->getVerticesList().get(i);
+        if ( viRef == 0 ) {
             continue;
         }
-        for ( j = i + 1; j < solid->getVerticesList().size(); j++ ) {
-            vj = solid->getVerticesList().get(j);
-            if ( vj == 0 ) {
+        for ( j = i + 1; j < solidRef->getVerticesList().size(); j++ ) {
+            vjRef = solidRef->getVerticesList().get(j);
+            if ( vjRef == 0 ) {
                 continue;
             }
             if ( PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
-                     vi->position, vj->position, context) ) {
-                String* position = vi->position.toString();
-                append(msg, "  coincident vertices: v" + str(vi->id) +
-                    " and v" + str(vj->id) + " at " + position->c_str() + "\n");
+                     viRef->getPosition(), vjRef->getPosition(), context) ) {
+                /// OWN: deleted in this function.
+                String* position = viRef->getPosition().toString();
+                append(msgRef, "  coincident vertices: v" + str(viRef->getId()) +
+                    " and v" + str(vjRef->getId()) + " at " + position->c_str() + "\n");
                 delete position;
                 ok = FALSE;
             }
@@ -1051,51 +1167,55 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateNoCoincidentVertices(
 }
 
 BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateUniqueFaceAndVertexIds(
-    PolyhedralBoundedSolid* solid, String* msg)
+    PolyhedralBoundedSolid* solidRef, String* msgRef)
 {
     BOOLEAN ok;
     long int i;
     long int j;
-    _PolyhedralBoundedSolidFace* fi;
-    _PolyhedralBoundedSolidFace* fj;
-    _PolyhedralBoundedSolidVertex* vi;
-    _PolyhedralBoundedSolidVertex* vj;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidFace* fiRef;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidFace* fjRef;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidVertex* viRef;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidVertex* vjRef;
 
     ok = TRUE;
 
-    for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        fi = solid->getPolygonsList().get(i);
-        if ( fi == 0 ) {
+    for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        fiRef = solidRef->getPolygonsList().get(i);
+        if ( fiRef == 0 ) {
             continue;
         }
-        if ( fi->id > solid->getMaxFaceId() ) {
-            append(msg, "  face id " + str(fi->id) + " exceeds maxFaceId=" +
-                str(solid->getMaxFaceId()) + "\n");
+        if ( fiRef->getId() > solidRef->getMaxFaceId() ) {
+            append(msgRef, "  face id " + str(fiRef->getId()) + " exceeds maxFaceId=" +
+                str(solidRef->getMaxFaceId()) + "\n");
             ok = FALSE;
         }
-        for ( j = i + 1; j < solid->getPolygonsList().size(); j++ ) {
-            fj = solid->getPolygonsList().get(j);
-            if ( fj != 0 && fi->id == fj->id ) {
-                append(msg, "  duplicate face id=" + str(fi->id) + "\n");
+        for ( j = i + 1; j < solidRef->getPolygonsList().size(); j++ ) {
+            fjRef = solidRef->getPolygonsList().get(j);
+            if ( fjRef != 0 && fiRef->getId() == fjRef->getId() ) {
+                append(msgRef, "  duplicate face id=" + str(fiRef->getId()) + "\n");
                 ok = FALSE;
             }
         }
     }
 
-    for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
-        vi = solid->getVerticesList().get(i);
-        if ( vi == 0 ) {
+    for ( i = 0; i < solidRef->getVerticesList().size(); i++ ) {
+        viRef = solidRef->getVerticesList().get(i);
+        if ( viRef == 0 ) {
             continue;
         }
-        if ( vi->id > solid->getMaxVertexId() ) {
-            append(msg, "  vertex id " + str(vi->id) + " exceeds maxVertexId=" +
-                str(solid->getMaxVertexId()) + "\n");
+        if ( viRef->getId() > solidRef->getMaxVertexId() ) {
+            append(msgRef, "  vertex id " + str(viRef->getId()) + " exceeds maxVertexId=" +
+                str(solidRef->getMaxVertexId()) + "\n");
             ok = FALSE;
         }
-        for ( j = i + 1; j < solid->getVerticesList().size(); j++ ) {
-            vj = solid->getVerticesList().get(j);
-            if ( vj != 0 && vi->id == vj->id ) {
-                append(msg, "  duplicate vertex id=" + str(vi->id) + "\n");
+        for ( j = i + 1; j < solidRef->getVerticesList().size(); j++ ) {
+            vjRef = solidRef->getVerticesList().get(j);
+            if ( vjRef != 0 && viRef->getId() == vjRef->getId() ) {
+                append(msgRef, "  duplicate vertex id=" + str(viRef->getId()) + "\n");
                 ok = FALSE;
             }
         }

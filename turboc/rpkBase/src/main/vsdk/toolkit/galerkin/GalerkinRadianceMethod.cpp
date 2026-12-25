@@ -186,7 +186,7 @@ GalerkinRadianceMethod::doStep(Scene *scene, bool backfaceCulling, double epsilo
     // Input: the direct potentials of the faces, recomputed for the first
     // iteration and after each change of the camera of an importance-driven
     // solve, and the radiometry of the scene
-    const bool directPotentialsUpdated = solver.getState()->importanceDriven
+    const bool directPotentialsUpdated = solver.getState()->getImportanceDriven()
         && ( solver.getIterationNumber() < 1 || scene->isCameraChanged() );
     if ( directPotentialsUpdated ) {
         Potential::updateDirectPotential(scene, backfaceCulling, epsilon);
@@ -262,7 +262,7 @@ GalerkinRadianceMethod::getStats() const {
     const GalerkinState &galerkinState = *solver.getState();
     const GalerkinRadiometry &radiometry = galerkinState.getRadiometry();
     appendStatsText(stats, &statsOffset, "Galerkin Radiosity Statistics:\n\n");
-    appendStatsText(stats, &statsOffset, "Iteration: %d\n\n", galerkinState.iterationNumber);
+    appendStatsText(stats, &statsOffset, "Iteration: %d\n\n", galerkinState.getIterationNumber());
     appendStatsText(stats, &statsOffset, "Nr. elements: %d\n", GalerkinElement::getNumberOfElements());
     appendStatsText(stats, &statsOffset, "clusters: %d\n", GalerkinElement::getNumberOfClusters());
     appendStatsText(stats, &statsOffset, "surface elements: %d\n\n", GalerkinElement::getNumberOfSurfaceElements());
@@ -273,15 +273,15 @@ GalerkinRadianceMethod::getStats() const {
     appendStatsText(stats, &statsOffset, "surface to surface: %d\n", Interaction::getNumOSurfTSurfInters());
     appendStatsText(stats, &statsOffset, "shadow hits: %lld\n", galerkinState.getShadowStatistics()->getShadowRays());
     appendStatsText(stats, &statsOffset, "shadow hits cached: %lld\n", galerkinState.getShadowStatistics()->getShadowCacheHits());
-    appendStatsText(stats, &statsOffset, "CPU time: %g secs.\n", galerkinState.cpuSeconds);
-    appendStatsText(stats, &statsOffset, "Minimum element area: %g m^2\n", radiometry.getTotalArea() * ((double)(galerkinState.relMinElemArea)));
+    appendStatsText(stats, &statsOffset, "CPU time: %g secs.\n", galerkinState.getCpuSeconds());
+    appendStatsText(stats, &statsOffset, "Minimum element area: %g m^2\n", radiometry.getTotalArea() * ((double)(galerkinState.getRelMinElemArea())));
     appendStatsText(stats, &statsOffset, "Link error threshold: %g %s\n\n",
-         (galerkinState.errorNorm == RADIANCE_ERROR ?
-                   M_PI * (galerkinState.relLinkErrorThreshold *
+         (galerkinState.getErrorNorm() == RADIANCE_ERROR ?
+                   M_PI * (galerkinState.getRelLinkErrorThreshold() *
                            toneMapOptions->getColorSpace().spectrumLuminance(radiometry.getMaxSelfEmittedRadiance().getR(), radiometry.getMaxSelfEmittedRadiance().getG(), radiometry.getMaxSelfEmittedRadiance().getB())) :
-                   galerkinState.relLinkErrorThreshold *
+                   galerkinState.getRelLinkErrorThreshold() *
                    toneMapOptions->getColorSpace().spectrumLuminance(radiometry.getMaxSelfEmittedPower().getR(), radiometry.getMaxSelfEmittedPower().getG(), radiometry.getMaxSelfEmittedPower().getB())),
-         (galerkinState.errorNorm == RADIANCE_ERROR ? "lux" : "lumen"));
+         (galerkinState.getErrorNorm() == RADIANCE_ERROR ? "lux" : "lumen"));
 
     return stats;
 }

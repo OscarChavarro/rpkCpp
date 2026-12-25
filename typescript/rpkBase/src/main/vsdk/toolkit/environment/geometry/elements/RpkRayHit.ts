@@ -40,8 +40,8 @@ export class RpkRayHit {
 
   private computeUv(inUv: Vector2Dd): boolean {
     if ((this.flags & RayHitFlag.UV) !== 0) {
-      inUv.x = this.uvParameters.x;
-      inUv.y = this.uvParameters.y;
+      inUv.setX(this.uvParameters.x());
+      inUv.setY(this.uvParameters.y());
       return true;
     }
 
@@ -49,10 +49,10 @@ export class RpkRayHit {
       const u = [0.0];
       const v = [0.0];
       this.patch.uv(this.point, u, v);
-      this.uvParameters.x = u[0] ?? 0.0;
-      this.uvParameters.y = v[0] ?? 0.0;
-      inUv.x = this.uvParameters.x;
-      inUv.y = this.uvParameters.y;
+      this.uvParameters.setX(u[0] ?? 0.0);
+      this.uvParameters.setY(v[0] ?? 0.0);
+      inUv.setX(this.uvParameters.x());
+      inUv.setY(this.uvParameters.y());
       this.flags |= RayHitFlag.UV;
       return true;
     }
@@ -76,7 +76,7 @@ export class RpkRayHit {
     const x = inX !== null ? inX : [new Vector3Dd()];
     const y = inY !== null ? inY : [new Vector3Dd()];
     const z = inZ !== null ? inZ : [new Vector3Dd()];
-    this.patch.interpolatedFrameAtUv(this.uvParameters.x, this.uvParameters.y, x, y, z, epsilon);
+    this.patch.interpolatedFrameAtUv(this.uvParameters.x(), this.uvParameters.y(), x, y, z, epsilon);
     return true;
   }
 
@@ -110,8 +110,8 @@ export class RpkRayHit {
     this.shadingFrame.setXAxis(localNormal);
     this.shadingFrame.setYAxis(localNormal);
     this.shadingFrame.setZAxis(localNormal);
-    this.uvParameters.x = 0.0;
-    this.uvParameters.y = 0.0;
+    this.uvParameters.setX(0.0);
+    this.uvParameters.setY(0.0);
 
     return this.hitInitialised();
   }
@@ -216,12 +216,12 @@ export class RpkRayHit {
   */
   public setUv(inUvOrU: Vector2Dd | number, inV?: number): void {
     if (inUvOrU instanceof Vector2Dd) {
-      this.setUv(inUvOrU.x, inUvOrU.y);
+      this.setUv(inUvOrU.x(), inUvOrU.y());
       return;
     }
 
-    this.uvParameters.x = inUvOrU;
-    this.uvParameters.y = inV as number;
+    this.uvParameters.setX(inUvOrU);
+    this.uvParameters.setY(inV as number);
     this.flags = (this.flags | RayHitFlag.UV)
       & ~(RayHitFlag.NORMAL | RayHitFlag.SHADING_FRAME);
   }
@@ -273,8 +273,8 @@ export class RpkRayHit {
     this.shadingFrame.setXAxis(other.shadingFrame.getXAxis());
     this.shadingFrame.setYAxis(other.shadingFrame.getYAxis());
     this.shadingFrame.setZAxis(other.shadingFrame.getZAxis());
-    this.uvParameters.x = other.uvParameters.x;
-    this.uvParameters.y = other.uvParameters.y;
+    this.uvParameters.setX(other.uvParameters.x());
+    this.uvParameters.setY(other.uvParameters.y());
     this.flags = other.flags;
   }
 

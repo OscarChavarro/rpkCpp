@@ -14,12 +14,12 @@
 #include "vsdk/toolkit/media/image/Image.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h"
 TriangleMeshGroup::TriangleMeshGroup()
-    : arrayAllocator(HeapArrayAllocator::getInstance()), preparedMeshCount(-1)
+    : arrayAllocatorRef(HeapArrayAllocator::getInstance()), preparedMeshCount(-1)
 {
 }
 
 TriangleMeshGroup::TriangleMeshGroup(const ArrayList<TriangleMesh>& meshes)
-    : meshes(meshes), arrayAllocator(HeapArrayAllocator::getInstance()),
+    : meshes(meshes), arrayAllocatorRef(HeapArrayAllocator::getInstance()),
       preparedMeshCount(-1)
 {
 }
@@ -27,7 +27,7 @@ TriangleMeshGroup::TriangleMeshGroup(const ArrayList<TriangleMesh>& meshes)
 TriangleMeshGroup::TriangleMeshGroup(const TriangleMeshGroup& group)
     : meshes(group.meshes),
       meshHierarchy(group.meshHierarchy),
-      arrayAllocator(group.arrayAllocator),
+      arrayAllocatorRef(group.arrayAllocatorRef),
       preparedMeshCount(group.preparedMeshCount)
 {
     for (int i = 0; i < 6; i++) preparedBounds[i] = group.preparedBounds[i];
@@ -51,29 +51,31 @@ void TriangleMeshGroup::takeOwnershipOfMeshResources()
     for (i = 0; i < meshes.size(); i++) {
         ArrayList<SimpleMaterial*>& materials = meshes.get(i).getMaterials();
         for (j = 0; j < materials.size(); j++) {
-            SimpleMaterial* material = materials.get(j);
-            if (material != NULL && !ownedMaterials.contains(material)) {
-                ownedMaterials.add(material);
+            /// BORROW: element of `materials`; valid in this function; never deleted here.
+            SimpleMaterial* materialRef = materials.get(j);
+            if (materialRef != NULL && !ownedMaterials.contains(materialRef)) {
+                ownedMaterials.add(materialRef);
             }
         }
         ArrayList<Image*>& textures = meshes.get(i).getTextures();
         for (j = 0; j < textures.size(); j++) {
-            Image* texture = textures.get(j);
-            if (texture != NULL && !ownedTextures.contains(texture)) {
-                ownedTextures.add(texture);
+            /// BORROW: element of `textures`; valid in this function; never deleted here.
+            Image* textureRef = textures.get(j);
+            if (textureRef != NULL && !ownedTextures.contains(textureRef)) {
+                ownedTextures.add(textureRef);
             }
         }
     }
 }
 
-void TriangleMeshGroup::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+void TriangleMeshGroup::setArrayAllocator(ArrayAllocator *inArrayAllocatorRef)
 {
-    arrayAllocator = inArrayAllocator;
+    arrayAllocatorRef = inArrayAllocatorRef;
 }
 
 ArrayAllocator *TriangleMeshGroup::getArrayAllocator() const
 {
-    return arrayAllocator;
+    return arrayAllocatorRef;
 }
 
 int TriangleMeshGroup::getSizeInBytes() const
@@ -95,9 +97,11 @@ void TriangleMeshGroup::prepareAccelerationStructures(TriangleMeshAccelerationMe
 {
     BOOLEAN changed = FALSE;
     for (long int i = 0; i < meshes.size(); i++) {
-        const TriangleAccelerationStructure* before = meshes.get(i).getAccelerationStructure();
+        /// BORROW: result of `TriangleMesh::getAccelerationStructure`; valid in this function;
+        /// never deleted here.
+        const TriangleAccelerationStructure* beforeRef = meshes.get(i).getAccelerationStructure();
         meshes.get(i).prepareAccelerationStructure(method);
-        if (meshes.get(i).getAccelerationStructure() != before) changed = TRUE;
+        if (meshes.get(i).getAccelerationStructure() != beforeRef) changed = TRUE;
     }
     if (method == TriangleMeshAccelerationMethod::BRUTE_FORCE) {
         if (preparedMeshCount != -1) preparedMeshCount = -1;
@@ -121,7 +125,7 @@ void TriangleMeshGroup::buildMeshHierarchy()
         TriangleAccelerationStructure::padBox(mm, mm + 3);
         for (int k = 0; k < 6; k++) boxes.add(mm[k]);
     }
-    meshHierarchy.setArrayAllocator(arrayAllocator);
+    meshHierarchy.setArrayAllocator(arrayAllocatorRef);
     meshHierarchy.build(boxes);
     for (int k = 0; k < 6; k++) preparedBounds[k] = bounds[k];
     preparedMeshCount = meshes.size();
@@ -132,10 +136,10 @@ const BinnedSahHierarchy* TriangleMeshGroup::getMeshHierarchy() const
     return preparedMeshCount == meshes.size() ? &meshHierarchy : (const BinnedSahHierarchy*)NULL;
 }
 
-BOOLEAN TriangleMeshGroup::getPreparedMinMax(double* outMinMax) const
+BOOLEAN TriangleMeshGroup::getPreparedMinMax(double* outMinMaxRef) const
 {
     if (preparedMeshCount >= 0 && preparedMeshCount == meshes.size()) {
-        for (int k = 0; k < 6; k++) outMinMax[k] = preparedBounds[k];
+        for (int k = 0; k < 6; k++) outMinMaxRef[k] = preparedBounds[k];
         return TRUE;
     }
     // Same combination as computeMinMaxPositions, from cached mesh bounds.
@@ -155,8 +159,8 @@ BOOLEAN TriangleMeshGroup::getPreparedMinMax(double* outMinMax) const
         if (mm[4] > maxY) maxY = mm[4];
         if (mm[5] > maxZ) maxZ = mm[5];
     }
-    outMinMax[0] = minX; outMinMax[1] = minY; outMinMax[2] = minZ;
-    outMinMax[3] = maxX; outMinMax[4] = maxY; outMinMax[5] = maxZ;
+    outMinMaxRef[0] = minX; outMinMaxRef[1] = minY; outMinMaxRef[2] = minZ;
+    outMinMaxRef[3] = maxX; outMinMaxRef[4] = maxY; outMinMaxRef[5] = maxZ;
     return TRUE;
 }
 
@@ -183,6 +187,7 @@ bounding box for current geometry.
 */
 double* TriangleMeshGroup::computeMinMaxPositions() const
 {
+    /// OWN: returned to the caller.
     double* minMax = new double[6];
 
     BOOLEAN first = TRUE;
@@ -190,6 +195,7 @@ double* TriangleMeshGroup::computeMinMaxPositions() const
     double maxX = -1e308, maxY = -1e308, maxZ = -1e308;
 
     for (long int i = 0; i < meshes.size(); i++) {
+        /// OWN: deleted in this function.
         double* mm = meshes.get(i).getMinMax();
         double x = mm[0], y = mm[1], z = mm[2];
         double X = mm[3], Y = mm[4], Z = mm[5];
@@ -243,6 +249,7 @@ Note that for each position in this array:
 */
 void TriangleMeshGroup::calculateMinMaxPositions() const
 {
+    /// OWN: deleted in this function.
     double* mm = computeMinMaxPositions();
     delete [] mm;
 }
@@ -269,18 +276,22 @@ hierarchy and, called for every mesh in order, the linear loop. Keeps the
 first (lowest index) mesh among equal distances, as the linear loop does.
 */
 class _TriangleMeshGroupClosestHit : public BinnedSahLeafVisitor {
-  public:
+  private:
     const ArrayList<TriangleMesh>& meshes;
     const Ray& ray;
-    RayQueryWorkspace* workspace;
+    /// BORROW: workspace of the calling thread, may be null; valid during the query.
+    RayQueryWorkspace* workspaceRef;
     RayHit bestHit;
     BOOLEAN hasBestHit;
     int bestMesh;
     int bestTriangle;
 
+  public:
+    /// BORROW: `inWorkspaceRef`: kept in attribute `workspaceRef` (see its owner); never deleted
+    /// here.
     _TriangleMeshGroupClosestHit(const ArrayList<TriangleMesh>& inMeshes, const Ray& inRay,
-        RayQueryWorkspace* inWorkspace)
-        : meshes(inMeshes), ray(inRay), workspace(inWorkspace), hasBestHit(FALSE),
+        RayQueryWorkspace* inWorkspaceRef)
+        : meshes(inMeshes), ray(inRay), workspaceRef(inWorkspaceRef), hasBestHit(FALSE),
           bestMesh(-1), bestTriangle(-1) {}
 
     void reset()
@@ -294,7 +305,7 @@ class _TriangleMeshGroupClosestHit : public BinnedSahLeafVisitor {
     {
         RayHit meshHit;
         int triangle = -1;
-        if (!meshes.get(mesh).doIntersectionFirstHit(ray, &meshHit, &triangle, workspace) || meshHit.getRay() == 0)
+        if (!meshes.get(mesh).doIntersectionFirstHit(ray, &meshHit, &triangle, workspaceRef) || meshHit.getRay() == 0)
             return;
         const double t = meshHit.getRay()->getT();
         if (t < inOutBestT || (t == inOutBestT && hasBestHit && mesh < bestMesh)) {
@@ -305,26 +316,33 @@ class _TriangleMeshGroupClosestHit : public BinnedSahLeafVisitor {
             hasBestHit = TRUE;
         }
     }
+
+    const RayHit& getBestHit() const { return bestHit; }
+    BOOLEAN hasHit() const { return hasBestHit; }
+    int getBestMesh() const { return bestMesh; }
+    int getBestTriangle() const { return bestTriangle; }
 };
 
-BOOLEAN TriangleMeshGroup::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+BOOLEAN TriangleMeshGroup::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const
 {
-    return doIntersectionFirstHit(inRay, outHit, (RayQueryWorkspace*)NULL);
+    return doIntersectionFirstHit(inRay, outHitRef, (RayQueryWorkspace*)NULL);
 }
 
-BOOLEAN TriangleMeshGroup::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit,
-    RayQueryWorkspace* workspace) const
+BOOLEAN TriangleMeshGroup::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef,
+    RayQueryWorkspace* workspaceRef) const
 {
     // In the heap, not on the stack (32 KB in the DOS programs)
-    RayQueryWorkspace* temporary = workspace != NULL ?
+    /// OWN: deleted in this function, handed to `workspaceRef`.
+    RayQueryWorkspace* temporary = workspaceRef != NULL ?
         (RayQueryWorkspace*)NULL : new RayQueryWorkspace();
-    RayQueryWorkspace* scratch = workspace != NULL ? workspace : temporary;
-    _TriangleMeshGroupClosestHit closest(meshes, inRay, scratch);
+    /// BORROW: parameter `workspaceRef`, `temporary`; valid in this function; never deleted here.
+    RayQueryWorkspace* scratchRef = workspaceRef != NULL ? workspaceRef : temporary;
+    _TriangleMeshGroupClosestHit closest(meshes, inRay, scratchRef);
     double minT = 1e308;
     BOOLEAN traversed = FALSE;
     if (preparedMeshCount >= 0 && preparedMeshCount == meshes.size()) {
         traversed = meshHierarchy.traverseClosest(inRay, closest, minT,
-            &scratch->getBinnedSah(), BinnedSahTraversalWorkspace::MESH_LEVEL);
+            &scratchRef->getBinnedSah(), BinnedSahTraversalWorkspace::MESH_LEVEL);
         if (!traversed) closest.reset();  // stack overflow: linear loop below
     }
     if (!traversed) {
@@ -337,18 +355,18 @@ BOOLEAN TriangleMeshGroup::doIntersectionFirstHit(const Ray& inRay, RayHit* outH
     }
     delete temporary;
 
-    if (!closest.hasBestHit) {
-        if (outHit != 0) {
-            outHit->setMeshIndex(-1);
-            outHit->setTriangleIndex(-1);
+    if (!closest.hasHit()) {
+        if (outHitRef != 0) {
+            outHitRef->setMeshIndex(-1);
+            outHitRef->setTriangleIndex(-1);
         }
         return FALSE;
     }
 
-    if (outHit != 0) {
-        outHit->clone(closest.bestHit);
-        outHit->setMeshIndex(closest.bestMesh);
-        outHit->setTriangleIndex(closest.bestTriangle);
+    if (outHitRef != 0) {
+        outHitRef->clone(closest.getBestHit());
+        outHitRef->setMeshIndex(closest.getBestMesh());
+        outHitRef->setTriangleIndex(closest.getBestTriangle());
     }
     return TRUE;
 }
@@ -358,28 +376,28 @@ Check the general interface contract in superclass method
 Geometry.doExtraInformation.
 @param inRay
 @param inT
-@param outData
+@param outDataRef
 */
-void TriangleMeshGroup::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
+void TriangleMeshGroup::doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const
 {
-    if (outData == 0) {
+    if (outDataRef == 0) {
         return;
     }
     // The mesh of the first-hit query, when outData carries it: only that
     // mesh is asked (TriangleMesh::doExtraInformation then tests only the
     // triangle), as the closest hit visitor would have filled it
-    const int mesh = outData->getMeshIndex();
+    const int mesh = outDataRef->getMeshIndex();
     if (mesh >= 0 && mesh < meshes.size()) {
         RayHit meshHit;
-        meshHit.setTriangleIndex(outData->getTriangleIndex());
+        meshHit.setTriangleIndex(outDataRef->getTriangleIndex());
         meshes.get(mesh).doExtraInformation(inRay, inT, &meshHit);
         if (meshHit.getRay() != 0 && meshHit.getTriangleIndex() >= 0) {
-            outData->clone(meshHit);
-            outData->setMeshIndex(mesh);
+            outDataRef->clone(meshHit);
+            outDataRef->setMeshIndex(mesh);
             return;
         }
     }
-    doIntersectionFirstHit(inRay.withT(inT), outData);
+    doIntersectionFirstHit(inRay.withT(inT), outDataRef);
 }
 
 /*
@@ -421,7 +439,7 @@ String TriangleMeshGroup::toString() const
 
 TriangleMeshGroup* TriangleMeshGroup::exportToTriangleMeshGroup()
 {
-    return this;
+    return new TriangleMeshGroup(*this);
 }
 
 const Class TriangleMeshGroup::CLASS = { "TriangleMeshGroup", &Surface::CLASS };

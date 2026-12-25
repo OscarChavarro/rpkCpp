@@ -39,7 +39,7 @@ export class BsdfComp {
     const useFlags = flags ?? ScatteringComponent.SCATTERING_ALL;
     for (let i = 0; i < ScatteringComponent.SCATTERING_COMPONENTS; i++) {
       if ((useFlags & (1 << i)) !== 0) {
-        this.comp[i]!.set(col.red, col.green, col.blue);
+        this.comp[i]!.set(col.getRed(), col.getGreen(), col.getBlue());
       }
     }
   }

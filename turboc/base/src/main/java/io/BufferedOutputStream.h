@@ -8,17 +8,22 @@
 
 class BufferedOutputStream : public OutputStream {
   protected:
-    OutputStream *outputStream;
+    /// BORROW: stream of the caller; must outlive this one, which closes it but never deletes it;
+    /// null once closed.
+    OutputStream *outputStreamRef;
 
   public:
-    explicit BufferedOutputStream(OutputStream *outputStream = NULL);
+    /// BORROW: `outputStreamRef`: stream of the caller; must outlive this one, which closes it but
+    /// never deletes it.
+    explicit BufferedOutputStream(OutputStream *outputStreamRef = NULL);
     ~BufferedOutputStream();
 
     void
     write(int value);
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     void
-    write(const unsigned char *buffer, int offset, int length);
+    write(const unsigned char *bufferRef, int offset, int length);
 
     void
     flush();

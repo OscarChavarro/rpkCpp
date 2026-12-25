@@ -52,10 +52,11 @@ public:
     };
 
     /**
-    @param solid solid to summarize (must not be null; throws
+    @param solidRef solid to summarize (must not be null; throws
     `IllegalArgumentException`, as Java)
     */
-    static PolyhedralBoundedSolidTopologySummary from(PolyhedralBoundedSolid* solid);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static PolyhedralBoundedSolidTopologySummary from(PolyhedralBoundedSolid* solidRef);
 
     int getFaceCount() const;
     int getEdgeCount() const;
@@ -77,7 +78,8 @@ private:
     int invalidEdgeAdjacencyCount;
     ArrayList<Shell> shells;
 
-    explicit PolyhedralBoundedSolidTopologySummary(PolyhedralBoundedSolid* solid);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    explicit PolyhedralBoundedSolidTopologySummary(PolyhedralBoundedSolid* solidRef);
 };
 
 #endif

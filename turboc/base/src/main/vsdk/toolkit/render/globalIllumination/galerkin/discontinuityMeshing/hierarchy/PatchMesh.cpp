@@ -10,7 +10,7 @@ PatchMesh::PatchMesh(
     const int inFaceIndex,
     const int inMaterialId,
     const int inIndex,
-    int *nextElementId):
+    int *nextElementIdRef):
     face(faces.getFace(inFaceIndex)),
     faceIndex(inFaceIndex),
     twinFaceIndex(faces.getTwin(inFaceIndex)),
@@ -28,7 +28,7 @@ PatchMesh::PatchMesh(
     sourcePolygonIndex(-1),
     discontinuities(),
     localMesh(NULL),
-    clusterNode(NULL)
+    clusterNodeRef(NULL)
 {
     // The face table keeps the emittance of the light sources (in units of power per area)
     if ( faces.isLightSource(faceIndex) ) {
@@ -50,16 +50,16 @@ PatchMesh::PatchMesh(
         }
     }
     if ( n == 3 ) {
-        roots[0] = new TriangleElement((*nextElementId)++, this, NULL, p[0], p[1], p[2]);
+        roots[0] = new TriangleElement((*nextElementIdRef)++, this, NULL, p[0], p[1], p[2]);
         numberOfRoots = 1;
     } else {
         // Shorter diagonal
         if ( p[2].subtract(p[0]).lengthSquared() <= p[3].subtract(p[1]).lengthSquared() ) {
-            roots[0] = new TriangleElement((*nextElementId)++, this, NULL, p[0], p[1], p[2]);
-            roots[1] = new TriangleElement((*nextElementId)++, this, NULL, p[0], p[2], p[3]);
+            roots[0] = new TriangleElement((*nextElementIdRef)++, this, NULL, p[0], p[1], p[2]);
+            roots[1] = new TriangleElement((*nextElementIdRef)++, this, NULL, p[0], p[2], p[3]);
         } else {
-            roots[0] = new TriangleElement((*nextElementId)++, this, NULL, p[0], p[1], p[3]);
-            roots[1] = new TriangleElement((*nextElementId)++, this, NULL, p[1], p[2], p[3]);
+            roots[0] = new TriangleElement((*nextElementIdRef)++, this, NULL, p[0], p[1], p[3]);
+            roots[1] = new TriangleElement((*nextElementIdRef)++, this, NULL, p[1], p[2], p[3]);
         }
         numberOfRoots = 2;
     }
@@ -95,8 +95,8 @@ PatchMesh::getMaterialId() const {
     return materialId;
 }
 
-ClusterNode *PatchMesh::getClusterNode() const { return clusterNode; }
-void PatchMesh::setClusterNode(ClusterNode *node) { clusterNode = node; }
+ClusterNode *PatchMesh::getClusterNode() const { return clusterNodeRef; }
+void PatchMesh::setClusterNode(ClusterNode *nodeRef) { clusterNodeRef = nodeRef; }
 
 int
 PatchMesh::getIndex() const {
@@ -133,23 +133,27 @@ PatchMesh::leafAt(const Vector2Dd &point) const {
     const double tolerance = face.getTolerance();
     int i;
     for ( i = 0; i < numberOfRoots; i++ ) {
-        const TriangleElement *leaf = roots[i]->leafAt(point, tolerance);
-        if ( leaf != NULL ) {
-            return leaf;
+        /// BORROW: result of `TriangleElement::leafAt`; valid in this function; never deleted here.
+        const TriangleElement *leafRef = roots[i]->leafAt(point, tolerance);
+        if ( leafRef != NULL ) {
+            return leafRef;
         }
     }
     // Outside by rounding: retry with a wider tolerance, then give the first root's leaf
     for ( i = 0; i < numberOfRoots; i++ ) {
-        const TriangleElement *leaf = roots[i]->leafAt(point, 1.0e3 * tolerance);
-        if ( leaf != NULL ) {
-            return leaf;
+        /// BORROW: result of `TriangleElement::leafAt`; valid in this function; never deleted here.
+        const TriangleElement *leafRef = roots[i]->leafAt(point, 1.0e3 * tolerance);
+        if ( leafRef != NULL ) {
+            return leafRef;
         }
     }
-    const TriangleElement *element = roots[0];
-    while ( !element->isLeaf() ) {
-        element = element->getChild(0);
+    /// BORROW: result of `TriangleElement::getChild`, element of `roots`; valid in this function;
+    /// never deleted here.
+    const TriangleElement *elementRef = roots[0];
+    while ( !elementRef->isLeaf() ) {
+        elementRef = elementRef->getChild(0);
     }
-    return element;
+    return elementRef;
 }
 
 const ArrayList<Vector2Dd> &

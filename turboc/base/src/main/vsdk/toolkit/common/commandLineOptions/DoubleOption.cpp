@@ -3,8 +3,8 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.h"
 #include "vsdk/toolkit/common/commandLineOptions/DoubleOption.h"
 
-DoubleOption::DoubleOption(const char *name, const char *valueName, const char *description, double defaultValue):
-    CommandLineOption(name, 1, valueName, description),
+DoubleOption::DoubleOption(const char *nameRef, const char *valueNameRef, const char *descriptionRef, double defaultValue):
+    CommandLineOption(nameRef, 1, valueNameRef, descriptionRef),
     defaultValue(defaultValue),
     value(defaultValue),
     ranged(FALSE),
@@ -30,18 +30,18 @@ DoubleOption::setMinimum(double minimumValue) {
 }
 
 BOOLEAN
-DoubleOption::parseValues(const String *values, CommandLineDiagnostics &diagnostics) {
+DoubleOption::parseValues(const String *valuesRef, CommandLineDiagnostics &diagnostics) {
     double parsed = 0.0;
-    if ( !CommandLineValueParser::parseDouble(values[0], &parsed) ) {
-        reportValueError(diagnostics, String("'") + values[0] + "' is not a number");
+    if ( !CommandLineValueParser::parseDouble(valuesRef[0], &parsed) ) {
+        reportValueError(diagnostics, String("'") + valuesRef[0] + "' is not a number");
         return FALSE;
     }
     if ( ranged && (parsed < minimum || (bounded && parsed > maximum)) ) {
         if ( !bounded ) {
-            reportValueError(diagnostics, values[0] + " is less than " + Double::toString(minimum));
+            reportValueError(diagnostics, valuesRef[0] + " is less than " + Double::toString(minimum));
             return FALSE;
         }
-        reportValueError(diagnostics, values[0] + " is outside [" + Double::toString(minimum) + ", "
+        reportValueError(diagnostics, valuesRef[0] + " is outside [" + Double::toString(minimum) + ", "
             + Double::toString(maximum) + "]");
         return FALSE;
     }

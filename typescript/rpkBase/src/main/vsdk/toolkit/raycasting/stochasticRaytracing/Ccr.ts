@@ -95,9 +95,9 @@ Initial guess for constant control radiance value
     }
 
     minRad.clear();
-    fMin.set(totalFluxColor.red, totalFluxColor.green, totalFluxColor.blue);
+    fMin.set(totalFluxColor.getRed(), totalFluxColor.getGreen(), totalFluxColor.getBlue());
 
-    maxRad.set(maxRadColor.red, maxRadColor.green, maxRadColor.blue);
+    maxRad.set(maxRadColor.getRed(), maxRadColor.getGreen(), maxRadColor.getBlue());
     fMax.scaledCopy(area[0]!, maxRadColor);
     fMax.subtract(fMax, totalFluxColor);
   }
@@ -218,16 +218,16 @@ method). Does so component wise
       for (let i = 0; i <= Ccr.NUMBER_OF_INTERVALS; i++) {
         switch (s) {
           case 0:
-            fc[i] = f[i]!.red;
-            radC[i] = rad[i]!.red;
+            fc[i] = f[i]!.getRed();
+            radC[i] = rad[i]!.getRed();
             break;
           case 1:
-            fc[i] = f[i]!.green;
-            radC[i] = rad[i]!.green;
+            fc[i] = f[i]!.getGreen();
+            radC[i] = rad[i]!.getGreen();
             break;
           case 2:
-            fc[i] = f[i]!.blue;
-            radC[i] = rad[i]!.blue;
+            fc[i] = f[i]!.getBlue();
+            radC[i] = rad[i]!.getBlue();
             break;
           default:
             break;
@@ -235,39 +235,39 @@ method). Does so component wise
       }
       switch (s) {
         case 0: {
-          const min = [minRad.red];
-          const max = [maxRad.red];
-          const fMinC = [fMin.red];
-          const fMaxC = [fMax.red];
+          const min = [minRad.getRed()];
+          const max = [maxRad.getRed()];
+          const fMinC = [fMin.getRed()];
+          const fMaxC = [fMax.getRed()];
           Ccr.refineComponent(min, max, fMinC, fMaxC, fc, radC);
-          minRad.red = min[0]!;
-          maxRad.red = max[0]!;
-          fMin.red = fMinC[0]!;
-          fMax.red = fMaxC[0]!;
+          minRad.setRed(min[0]!);
+          maxRad.setRed(max[0]!);
+          fMin.setRed(fMinC[0]!);
+          fMax.setRed(fMaxC[0]!);
           break;
         }
         case 1: {
-          const min = [minRad.green];
-          const max = [maxRad.green];
-          const fMinC = [fMin.green];
-          const fMaxC = [fMax.green];
+          const min = [minRad.getGreen()];
+          const max = [maxRad.getGreen()];
+          const fMinC = [fMin.getGreen()];
+          const fMaxC = [fMax.getGreen()];
           Ccr.refineComponent(min, max, fMinC, fMaxC, fc, radC);
-          minRad.green = min[0]!;
-          maxRad.green = max[0]!;
-          fMin.green = fMinC[0]!;
-          fMax.green = fMaxC[0]!;
+          minRad.setGreen(min[0]!);
+          maxRad.setGreen(max[0]!);
+          fMin.setGreen(fMinC[0]!);
+          fMax.setGreen(fMaxC[0]!);
           break;
         }
         case 2: {
-          const min = [minRad.blue];
-          const max = [maxRad.blue];
-          const fMinC = [fMin.blue];
-          const fMaxC = [fMax.blue];
+          const min = [minRad.getBlue()];
+          const max = [maxRad.getBlue()];
+          const fMinC = [fMin.getBlue()];
+          const fMaxC = [fMax.getBlue()];
           Ccr.refineComponent(min, max, fMinC, fMaxC, fc, radC);
-          minRad.blue = min[0]!;
-          maxRad.blue = max[0]!;
-          fMin.blue = fMinC[0]!;
-          fMax.blue = fMaxC[0]!;
+          minRad.setBlue(min[0]!);
+          maxRad.setBlue(max[0]!);
+          fMin.setBlue(fMinC[0]!);
+          fMax.setBlue(fMaxC[0]!);
           break;
         }
         default:
@@ -326,7 +326,7 @@ random walk radiosity
     beta.add(minRad, maxRad);
     beta.scale(0.5);
     beta.print(System.err);
-    System.err.printf(" (%g lux)", globalThis.Math.PI * colorSpace.spectrumLuminance(beta.red, beta.green, beta.blue));
+    System.err.printf(" (%g lux)", globalThis.Math.PI * colorSpace.spectrumLuminance(beta.getRed(), beta.getGreen(), beta.getBlue()));
     System.err.printf("\n");
     return beta;
   }

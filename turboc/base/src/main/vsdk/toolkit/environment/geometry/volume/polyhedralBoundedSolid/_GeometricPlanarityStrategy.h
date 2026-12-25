@@ -16,9 +16,10 @@ public:
     /// @param inAcceptingFacesWithoutArea true to let faces without area go without a plane
     explicit _GeometricPlanarityStrategy(BOOLEAN inAcceptingFacesWithoutArea);
 
-    virtual BOOLEAN validate(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`, `msgRef`: valid during the call; never deleted here.
+    virtual BOOLEAN validate(PolyhedralBoundedSolid* solidRef,
         const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-        String* msg);
+        String* msgRef);
 };
 
 #endif

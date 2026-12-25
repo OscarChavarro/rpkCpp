@@ -18,118 +18,124 @@ _MgfTokenValidator::isAsciiGraph(int value) {
 Skip integer in string
 */
 const char *
-_MgfTokenValidator::skipInt(const char *text)
+_MgfTokenValidator::skipInt(const char *textRef)
 {
     int index = 0;
-    while ( Character::isSpace(text[index]) ) {
+    while ( Character::isSpace(textRef[index]) ) {
         index++;
     }
-    if ( text[index] == '-' || text[index] == '+' ) {
+    if ( textRef[index] == '-' || textRef[index] == '+' ) {
         index++;
     }
-    if ( !Character::isDigit(text[index]) ) {
+    if ( !Character::isDigit(textRef[index]) ) {
         return NULL;
     }
     do {
         index++;
-    } while (Character::isDigit(text[index]) );
-    return &text[index];
+    } while (Character::isDigit(textRef[index]) );
+    return &textRef[index];
 }
 
 /**
 Skip double in string
 */
 const char *
-_MgfTokenValidator::skipFloat(const char *text)
+_MgfTokenValidator::skipFloat(const char *textRef)
 {
     int startIndex = 0;
-    while ( Character::isSpace(text[startIndex]) ) {
+    while ( Character::isSpace(textRef[startIndex]) ) {
         startIndex++;
     }
-    if ( text[startIndex] == '-' || text[startIndex] == '+' ) {
+    if ( textRef[startIndex] == '-' || textRef[startIndex] == '+' ) {
         startIndex++;
     }
     int currentIndex = startIndex;
-    while ( Character::isDigit(text[currentIndex]) ) {
+    while ( Character::isDigit(textRef[currentIndex]) ) {
         currentIndex++;
     }
-    if ( text[currentIndex] == '.' ) {
+    if ( textRef[currentIndex] == '.' ) {
         currentIndex++;
         startIndex++;
-        while ( Character::isDigit(text[currentIndex]) ) {
+        while ( Character::isDigit(textRef[currentIndex]) ) {
             currentIndex++;
         }
     }
     if ( currentIndex == startIndex ) {
         return NULL;
     }
-    if ( text[currentIndex] == 'e' || text[currentIndex] == 'E' ) {
-        return skipInt(&text[currentIndex + 1]);
+    if ( textRef[currentIndex] == 'e' || textRef[currentIndex] == 'E' ) {
+        return skipInt(&textRef[currentIndex + 1]);
     }
-    return &text[currentIndex];
+    return &textRef[currentIndex];
 }
 
 /**
 Check integer format
 */
 BOOLEAN
-_MgfTokenValidator::isInt(const char *text)
+_MgfTokenValidator::isInt(const char *textRef)
 {
-    const char *cp = skipInt(text);
-    return cp != NULL && *cp == '\0';
+    /// BORROW: result of `_MgfTokenValidator::skipInt`; valid in this function; never deleted here.
+    const char *cpRef = skipInt(textRef);
+    return cpRef != NULL && *cpRef == '\0';
 }
 
 /**
 Check integer format with delimiter set
 */
 BOOLEAN
-_MgfTokenValidator::isIntDelimited(const char *text, const char *delimiters)
+_MgfTokenValidator::isIntDelimited(const char *textRef, const char *delimitersRef)
 {
-    const char *cp = skipInt(text);
-    return cp != NULL && strchr(delimiters, *cp) != NULL;
+    /// BORROW: result of `_MgfTokenValidator::skipInt`; valid in this function; never deleted here.
+    const char *cpRef = skipInt(textRef);
+    return cpRef != NULL && strchr(delimitersRef, *cpRef) != NULL;
 }
 
 /**
 Check double format
 */
 BOOLEAN
-_MgfTokenValidator::isFloat(const char *text)
+_MgfTokenValidator::isFloat(const char *textRef)
 {
-    const char *cp = skipFloat(text);
-    return cp != NULL && *cp == '\0';
+    /// BORROW: result of `_MgfTokenValidator::skipFloat`; valid in this function; never deleted
+    /// here.
+    const char *cpRef = skipFloat(textRef);
+    return cpRef != NULL && *cpRef == '\0';
 }
 
 /**
 Check integer format with delimiter set
 */
 BOOLEAN
-_MgfTokenValidator::isFloatDelimited(const char *text, const char *delimiters)
+_MgfTokenValidator::isFloatDelimited(const char *textRef, const char *delimitersRef)
 {
-    const char *cp = skipFloat(text);
-    return cp != NULL && strchr(delimiters, *cp) != NULL;
+    /// BORROW: result of `_MgfTokenValidator::skipFloat`; valid in this function; never deleted
+    /// here.
+    const char *cpRef = skipFloat(textRef);
+    return cpRef != NULL && strchr(delimitersRef, *cpRef) != NULL;
 }
 
 /**
 Check for legal identifier name
 */
 BOOLEAN
-_MgfTokenValidator::isName(const char *text)
+_MgfTokenValidator::isName(const char *textRef)
 {
     int index = 0;
-    while ( text[index] == '_' ) {
+    while ( textRef[index] == '_' ) {
         // skip leading underscores
         index++;
     }
-    if ( !_MgfTokenValidator::isAsciiCode(text[index]) || !Character::isLetter(text[index]) ) {
+    if ( !_MgfTokenValidator::isAsciiCode(textRef[index]) || !Character::isLetter(textRef[index]) ) {
         // start with a letter
         return FALSE;
     }
     int tokenIndex = index + 1;
-    while ( _MgfTokenValidator::isAsciiCode(text[tokenIndex]) && _MgfTokenValidator::isAsciiGraph(text[tokenIndex]) ) {
+    while ( _MgfTokenValidator::isAsciiCode(textRef[tokenIndex]) && _MgfTokenValidator::isAsciiGraph(textRef[tokenIndex]) ) {
         // all visible characters
         tokenIndex++;
     }
-    return text[tokenIndex] == '\0'; // ending in nul
+    return textRef[tokenIndex] == '\0'; // ending in nul
 }
 
 BOOLEAN

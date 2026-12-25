@@ -57,7 +57,9 @@ class NiederreiterCore {
   private:
     // DIMENSION rows of numberOfBits direction numbers, of the constant table
     // given to the constructor
-    const IndexType *directionNumbers;
+    /// BORROW: rows of the constant table of the caller; must outlive this object; never deleted
+    /// here.
+    const IndexType *directionNumbersRef;
     unsigned numberOfBits;
     IndexType skip;
     IndexType nBitsPow;
@@ -78,37 +80,42 @@ class NiederreiterCore {
     IndexType component(unsigned c, IndexType i) const;
 
   public:
+    /// BORROW: `directionNumbersRef`: kept in attribute `directionNumbersRef` (see its owner);
+    /// never deleted here.
     NiederreiterCore(
-        const IndexType *directionNumbers,
+        const IndexType *directionNumbersRef,
         unsigned numberOfBits,
         IndexType skip,
         IndexType nBitsPow,
         IndexType nBitsPow1);
 
-    void sample(IndexType n, IndexType point[]) const;
+    /// BORROW: `pointRef`: valid during the call; never deleted here.
+    void sample(IndexType n, IndexType pointRef[]) const;
 
+    /// BORROW: `indexRef`, `pointRef`: valid during the call; never deleted here.
     BOOLEAN nextInRange(
-        IndexType *index,
+        IndexType *indexRef,
         int direction,
         int nmsb,
         IndexType msb1,
         IndexType rmsb2,
-        IndexType point[]) const;
+        IndexType pointRef[]) const;
 
     IndexType radicalInverse(IndexType n) const;
 
-    void foldSample(IndexType *xi1, IndexType *xi2) const;
+    /// BORROW: `xi1Ref`, `xi2Ref`: valid during the call; never deleted here.
+    void foldSample(IndexType *xi1Ref, IndexType *xi2Ref) const;
 };
 
 template <class IndexType>
 inline
 NiederreiterCore<IndexType>::NiederreiterCore(
-    const IndexType *directionNumbers,
+    const IndexType *directionNumbersRef,
     unsigned numberOfBits,
     IndexType skip,
     IndexType nBitsPow,
     IndexType nBitsPow1):
-    directionNumbers(directionNumbers), numberOfBits(numberOfBits), skip(skip), nBitsPow(nBitsPow),
+    directionNumbersRef(directionNumbersRef), numberOfBits(numberOfBits), skip(skip), nBitsPow(nBitsPow),
     nBitsPow1(nBitsPow1), wordMask((nBitsPow << 1) - 1)
 {
 }
@@ -127,7 +134,7 @@ out in memory)
 template <class IndexType>
 inline IndexType
 NiederreiterCore<IndexType>::directionNumber(unsigned c, unsigned bitIndex) const {
-    return directionNumbers[c * numberOfBits + bitIndex];
+    return directionNumbersRef[c * numberOfBits + bitIndex];
 }
 
 template <class IndexType>
@@ -169,7 +176,7 @@ NiederreiterCore<IndexType>::component(unsigned c, IndexType i) const {
 
 template <class IndexType>
 inline void
-NiederreiterCore<IndexType>::sample(IndexType n, IndexType point[]) const {
+NiederreiterCore<IndexType>::sample(IndexType n, IndexType pointRef[]) const {
     IndexType i = wrap(n + skip);
     IndexType p0 = 0;
     IndexType p1 = 0;
@@ -184,10 +191,10 @@ NiederreiterCore<IndexType>::sample(IndexType n, IndexType point[]) const {
         p3 ^= directionNumber(3, bitIndex);
         i &= i - 1;
     }
-    point[0] = p0;
-    point[1] = p1;
-    point[2] = p2;
-    point[3] = p3;
+    pointRef[0] = p0;
+    pointRef[1] = p1;
+    pointRef[2] = p2;
+    pointRef[3] = p3;
 }
 
 /**
@@ -207,12 +214,12 @@ and point are left unchanged
 template <class IndexType>
 inline BOOLEAN
 NiederreiterCore<IndexType>::nextInRange(
-    IndexType *index,
+    IndexType *indexRef,
     int direction,
     int nmsb,
     IndexType msb1,
     IndexType rmsb2,
-    IndexType point[]) const
+    IndexType pointRef[]) const
 {
     IndexType step = ((IndexType)1) << nmsb;
     const IndexType mask = step - 1;
@@ -220,7 +227,7 @@ NiederreiterCore<IndexType>::nextInRange(
     msb1 &= mask;
     rmsb2 &= rmask;
 
-    IndexType i = wrap(*index + skip);
+    IndexType i = wrap(*indexRef + skip);
     if ( direction >= 0 ) {
         i = (((i & mask) <= msb1 ? i : wrap(i + mask)) & ~mask) | msb1;
     } else {
@@ -251,8 +258,8 @@ NiederreiterCore<IndexType>::nextInRange(
         inRange = (component1 & rmask) == rmsb2 ? TRUE : FALSE;
     }
 
-    sample(wrap(c - skip), point);
-    *index = wrap(c - skip);
+    sample(wrap(c - skip), pointRef);
+    *indexRef = wrap(c - skip);
     return TRUE;
 }
 
@@ -283,9 +290,9 @@ significant bits are set to 01 first, so the point is not on a cell boundary
 */
 template <class IndexType>
 inline void
-NiederreiterCore<IndexType>::foldSample(IndexType *xi1, IndexType *xi2) const {
-    IndexType u = wrap(*xi1);
-    IndexType v = wrap(*xi2);
+NiederreiterCore<IndexType>::foldSample(IndexType *xi1Ref, IndexType *xi2Ref) const {
+    IndexType u = wrap(*xi1Ref);
+    IndexType v = wrap(*xi2Ref);
     IndexType d;
     IndexType m;
 
@@ -303,8 +310,8 @@ NiederreiterCore<IndexType>::foldSample(IndexType *xi1, IndexType *xi2) const {
         d = wrap(d << 1);
     }
 
-    *xi1 = u;
-    *xi2 = v;
+    *xi1Ref = u;
+    *xi2Ref = v;
 }
 
 #endif

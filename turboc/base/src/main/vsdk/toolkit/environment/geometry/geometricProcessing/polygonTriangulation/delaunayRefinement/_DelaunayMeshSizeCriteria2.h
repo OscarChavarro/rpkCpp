@@ -58,10 +58,11 @@ public:
   /** Quality of a face, and priority of its division. */
   class Quality
   {
-  public:
+  private:
     double squaredSine;   // of the minimum angle
     double relativeSize;  // squared, 1 is the bound
 
+  public:
     Quality() : squaredSine(0), relativeSize(0) {}
 
     double size() const { return relativeSize; }
@@ -74,6 +75,11 @@ public:
     // q1<q2 means q1 is prioritized over q2
     // ( q1 == *this, q2 == q )
     BOOLEAN operator<(const Quality& q) const;
+
+    double getSquaredSine() const { return squaredSine; }
+    void setSquaredSine(double value) { squaredSine = value; }
+    double getRelativeSize() const { return relativeSize; }
+    void setRelativeSize(double value) { relativeSize = value; }
   };
 
   class IsBad: public _DelaunayMeshCriteria2::IsBad
@@ -94,7 +100,9 @@ public:
      * `squaredSine` is the one of the angle between the two longest edges, that is the smallest
      * one of the triangle.
      */
-    _TriangleBadness operator()(_DelaunayMeshFaceBase2* fh,
+    /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
+    _TriangleBadness operator()(_DelaunayMeshFaceBase2* fhRef,
                                 Quality& q) const;
   };
 

@@ -1,8 +1,8 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/commandLineOptions/FlagOption.h"
 
-FlagOption::FlagOption(const char *name, const char *description, BOOLEAN defaultValue, BOOLEAN negatable):
-    CommandLineOption(name, 0, "", description),
+FlagOption::FlagOption(const char *nameRef, const char *descriptionRef, BOOLEAN defaultValue, BOOLEAN negatable):
+    CommandLineOption(nameRef, 0, "", descriptionRef),
     defaultValue(defaultValue),
     value(defaultValue),
     negatable(negatable)

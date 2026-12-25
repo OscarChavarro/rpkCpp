@@ -49,21 +49,29 @@ class ImagePersistenceTarga : public FilePersistenceElement {
     short pixelDepth;
     short imageDescriptor;
 
-    const char* open(const File& srcFile, char* message, int messageSize);
-    static BOOLEAN readByte(InputStream& dis, int* value);
-    static BOOLEAN readShortLE(InputStream& dis, int* value);
+    /// BORROW: `messageRef`: buffer of the caller for the text of the problem; it may be the
+    /// returned value; never deleted here.
+    /// BORROW (return): null when it was read, else a string constant or the given buffer; never
+    /// deleted by the caller.
+    const char* open(const File& srcFile, char* messageRef, int messageSize);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static BOOLEAN readByte(InputStream& dis, int* valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static BOOLEAN readShortLE(InputStream& dis, int* valueRef);
     int bytesPerPixel() const;
-    static BOOLEAN readPixel(InputStream& dis, unsigned char* pixel,
+    /// BORROW: `pixelRef`: valid during the call; never deleted here.
+    static BOOLEAN readPixel(InputStream& dis, unsigned char* pixelRef,
                           int length);
     BOOLEAN readUncompressed(InputStream& dis);
     BOOLEAN readRunLength(InputStream& dis);
     int imageRow(int fileRow) const;
     BOOLEAN openOrReport(const File& inFileFd);
 
-  public:
+  private:
     /// The pixels as red, green, blue (and alpha) bytes, in the order of the file
     ArrayList<unsigned char> pixels;
 
+  public:
     ImagePersistenceTarga();
 
     BOOLEAN rgbFormatSupported(const String& fileExtension) const;
@@ -106,6 +114,7 @@ class ImagePersistenceTarga : public FilePersistenceElement {
     @return the image, owned by the caller, or null if the file is not a
     targa image this class reads
     */
+    /// OWN (return): new object; the caller deletes it.
     RGBImageUncompressed* importRGB(const File& inFileFd);
 
     /**
@@ -113,7 +122,10 @@ class ImagePersistenceTarga : public FilePersistenceElement {
     @return the image, owned by the caller, or null if the file is not a
     targa image this class reads
     */
+    /// OWN (return): new object; the caller deletes it.
     RGBAImageUncompressed* importRGBA(const File& inFileFd);
+
+    const ArrayList<unsigned char> &getPixels() const { return pixels; }
 };
 
 #endif

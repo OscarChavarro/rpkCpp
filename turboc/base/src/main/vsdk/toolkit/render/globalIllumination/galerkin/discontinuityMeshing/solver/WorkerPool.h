@@ -38,7 +38,8 @@ class WorkerPool {
     int getNumberOfWorkers() const;
 
     /** Runs the task on every worker, in worker order */
-    void run(Task *task);
+    /// BORROW: `taskRef`: valid during the call; never deleted here.
+    void run(Task *taskRef);
 };
 
 #endif

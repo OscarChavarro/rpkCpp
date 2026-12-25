@@ -14,7 +14,9 @@ points to one of them or to a named context (it never owns).
 */
 class _MgfMaterialRegistry {
   private:
+    /// ARENA: material of the `ownedMaterials` list; deleted in `deleteNamedMaterials`.
     HashMap<String, _MgfMaterialContext *> namedMaterials;
+    /// OWN: elements deleted in `_MgfMaterialRegistry::deleteNamedMaterials`.
     ArrayList<_MgfMaterialContext *> ownedMaterials;
 
     void deleteNamedMaterials();
@@ -25,7 +27,9 @@ class _MgfMaterialRegistry {
 
     _MgfMaterialContext defaultMaterialContext;
     _MgfMaterialContext unNamedMaterialContext;
-    _MgfMaterialContext *currentMaterialContext;
+    /// ARENA: material of `ownedMaterials`, or the unnamed one of this object; valid until `reset`;
+    /// may be null.
+    _MgfMaterialContext *currentMaterialContextRef;
 
   public:
 
@@ -33,19 +37,28 @@ class _MgfMaterialRegistry {
     ~_MgfMaterialRegistry();
 
     // The named context, or null when none has that name
+    /// ARENA (return): material of the `ownedMaterials` list, or null; valid until `reset`; never
+    /// deleted by the caller.
     _MgfMaterialContext *find(const String &name) const;
 
     // Creates and registers a new context for a name that find() does not know
+    /// ARENA (return): new material of the `ownedMaterials` list; deleted by the registry; never
+    /// deleted by the caller.
     _MgfMaterialContext *create(const String &name);
 
     // The context the material entities change
+    /// ARENA (return): material of the registry, or null; valid until `reset`; never deleted by the
+    /// caller.
     _MgfMaterialContext *getCurrentMaterialContext() const;
-    void setCurrent(_MgfMaterialContext *material);
+    /// ARENA: `materialRef`: material of this registry, or null; never deleted here.
+    void setCurrent(_MgfMaterialContext *materialRef);
 
     // The default material: a perfect two-sided black absorber
     const _MgfMaterialContext &getDefaultMaterialContext() const;
 
     // The unnamed context, cleared to the default material, becomes the current one
+    /// ARENA (return): the unnamed material, an attribute of the registry; valid while it lives;
+    /// never deleted by the caller.
     _MgfMaterialContext *selectUnnamed();
 
     void reset();

@@ -3,35 +3,35 @@
 
 #ifdef RAYTRACING_ENABLED
 const CommandLineChoice GeneralOptions::RADIANCE_METHODS[] = {
-    {"galerkin", GALERKIN, "Galerkin radiosity"},
-    {"discontinuity-meshing", DISCONTINUITY_MESHING, "Hierarchical radiosity with discontinuity meshing"},
-    {"stochastic-jacobi", STOCHASTIC_JACOBI, "Stochastic Jacobi radiosity"},
-    {"random-walk", RANDOM_WALK, "Random walk radiosity"},
-    {"photon-map", PHOTON_MAP, "Photon map"}
+    CommandLineChoice("galerkin", GALERKIN, "Galerkin radiosity"),
+    CommandLineChoice("discontinuity-meshing", DISCONTINUITY_MESHING, "Hierarchical radiosity with discontinuity meshing"),
+    CommandLineChoice("stochastic-jacobi", STOCHASTIC_JACOBI, "Stochastic Jacobi radiosity"),
+    CommandLineChoice("random-walk", RANDOM_WALK, "Random walk radiosity"),
+    CommandLineChoice("photon-map", PHOTON_MAP, "Photon map")
 };
 const int GeneralOptions::RADIANCE_METHOD_COUNT = 5;
 #else
 const CommandLineChoice GeneralOptions::RADIANCE_METHODS[] = {
-    {"galerkin", GALERKIN, "Galerkin radiosity"},
-    {"discontinuity-meshing", DISCONTINUITY_MESHING, "Hierarchical radiosity with discontinuity meshing"}
+    CommandLineChoice("galerkin", GALERKIN, "Galerkin radiosity"),
+    CommandLineChoice("discontinuity-meshing", DISCONTINUITY_MESHING, "Hierarchical radiosity with discontinuity meshing")
 };
 const int GeneralOptions::RADIANCE_METHOD_COUNT = 2;
 #endif
 
 // The names in the second column of the comments are the ones of Raytrace::rayTraceCreate
 const CommandLineChoice GeneralOptions::RAYTRACING_METHODS[] = {
-    {"none", NO_RAYTRACING, "No pixel-based radiance computation"},
-    {"ray-casting", RAY_CASTING, "Ray casting of the radiance solution"},
-    {"ray-matting", RAY_MATTING, "Ray matting"},
-    {"stochastic-raytracing", STOCHASTIC_RAYTRACING, "Stochastic raytracing and final gathers"},
-    {"bidirectional-path-tracing", BIDIRECTIONAL_PATH_TRACING, "Bidirectional path tracing"}
+    CommandLineChoice("none", NO_RAYTRACING, "No pixel-based radiance computation"),
+    CommandLineChoice("ray-casting", RAY_CASTING, "Ray casting of the radiance solution"),
+    CommandLineChoice("ray-matting", RAY_MATTING, "Ray matting"),
+    CommandLineChoice("stochastic-raytracing", STOCHASTIC_RAYTRACING, "Stochastic raytracing and final gathers"),
+    CommandLineChoice("bidirectional-path-tracing", BIDIRECTIONAL_PATH_TRACING, "Bidirectional path tracing")
 };
 
 const CommandLineChoice GeneralOptions::SCENE_ACCELERATIONS[] = {
-    {"wald2007", WALD2007_ACCELERATION, "Binned SAH bounding volume hierarchy"},
-    {"voxel", VOXEL_ACCELERATION, "RenderPark's voxel grid"},
-    {"bruteforce", BRUTE_FORCE_ACCELERATION, "No spatial index: every patch is tested"},
-    {"legacy", LEGACY_VOXEL_ACCELERATION, "RenderPark's original voxel grid, kept for comparison"}
+    CommandLineChoice("wald2007", WALD2007_ACCELERATION, "Binned SAH bounding volume hierarchy"),
+    CommandLineChoice("voxel", VOXEL_ACCELERATION, "RenderPark's voxel grid"),
+    CommandLineChoice("bruteforce", BRUTE_FORCE_ACCELERATION, "No spatial index: every patch is tested"),
+    CommandLineChoice("legacy", LEGACY_VOXEL_ACCELERATION, "RenderPark's original voxel grid, kept for comparison")
 };
 
 GeneralOptions::GeneralOptions():

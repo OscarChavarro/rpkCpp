@@ -35,8 +35,8 @@ export class EyeSampler extends Sampler {
       VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "EyeSampler::sample", "Not first node in path ?!");
     }
 
-    newNode.depth = 0;
-    newNode.rayType = PathRayType.STOPS;
+    newNode.setDepth(0);
+    newNode.setRayType(PathRayType.STOPS);
 
     const hit = newNode.hit;
 
@@ -50,20 +50,20 @@ export class EyeSampler extends Sampler {
     hit.setFlags(newFlags);
     hit.setShadingFrame(right, down, camera.getFront());
 
-    newNode.normal = newNode.hit.getNormal();
-    newNode.geometricFactor = 1.0;
+    newNode.setNormal(newNode.hit.getNormal());
+    newNode.setGeometricFactor(1.0);
 
-    newNode.pdfFromPrev = 1.0;
+    newNode.setPdfFromPrev(1.0);
 
-    newNode.pdfFromNext = 0.0;
+    newNode.setPdfFromNext(0.0);
 
     newNode.useBsdf = null;
     newNode.inBsdf = null;
     newNode.outBsdf = null;
 
-    newNode.accUsedComponents = 0;
+    newNode.setAccUsedComponents(0);
 
-    newNode.accumulatedRussianRouletteFactors = 1.0;
+    newNode.setAccumulatedRussianRouletteFactors(1.0);
 
     return true;
   }

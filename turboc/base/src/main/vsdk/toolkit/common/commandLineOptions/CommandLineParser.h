@@ -62,6 +62,8 @@ class CommandLineParser {
     String operandsUsage;
     String description;
     CommandLineStandardOptions standardOptions;
+    /// BORROW: elements are `standardOptions` and the groups of the caller; they must outlive this
+    /// parser; never deleted here.
     ArrayList<CommandLineOptionGroup *> groups;
     int minimumOperands;
     int maximumOperands;
@@ -77,9 +79,17 @@ class CommandLineParser {
     BOOLEAN haveSameName(const String &a, const String &b) const;
     static BOOLEAN isSpelledWithLetter(const CommandLineOption &option, char letter);
     BOOLEAN clash(const CommandLineOption &a, const CommandLineOption &b) const;
+    /// BORROW (return): option of one of the groups, or null; valid while its group lives; never
+    /// deleted by the caller.
     CommandLineOption *findLongOption(const String &name) const;
+    /// BORROW (return): option of one of the groups, or null; valid while its group lives; never
+    /// deleted by the caller.
     CommandLineOption *findNativeOption(const String &name) const;
+    /// BORROW (return): option of one of the groups, or null; valid while its group lives; never
+    /// deleted by the caller.
     CommandLineOption *findShortOption(char letter) const;
+    /// BORROW (return): option of one of the groups, or null; valid while its group lives; never
+    /// deleted by the caller.
     CommandLineOption *findSingleDashOption(const String &argument) const;
     void checkOptionDeclaration(const CommandLineOption &option) const;
     String nearestSpelling(const String &spelling) const;
@@ -111,17 +121,19 @@ class CommandLineParser {
 
   public:
     /**
-    @param programName the name the help and the messages use
-    @param operandsUsage the operands in the usage line, as
+    @param programNameRef the name the help and the messages use
+    @param operandsUsageRef the operands in the usage line, as
     `[options] SCENE.mgf`
     */
-    CommandLineParser(const char *programName, const char *operandsUsage);
+    /// BORROW: `programNameRef`, `operandsUsageRef`: valid during the call; never deleted here.
+    CommandLineParser(const char *programNameRef, const char *operandsUsageRef);
     ~CommandLineParser();
 
     /**
     A paragraph that the help writes below the usage line
     */
-    void setDescription(const char *text);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    void setDescription(const char *textRef);
 
     /**
     The number of operands the program takes, `maximum` may be
@@ -159,7 +171,8 @@ class CommandLineParser {
     /**
     Parses `argv[1]` to `argv[argc - 1]` (`argv[0]` is the program)
     */
-    CommandLineParseResult parse(int argc, char **argv);
+    /// BORROW: `argvRef`: valid during the call; never deleted here.
+    CommandLineParseResult parse(int argc, char **argvRef);
 
     /**
     Parses a list of arguments that does not hold the program name
@@ -182,7 +195,8 @@ class CommandLineParser {
     error (exit code 2); the warnings otherwise.
     @return TRUE when the program must exit now with `*exitCode`
     */
-    static BOOLEAN reportOutcome(const CommandLineParser &parser, const CommandLineParseResult &result, int *exitCode);
+    /// BORROW: `exitCodeRef`: valid during the call; never deleted here.
+    static BOOLEAN reportOutcome(const CommandLineParser &parser, const CommandLineParseResult &result, int *exitCodeRef);
 };
 
 #endif

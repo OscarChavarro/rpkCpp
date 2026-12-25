@@ -25,6 +25,7 @@ class SimpleMaterial : public Entity, public Material {
 
   public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     /// Resolves the `instanceOf` inherited from both `Entity` and `Material`
@@ -97,10 +98,17 @@ class SimpleMaterial : public Entity, public Material {
 
     String toString() const;
 
+    /// OWN (return): new object; the caller deletes it.
     Material *copy() const;
-    Material *translate(Vector3Dd *vector);
-    Material *rotate(Vector3Dd *vector);
-    Material *scale(Vector3Dd *vector);
+    /// BORROW: `vectorRef`: valid during the call; never deleted here.
+    /// BORROW (return): this object; never deleted by the caller.
+    Material *translate(Vector3Dd *vectorRef);
+    /// BORROW: `vectorRef`: valid during the call; never deleted here.
+    /// BORROW (return): this object; never deleted by the caller.
+    Material *rotate(Vector3Dd *vectorRef);
+    /// BORROW: `vectorRef`: valid during the call; never deleted here.
+    /// BORROW (return): this object; never deleted by the caller.
+    Material *scale(Vector3Dd *vectorRef);
 };
 
 #endif

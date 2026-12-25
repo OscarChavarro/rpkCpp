@@ -18,10 +18,13 @@ class IntegerOption : public CommandLineOption {
     BOOLEAN bounded;
 
   protected:
-    BOOLEAN parseValues(const String *values, CommandLineDiagnostics &diagnostics);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    BOOLEAN parseValues(const String *valuesRef, CommandLineDiagnostics &diagnostics);
 
   public:
-    IntegerOption(const char *name, const char *valueName, const char *description, int defaultValue);
+    /// BORROW: `nameRef`, `valueNameRef`, `descriptionRef`: valid during the call; never deleted
+    /// here.
+    IntegerOption(const char *nameRef, const char *valueNameRef, const char *descriptionRef, int defaultValue);
 
     /**
     Values outside [minimum, maximum] are errors

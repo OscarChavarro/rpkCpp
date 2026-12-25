@@ -11,9 +11,9 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/Cpp98Support.h"
 class Vector2Dd {
-public:
-    double x;
-    double y;
+private:
+    double x_;
+    double y_;
 
 private:
     static unsigned int hashDouble(double val) {
@@ -26,23 +26,23 @@ private:
     }
 
 public:
-    Vector2Dd() : x(0.0), y(0.0) {}
-    Vector2Dd(double x, double y) : x(x), y(y) {}
+    Vector2Dd() : x_(0.0), y_(0.0) {}
+    Vector2Dd(double x, double y) : x_(x), y_(y) {}
 
     static Vector2Dd copyOf(const Vector2Dd& other) { return Vector2Dd(other); }
 
-    Vector2Dd multiply(double a) const { return Vector2Dd(a * x, a * y); }
-    double length() const { return sqrt(x * x + y * y); }
-    Vector2Dd add(const Vector2Dd& b) const { return Vector2Dd(x + b.x, y + b.y); }
-    Vector2Dd subtract(const Vector2Dd& b) const { return Vector2Dd(x - b.x, y - b.y); }
+    Vector2Dd multiply(double a) const { return Vector2Dd(a * x_, a * y_); }
+    double length() const { return sqrt(x_ * x_ + y_ * y_); }
+    Vector2Dd add(const Vector2Dd& b) const { return Vector2Dd(x_ + b.x_, y_ + b.y_); }
+    Vector2Dd subtract(const Vector2Dd& b) const { return Vector2Dd(x_ - b.x_, y_ - b.y_); }
 
     /**
     Square of the length (the dot product with itself)
     */
-    double lengthSquared() const { return x * x + y * y; }
+    double lengthSquared() const { return x_ * x_ + y_ * y_; }
 
-    Vector2Dd withX(double nx) const { return Vector2Dd(nx, y); }
-    Vector2Dd withY(double ny) const { return Vector2Dd(x, ny); }
+    Vector2Dd withX(double nx) const { return Vector2Dd(nx, y_); }
+    Vector2Dd withY(double ny) const { return Vector2Dd(x_, ny); }
 
     BOOLEAN epsilonEquals(const Vector2Dd& other) const { return epsilonEquals(other, 1e-6); }
     BOOLEAN epsilonEquals(const Vector2Dd& other, double epsilon) const {
@@ -50,17 +50,23 @@ public:
             Logger::reportMessage("Vector2Dd", Logger::ERROR, "epsilonEquals", "epsilon must be >= 0");
             throw VSDKFatalException("epsilon must be >= 0");
         }
-        return Cpp98Support::abs(x - other.x) <= epsilon && Cpp98Support::abs(y - other.y) <= epsilon;
+        return Cpp98Support::abs(x_ - other.x_) <= epsilon && Cpp98Support::abs(y_ - other.y_) <= epsilon;
     }
 
-    BOOLEAN operator==(const Vector2Dd& other) const { return x == other.x && y == other.y; }
+    BOOLEAN operator==(const Vector2Dd& other) const { return x_ == other.x_ && y_ == other.y_; }
     BOOLEAN equals(const Vector2Dd& other) const { return (*this) == other; }
     int hashCode() const {
-        unsigned int result = hashDouble(x);
-        result = 31u * result + hashDouble(y);
+        unsigned int result = hashDouble(x_);
+        result = 31u * result + hashDouble(y_);
         return (int)result;
     }
+    /// OWN (return): new object; the caller deletes it.
     String* toString() const;
+
+    double x() const { return x_; }
+    void setX(double value) { x_ = value; }
+    double y() const { return y_; }
+    void setY(double value) { y_ = value; }
 };
 
 /** Equality of the elements of ArrayList (see vsdkEquals in Objects.h) */

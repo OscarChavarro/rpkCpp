@@ -30,9 +30,9 @@ RevisedTumblinRushmeierToneMap::~RevisedTumblinRushmeierToneMap() {
 void
 RevisedTumblinRushmeierToneMap::initParameters(const ToneMappingContext &toneMapOptions) {
     // World adaptation L_wa, used again by every mapping in Equation (17)
-    lwaRTR = toneMapOptions.realWorldAdaptionLuminance;
-    const double maximumDisplayLuminance = toneMapOptions.maximumDisplayLuminance;
-    const double maximumDisplayContrast = toneMapOptions.maximumDisplayContrast;
+    lwaRTR = toneMapOptions.getRealWorldAdaptionLuminance();
+    const double maximumDisplayLuminance = toneMapOptions.getMaximumDisplayLuminance();
+    const double maximumDisplayContrast = toneMapOptions.getMaximumDisplayContrast();
 
     // Display adaptation L_da = L_dmax / sqrt(C_max), as [TUMB1993](14)
     ldaRTR = maximumDisplayLuminance / Math::sqrt(maximumDisplayContrast);

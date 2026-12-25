@@ -18,8 +18,10 @@ factor was computed with shadow rays (PARTIAL) or without (VISIBLE). Stored with
 */
 class TriangleLink {
   private:
-    TriangleElement *receiver;
-    TriangleElement *source;
+    /// ARENA: element that owns this link; deleted with its patch mesh.
+    TriangleElement *receiverRef;
+    /// ARENA: element of the tree of its `PatchMesh`; deleted with the patch mesh.
+    TriangleElement *sourceRef;
     double formFactor;
     double minimumPointFormFactor;
     double maximumPointFormFactor;
@@ -27,16 +29,20 @@ class TriangleLink {
     ShadowRegions::Visibility visibility;
 
   public:
+    /// ARENA: `inReceiverRef`, `inSourceRef`: element of the tree of its `PatchMesh`; deleted with
+    /// the patch mesh.
     TriangleLink(
-        TriangleElement *inReceiver,
-        TriangleElement *inSource,
+        TriangleElement *inReceiverRef,
+        TriangleElement *inSourceRef,
         double inFormFactor,
         double inMinimumPointFormFactor,
         double inMaximumPointFormFactor,
         double inUnoccludedFormFactor,
         ShadowRegions::Visibility inVisibilityQuery);
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; deleted with the patch mesh.
     TriangleElement *getReceiver() const;
+    /// ARENA (return): element of the tree of its `PatchMesh`; deleted with the patch mesh.
     TriangleElement *getSource() const;
     double getFormFactor() const;
     double getMinimumPointFormFactor() const;

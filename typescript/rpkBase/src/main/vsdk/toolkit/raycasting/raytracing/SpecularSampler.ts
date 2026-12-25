@@ -67,7 +67,7 @@ export class SpecularSampler extends SurfaceSampler {
       reflect = true;
       pdfDir *= avgReflectance / avgScattering;
 
-      dir = ScatteringFrame.idealReflection(thisNode.inDirT, thisNode.normal);
+      dir = ScatteringFrame.idealReflection(thisNode.getInDirT(), thisNode.getNormal());
     }
     else {
       // REFRACT
@@ -81,8 +81,8 @@ export class SpecularSampler extends SurfaceSampler {
       const outIndex = thisNode.outBsdf === null ? 1.0 : thisNode.outBsdf.getRefractionIndex();
 
       dir = ScatteringFrame.idealRefraction(
-        thisNode.inDirT,
-        thisNode.normal,
+        thisNode.getInDirT(),
+        thisNode.getNormal(),
         inIndex,
         outIndex,
         dummyBoolean);
@@ -105,22 +105,22 @@ export class SpecularSampler extends SurfaceSampler {
       dir,
       pdfDir,
       epsilon)) {
-      thisNode.rayType = PathRayType.STOPS;
+      thisNode.setRayType(PathRayType.STOPS);
       return false;
     }
 
     // Fill in bsdf evaluation. This is just reflectance or transmittance
     // No components yet here !!
     if (reflect) {
-      thisNode.bsdfEval = new ColorRgbMutable(reflectance);
+      thisNode.setBsdfEval(new ColorRgbMutable(reflectance));
     }
     else {
-      thisNode.bsdfEval = new ColorRgbMutable(transmittance);
+      thisNode.setBsdfEval(new ColorRgbMutable(transmittance));
     }
 
     // Fill in probability for previous node, normally not yet used
     if (this.computeFromNextPdf && prevNode !== null) {
-      const cosI = thisNode.normal.dotProduct(thisNode.inDirF);
+      const cosI = thisNode.getNormal().dotProduct(thisNode.getInDirF());
 
       // prevPdf : new->this->prev pdf evaluation
       // normal direction is handled by the evalPdf routine
@@ -128,8 +128,8 @@ export class SpecularSampler extends SurfaceSampler {
       const pdfRR = avgScattering;
       const pdfDirI = pdfDir;
 
-      prevNode.rrPdfFromNext = pdfRR;
-      prevNode.pdfFromNext = thisNode.previousAreaDensity(pdfDirI, cosI);
+      prevNode.setRrPdfFromNext(pdfRR);
+      prevNode.setPdfFromNext(thisNode.previousAreaDensity(pdfDirI, cosI));
     }
 
     return true; // Node filled in

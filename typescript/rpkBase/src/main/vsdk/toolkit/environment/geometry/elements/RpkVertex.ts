@@ -54,9 +54,9 @@ export class RpkVertex {
         // Before the scene's face table exists (loading) every face is black
         if (faceColors !== null) {
           const patchColor = faceColors.get(this.patches[i]!.getFaceIndex());
-          r += patchColor.red;
-          g += patchColor.green;
-          b += patchColor.blue;
+          r += patchColor.getRed();
+          g += patchColor.getGreen();
+          b += patchColor.getBlue();
         }
       }
       this.color.set(r, g, b);
@@ -66,9 +66,9 @@ export class RpkVertex {
     if (numberOfPatches > 0) {
       const invPatchCount = 1.0 / numberOfPatches;
       this.color.set(
-        this.color.red * invPatchCount,
-        this.color.green * invPatchCount,
-        this.color.blue * invPatchCount);
+        this.color.getRed() * invPatchCount,
+        this.color.getGreen() * invPatchCount,
+        this.color.getBlue() * invPatchCount);
     }
   }
 

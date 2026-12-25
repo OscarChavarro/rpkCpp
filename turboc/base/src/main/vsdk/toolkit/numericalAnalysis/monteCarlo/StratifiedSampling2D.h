@@ -34,8 +34,10 @@ class StratifiedSampling2D {
     int xStratum;
     int yStratum;
 
-    static void getNumberOfDivisions(int samples, int *divs1, int *divs2);
-    static double sampleUnitInterval(SplitMix64Sequence *sequence);
+    /// BORROW: `divs1Ref`, `divs2Ref`: valid during the call; never deleted here.
+    static void getNumberOfDivisions(int samples, int *divs1Ref, int *divs2Ref);
+    /// BORROW: `sequenceRef`: valid during the call; never deleted here.
+    static double sampleUnitInterval(SplitMix64Sequence *sequenceRef);
 
   public:
     explicit StratifiedSampling2D(int nrSamples);
@@ -44,7 +46,8 @@ class StratifiedSampling2D {
     Writes the next sample to x1 (horizontal) and x2 (vertical), drawing from
     sequence, or from Rand48::drand48 when sequence is null
     */
-    void sample(double *x1, double *x2, SplitMix64Sequence *sequence = NULL);
+    /// BORROW: `x1Ref`, `x2Ref`, `sequenceRef`: valid during the call; never deleted here.
+    void sample(double *x1Ref, double *x2Ref, SplitMix64Sequence *sequenceRef = NULL);
 };
 
 #endif

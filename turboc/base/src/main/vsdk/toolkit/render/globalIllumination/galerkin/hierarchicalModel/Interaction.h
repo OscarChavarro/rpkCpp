@@ -31,10 +31,14 @@ class Interaction {
     static int numOSurfTClustInters;
     static int numOSurfTSurfInters;
 
-    GalerkinLinkTable *table;
+    /// BORROW: link table that owns this handle; outlives it; never deleted here.
+    GalerkinLinkTable *tableRef;
     int row;
 
-    static Interaction *allocateLike(const Interaction *interaction);
+    /// BORROW: `interactionRef`: valid during the call; never deleted here.
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction::release`.
+    static Interaction *allocateLike(const Interaction *interactionRef);
 
     // Not copyable: declared, not defined
     Interaction(const Interaction &);
@@ -44,21 +48,33 @@ class Interaction {
     /** A handle without row; the table attaches its handles to their rows */
     Interaction();
 
-    void attach(GalerkinLinkTable *inTable, int inRow);
+    /// BORROW: `inTableRef`: kept in attribute `tableRef` (see its owner); never deleted here.
+    void attach(GalerkinLinkTable *inTableRef, int inRow);
 
+    /// BORROW (return): attribute `tableRef`; never deleted by the caller.
     GalerkinLinkTable *getTable() const;
     int getRow() const;
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     GalerkinElement *getReceiverElement() const;
-    void setReceiverElement(GalerkinElement *element);
+    /// BORROW: `elementRef`: valid during the call; never deleted here.
+    void setReceiverElement(GalerkinElement *elementRef);
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     GalerkinElement *getSourceElement() const;
-    void setSourceElement(GalerkinElement *element);
+    /// BORROW: `elementRef`: valid during the call; never deleted here.
+    void setSourceElement(GalerkinElement *elementRef);
 
     /**
     Coupling coefficients, stored top to bottom, left to right: the
     coefficients of the row (getCoefficientsPerLink of the table)
     */
+    /// BORROW (return): result of `GalerkinLinkTable::getCoefficients`; never deleted by the
+    /// caller.
     double *getK();
+    /// BORROW (return): result of `GalerkinLinkTable::getCoefficients`; never deleted by the
+    /// caller.
     const double *getK() const;
 
     double getDeltaK() const;
@@ -80,11 +96,15 @@ class Interaction {
     static int getNumOSurfTSurfInters();
 
     /** A new counted link in the link table of the state */
+    /// BORROW: `galerkinStateRef`, `inReceiverElementRef`, `inSourceElementRef`, `inKRef`: valid
+    /// during the call; never deleted here.
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction::release`.
     static Interaction *create(
-        const GalerkinState *galerkinState,
-        GalerkinElement *inReceiverElement,
-        GalerkinElement *inSourceElement,
-        const double *inK,
+        const GalerkinState *galerkinStateRef,
+        GalerkinElement *inReceiverElementRef,
+        GalerkinElement *inSourceElementRef,
+        const double *inKRef,
         double inDeltaK,
         unsigned char iNumOBasisFnctnORecv,
         unsigned char iNumOBasisFnctnOSrc,
@@ -95,26 +115,36 @@ class Interaction {
     A cleared row of the link table of the state, not counted, for a link
     under construction; give it back with releaseWork
     */
-    static Interaction *createWork(const GalerkinState *galerkinState);
-    static void releaseWork(Interaction *interaction);
+    /// BORROW: `galerkinStateRef`: valid during the call; never deleted here.
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction::release`.
+    static Interaction *createWork(const GalerkinState *galerkinStateRef);
+    /// BORROW: `interactionRef`: valid during the call; never deleted here.
+    static void releaseWork(Interaction *interactionRef);
 
     /** Uncounts the link and gives back its row */
-    static void interactionDestroy(Interaction *interaction);
+    /// BORROW: `interactionRef`: valid during the call; never deleted here.
+    static void interactionDestroy(Interaction *interactionRef);
     /** Gives back the row of a link without uncounting it (destruction of the hierarchy) */
-    static void release(Interaction *interaction);
-    static Interaction *interactionDuplicate(const Interaction *interaction);
-    static void countCreated(const Interaction *interaction);
+    /// BORROW: `interactionRef`: valid during the call; never deleted here.
+    static void release(Interaction *interactionRef);
+    /// BORROW: `interactionRef`: valid during the call; never deleted here.
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction::release`.
+    static Interaction *interactionDuplicate(const Interaction *interactionRef);
+    /// BORROW: `interactionRef`: valid during the call; never deleted here.
+    static void countCreated(const Interaction *interactionRef);
 };
 
 inline void
-Interaction::attach(GalerkinLinkTable *inTable, int inRow) {
-    table = inTable;
+Interaction::attach(GalerkinLinkTable *inTableRef, int inRow) {
+    tableRef = inTableRef;
     row = inRow;
 }
 
 inline GalerkinLinkTable *
 Interaction::getTable() const {
-    return table;
+    return tableRef;
 }
 
 inline int
@@ -124,74 +154,74 @@ Interaction::getRow() const {
 
 inline GalerkinElement *
 Interaction::getReceiverElement() const {
-    const int number = table->getReceiver(row);
-    return number < 0 ? (GalerkinElement *)NULL : table->getElements()->getElement(number);
+    const int number = tableRef->getReceiver(row);
+    return number < 0 ? (GalerkinElement *)NULL : tableRef->getElements()->getElement(number);
 }
 
 inline GalerkinElement *
 Interaction::getSourceElement() const {
-    const int number = table->getSource(row);
-    return number < 0 ? (GalerkinElement *)NULL : table->getElements()->getElement(number);
+    const int number = tableRef->getSource(row);
+    return number < 0 ? (GalerkinElement *)NULL : tableRef->getElements()->getElement(number);
 }
 
 inline double *
 Interaction::getK() {
-    return table->getCoefficients(row);
+    return tableRef->getCoefficients(row);
 }
 
 inline const double *
 Interaction::getK() const {
-    return table->getCoefficients(row);
+    return tableRef->getCoefficients(row);
 }
 
 inline double
 Interaction::getDeltaK() const {
-    return table->getDeltaK(row);
+    return tableRef->getDeltaK(row);
 }
 
 inline void
 Interaction::setDeltaK(double value) {
-    table->setDeltaK(row, value);
+    tableRef->setDeltaK(row, value);
 }
 
 inline unsigned char
 Interaction::getNumOBasisFnctnORecv() const {
-    return table->getReceiverBasisSize(row);
+    return tableRef->getReceiverBasisSize(row);
 }
 
 inline void
 Interaction::setNumOBasisFnctnORecv(unsigned char value) {
-    table->setReceiverBasisSize(row, value);
+    tableRef->setReceiverBasisSize(row, value);
 }
 
 inline unsigned char
 Interaction::getNumOBasisFnctnOSrc() const {
-    return table->getSourceBasisSize(row);
+    return tableRef->getSourceBasisSize(row);
 }
 
 inline void
 Interaction::setNumOBasisFnctnOSrc(unsigned char value) {
-    table->setSourceBasisSize(row, value);
+    tableRef->setSourceBasisSize(row, value);
 }
 
 inline unsigned char
 Interaction::getNumORecvCbtrPstns() const {
-    return table->getReceiverCubatureSize(row);
+    return tableRef->getReceiverCubatureSize(row);
 }
 
 inline void
 Interaction::setNumORecvCbtrPstns(unsigned char value) {
-    table->setReceiverCubatureSize(row, value);
+    tableRef->setReceiverCubatureSize(row, value);
 }
 
 inline unsigned char
 Interaction::getVisibility() const {
-    return table->getVisibility(row);
+    return tableRef->getVisibility(row);
 }
 
 inline void
 Interaction::setVisibility(unsigned char value) {
-    table->setVisibility(row, value);
+    tableRef->setVisibility(row, value);
 }
 
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElement.h"

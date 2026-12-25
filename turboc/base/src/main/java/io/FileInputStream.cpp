@@ -13,11 +13,11 @@ FileInputStream::getClass() const {
     return &CLASS;
 }
 
-FileInputStream::FileInputStream(const char *fileName):
+FileInputStream::FileInputStream(const char *fileNameRef):
     stream(NULL)
 {
-    if ( fileName != NULL && fileName[0] != '\0' ) {
-        const String platformName = File::toPlatformName(fileName);
+    if ( fileNameRef != NULL && fileNameRef[0] != '\0' ) {
+        const String platformName = File::toPlatformName(fileNameRef);
         stream = fopen(platformName.c_str(), "rb");
     }
     fd.setValid(stream != NULL);
@@ -30,36 +30,38 @@ FileInputStream::~FileInputStream() {
 
 int
 FileInputStream::read() {
-    FILE *fileHandle = stream;
-    if ( fileHandle == NULL ) {
+    /// BORROW: `stream`; valid in this function; never deleted here.
+    FILE *fileHandleRef = stream;
+    if ( fileHandleRef == NULL ) {
         return -1;
     }
-    const int c = fgetc(fileHandle);
-    if ( c == EOF && ferror(fileHandle) ) {
-        clearerr(fileHandle);
+    const int c = fgetc(fileHandleRef);
+    if ( c == EOF && ferror(fileHandleRef) ) {
+        clearerr(fileHandleRef);
         throw IOException("Read error");
     }
     return c;
 }
 
 int
-FileInputStream::read(unsigned char *buffer, int offset, int length) {
-    FILE *fileHandle = stream;
-    if ( fileHandle == NULL ) {
+FileInputStream::read(unsigned char *bufferRef, int offset, int length) {
+    /// BORROW: `stream`; valid in this function; never deleted here.
+    FILE *fileHandleRef = stream;
+    if ( fileHandleRef == NULL ) {
         return -1;
     }
-    if ( buffer == NULL || offset < 0 || length < 0 ) {
+    if ( bufferRef == NULL || offset < 0 || length < 0 ) {
         return -1;
     }
     if ( length == 0 ) {
         return 0;
     }
-    const int readCount = ((int)(fread(&buffer[offset], 1, ((size_t)(length)), fileHandle)));
-    if ( readCount < length && ferror(fileHandle) ) {
-        clearerr(fileHandle);
+    const int readCount = ((int)(fread(&bufferRef[offset], 1, ((size_t)(length)), fileHandleRef)));
+    if ( readCount < length && ferror(fileHandleRef) ) {
+        clearerr(fileHandleRef);
         throw IOException("Read error");
     }
-    if ( readCount == 0 && feof(fileHandle) ) {
+    if ( readCount == 0 && feof(fileHandleRef) ) {
         return -1;
     }
     return readCount;
@@ -67,14 +69,15 @@ FileInputStream::read(unsigned char *buffer, int offset, int length) {
 
 void
 FileInputStream::close() {
-    FILE *fileHandle = stream;
-    if ( fileHandle == NULL ) {
+    /// BORROW: `stream`; valid in this function; never deleted here.
+    FILE *fileHandleRef = stream;
+    if ( fileHandleRef == NULL ) {
         return;
     }
     stream = NULL;
     channel.setStream(NULL);
     fd.setValid(FALSE);
-    fclose(fileHandle);
+    fclose(fileHandleRef);
 }
 
 void

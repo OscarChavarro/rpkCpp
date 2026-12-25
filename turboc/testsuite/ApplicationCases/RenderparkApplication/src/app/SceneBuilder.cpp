@@ -385,14 +385,14 @@ SceneBuilder::sceneBuilderReadFile(
     SceneBuilder::sceneBuilderComputeStats(scene);
     const SceneRadiometry &radiometry = scene->getRadiometry();
     const Cie &colorSpace = toneMapOptions.getColorSpace();
-    toneMapOptions.referenceLuminance = 5.42 * ((1.0 - colorSpace.spectrumGray(
+    toneMapOptions.setReferenceLuminance(5.42 * ((1.0 - colorSpace.spectrumGray(
             radiometry.getAverageReflectivity().getR(),
             radiometry.getAverageReflectivity().getG(),
             radiometry.getAverageReflectivity().getB())) *
             colorSpace.spectrumLuminance(
             radiometry.getEstimatedAverageRadiance().getR(),
             radiometry.getEstimatedAverageRadiance().getG(),
-            radiometry.getEstimatedAverageRadiance().getB()));
+            radiometry.getEstimatedAverageRadiance().getB())));
 
     t = System::nanoTime();
     System::err.printf(
@@ -425,7 +425,7 @@ SceneBuilder::sceneBuilderReadFile(
            colorSpace.spectrumGray(radiometry.getAverageReflectivity().getR(), radiometry.getAverageReflectivity().getG(), radiometry.getAverageReflectivity().getB()),
            colorSpace.spectrumGray(radiometry.getMaxSelfEmittedRadiance().getR(), radiometry.getMaxSelfEmittedRadiance().getG(), radiometry.getMaxSelfEmittedRadiance().getB()),
            colorSpace.spectrumGray(radiometry.getMaxSelfEmittedPower().getR(), radiometry.getMaxSelfEmittedPower().getG(), radiometry.getMaxSelfEmittedPower().getB()),
-           toneMapOptions.realWorldAdaptionLuminance,
+           toneMapOptions.getRealWorldAdaptionLuminance(),
            radiometry.getTotalArea());
     //scene->print();
 

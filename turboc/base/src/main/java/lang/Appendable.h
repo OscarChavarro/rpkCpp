@@ -53,8 +53,11 @@ class Appendable {
     @return this object as a `Closeable`, a `Flushable` or a `StringBuilder`,
     or NULL if it is not one
     */
+    /// BORROW (return): this object; never deleted by the caller.
     virtual Closeable *asCloseable() { return NULL; }
+    /// BORROW (return): this object; never deleted by the caller.
     virtual Flushable *asFlushable() { return NULL; }
+    /// BORROW (return): this object; never deleted by the caller.
     virtual StringBuilder *asStringBuilder() { return NULL; }
 
   protected:

@@ -30,8 +30,8 @@ WardToneMap::~WardToneMap() {
 
 void
 WardToneMap::initParameters(const ToneMappingContext &toneMapOptions) {
-    const double realWorldAdaptionLuminance = toneMapOptions.realWorldAdaptionLuminance;
-    const double maximumDisplayLuminance = toneMapOptions.maximumDisplayLuminance;
+    const double realWorldAdaptionLuminance = toneMapOptions.getRealWorldAdaptionLuminance();
+    const double maximumDisplayLuminance = toneMapOptions.getMaximumDisplayLuminance();
 
     // [WARD1994] section "Derivation", p. 418: nominal viewing conditions,
     // display adaptation L_da = L_dmax / 2

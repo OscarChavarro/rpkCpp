@@ -30,77 +30,103 @@ class FormFactorWorkspace {
     static const int MAXIMUM_CUBATURE_NODES = 20;
 
   private:
-    const GalerkinElement *lastReceiver;
-    const GalerkinElement *lastSource;
-    const CubatureRule *receiverCubatureRule;
-    const CubatureRule *sourceCubatureRule;
+    /// ARENA: element of the `GalerkinElementTable` of the state; deleted with its tree by the
+    /// solver.
+    const GalerkinElement *lastReceiverRef;
+    /// ARENA: element of the `GalerkinElementTable` of the state; deleted with its tree by the
+    /// solver.
+    const GalerkinElement *lastSourceRef;
+    /// BORROW: cubature rule of the state; outlives this workspace; never deleted here.
+    const CubatureRule *receiverCubatureRuleRef;
+    /// BORROW: cubature rule of the state; outlives this workspace; never deleted here.
+    const CubatureRule *sourceCubatureRuleRef;
     Vector3Dd receiverNodes[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES];
     Vector3Dd sourceNodes[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES];
     double kernel[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES];
     double maximumKernelValue;
     unsigned visibilityCount; // Number of rays that "pass" occluders
-    RenderRayStatistics *shadowStatistics; // Not owned
+    /// BORROW: counters of the state or of a worker; must outlive this workspace; never deleted
+    /// here.
+    RenderRayStatistics *shadowStatisticsRef; // Not owned
 
     // Not copyable: declared, not defined
     FormFactorWorkspace(const FormFactorWorkspace &);
     FormFactorWorkspace &operator=(const FormFactorWorkspace &);
 
   public:
-    explicit FormFactorWorkspace(RenderRayStatistics *inShadowStatistics);
+    /// BORROW: `inShadowStatisticsRef`: kept in attribute `shadowStatisticsRef` (see its owner);
+    /// never deleted here.
+    explicit FormFactorWorkspace(RenderRayStatistics *inShadowStatisticsRef);
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     inline const GalerkinElement *getLastReceiver() const;
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     inline const GalerkinElement *getLastSource() const;
-    inline void setLastPair(const GalerkinElement *receiver, const GalerkinElement *source);
+    /// ARENA: `receiverRef`, `sourceRef`: element of the `GalerkinElementTable` of the state;
+    /// deleted with its tree by the solver.
+    inline void setLastPair(const GalerkinElement *receiverRef, const GalerkinElement *sourceRef);
 
+    /// BORROW (return): attribute `receiverCubatureRuleRef`; never deleted by the caller.
     inline const CubatureRule *getReceiverCubatureRule() const;
+    /// BORROW (return): attribute `sourceCubatureRuleRef`; never deleted by the caller.
     inline const CubatureRule *getSourceCubatureRule() const;
-    inline void setReceiverCubatureRule(const CubatureRule *rule);
-    inline void setSourceCubatureRule(const CubatureRule *rule);
+    /// BORROW: `ruleRef`: kept in attribute `receiverCubatureRuleRef` (see its owner); never
+    /// deleted here.
+    inline void setReceiverCubatureRule(const CubatureRule *ruleRef);
+    /// BORROW: `ruleRef`: kept in attribute `sourceCubatureRuleRef` (see its owner); never deleted
+    /// here.
+    inline void setSourceCubatureRule(const CubatureRule *ruleRef);
+    /// BORROW (return): array `receiverNodes`; never deleted by the caller.
     inline Vector3Dd *getReceiverNodes();
+    /// BORROW (return): array `sourceNodes`; never deleted by the caller.
     inline Vector3Dd *getSourceNodes();
 
+    /// BORROW (return): array `kernel`; never deleted by the caller.
     inline double (*getKernel())[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES];
     inline double getMaximumKernelValue() const;
     inline void setMaximumKernelValue(double value);
     inline unsigned getVisibilityCount() const;
     inline void setVisibilityCount(unsigned value);
+    /// BORROW (return): attribute `shadowStatisticsRef`; never deleted by the caller.
     inline RenderRayStatistics *getShadowStatistics() const;
 };
 
 inline const GalerkinElement *
 FormFactorWorkspace::getLastReceiver() const {
-    return lastReceiver;
+    return lastReceiverRef;
 }
 
 inline const GalerkinElement *
 FormFactorWorkspace::getLastSource() const {
-    return lastSource;
+    return lastSourceRef;
 }
 
 inline void
-FormFactorWorkspace::setLastPair(const GalerkinElement *receiver, const GalerkinElement *source) {
-    lastReceiver = receiver;
-    lastSource = source;
+FormFactorWorkspace::setLastPair(const GalerkinElement *receiverRef, const GalerkinElement *sourceRef) {
+    lastReceiverRef = receiverRef;
+    lastSourceRef = sourceRef;
 }
 
 inline const CubatureRule *
 FormFactorWorkspace::getReceiverCubatureRule() const {
-    return receiverCubatureRule;
+    return receiverCubatureRuleRef;
 }
 
 inline const CubatureRule *
 FormFactorWorkspace::getSourceCubatureRule() const {
-    return sourceCubatureRule;
+    return sourceCubatureRuleRef;
 }
 
 inline void
-FormFactorWorkspace::setReceiverCubatureRule(const CubatureRule *rule) {
-    receiverCubatureRule = rule;
+FormFactorWorkspace::setReceiverCubatureRule(const CubatureRule *ruleRef) {
+    receiverCubatureRuleRef = ruleRef;
 }
 
 inline void
-FormFactorWorkspace::setSourceCubatureRule(const CubatureRule *rule) {
-    sourceCubatureRule = rule;
+FormFactorWorkspace::setSourceCubatureRule(const CubatureRule *ruleRef) {
+    sourceCubatureRuleRef = ruleRef;
 }
 
 inline Vector3Dd *
@@ -139,7 +165,7 @@ FormFactorWorkspace::setVisibilityCount(const unsigned value) {
 
 inline RenderRayStatistics *
 FormFactorWorkspace::getShadowStatistics() const {
-    return shadowStatistics;
+    return shadowStatisticsRef;
 }
 
 #endif

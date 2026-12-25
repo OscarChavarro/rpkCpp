@@ -1,132 +1,67 @@
 #include "java/lang/Double.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/memoryManagement/MemoryPool.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinBasis.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/linking/LinkingClusteredStrategy.h"
-
-MemoryPool<double> LinkingClusteredStrategy::linkingClusteredPool;
-BOOLEAN LinkingClusteredStrategy::linkingClusteredPoolInitialized = FALSE;
-
-void
-LinkingClusteredStrategy::ensureLinkingClusteredPool() {
-    if ( !linkingClusteredPoolInitialized ) {
-        linkingClusteredPool.init(2 * 1024 * 1024);
-        linkingClusteredPoolInitialized = TRUE;
-    }
-}
 
 /**
 Creates an initial link between the given element and the top cluster
 */
 void
 LinkingClusteredStrategy::createInitialLinks(
-    GalerkinElement *element,
+    GalerkinElement *elementRef,
     GalerkinRole role,
-    GalerkinState *galerkinState)
+    GalerkinState *galerkinStateRef)
 {
-    GalerkinElement *receiverElement = NULL;
-    GalerkinElement *sourceElement = NULL;
+    /// BORROW: parameter `elementRef`, result of `GalerkinState::getTopCluster`; valid in this
+    /// function; never deleted here.
+    GalerkinElement *receiverElementRef = NULL;
+    /// BORROW: parameter `elementRef`, result of `GalerkinState::getTopCluster`; valid in this
+    /// function; never deleted here.
+    GalerkinElement *sourceElementRef = NULL;
 
     switch ( role ) {
         case RECEIVER:
-            receiverElement = element;
-            sourceElement = galerkinState->topCluster;
+            receiverElementRef = elementRef;
+            sourceElementRef = galerkinStateRef->getTopCluster();
             break;
         case SOURCE:
-            sourceElement = element;
-            receiverElement = galerkinState->topCluster;
+            sourceElementRef = elementRef;
+            receiverElementRef = galerkinStateRef->getTopCluster();
             break;
         default:
             Logger::reportMessage("LinkingClusteredStrategy", Logger::FATAL_ERROR, "createInitialLinkWithTopCluster", "Invalid role");
     }
 
-    if ( receiverElement == NULL || sourceElement == NULL ) {
+    if ( receiverElementRef == NULL || sourceElementRef == NULL ) {
         return;
     }
 
     // Assume no light transport (overlapping receiver and source)
-    double *K;
-    double *deltaK;
-    BOOLEAN kFromPool = FALSE;
-    BOOLEAN deltaFromPool = FALSE;
-    ensureLinkingClusteredPool();
+    double K[GalerkinBasis::MAX_BASIS_SIZE * GalerkinBasis::MAX_BASIS_SIZE];
+    for ( int i = 0; i < receiverElementRef->getBasisSize() * sourceElementRef->getBasisSize(); i++ ) {
+        K[i] = 0.0;
+    }
+    const double deltaK = Double::MAX_VALUE; // Huge value error on the form factor
 
-    if ( receiverElement->getBasisSize() * sourceElement->getBasisSize() == 1 ) {
-        K = linkingClusteredPool.allocate(1);
-        if ( K == NULL ) {
-            if ( linkingClusteredPool.expand(1024) ) {
-                K = linkingClusteredPool.allocate(1);
-            }
-        }
-        if ( K != NULL ) {
-            kFromPool = TRUE;
-        } else {
-            K = new double[1];
-        }
-        K[0] = 0.0;
-    } else {
-        const int KSize = GalerkinBasis::MAX_BASIS_SIZE * GalerkinBasis::MAX_BASIS_SIZE;
-        K = linkingClusteredPool.allocate(KSize);
-        if ( K == NULL ) {
-            if ( linkingClusteredPool.expand(KSize * 128) ) {
-                K = linkingClusteredPool.allocate(KSize);
-            }
-        }
-        if ( K != NULL ) {
-            kFromPool = TRUE;
-        } else {
-            K = new double[KSize];
-        }
-        for ( int i = 0; i < receiverElement->getBasisSize() * sourceElement->getBasisSize(); i++ ) {
-            K[i] = 0.0;
-        }
-    }
-    deltaK = linkingClusteredPool.allocate(1);
-    if ( deltaK == NULL ) {
-        if ( linkingClusteredPool.expand(1024) ) {
-            deltaK = linkingClusteredPool.allocate(1);
-        }
-    }
-    if ( deltaK != NULL ) {
-        deltaFromPool = TRUE;
-    } else {
-        deltaK = new double[1];
-    }
-    deltaK[0] = Double::MAX_VALUE; // Huge value error on the form factor
-
-    Interaction *newLink = Interaction::create(
-        galerkinState,
-        receiverElement,
-        sourceElement,
+    /// BORROW: result of `Interaction::create`; valid in this function; never deleted here.
+    Interaction *newLinkRef = Interaction::create(
+        galerkinStateRef,
+        receiverElementRef,
+        sourceElementRef,
         K,
-        deltaK[0],
-        receiverElement->getBasisSize(),
-        sourceElement->getBasisSize(),
+        deltaK,
+        receiverElementRef->getBasisSize(),
+        sourceElementRef->getBasisSize(),
         1,
         128
     );
 
-    if ( kFromPool ) {
-        if ( receiverElement->getBasisSize() * sourceElement->getBasisSize() == 1 ) {
-            linkingClusteredPool.free(1);
-        } else {
-            linkingClusteredPool.free(GalerkinBasis::MAX_BASIS_SIZE * GalerkinBasis::MAX_BASIS_SIZE);
-        }
-    } else {
-        delete[] K;
-    }
-    if ( deltaFromPool ) {
-        linkingClusteredPool.free(1);
-    } else {
-        delete[] deltaK;
-    }
-
     // Store interactions with the source patch for the progressive radiosity method
     // and with the receiving patch for gathering methods
-    if ( galerkinState->galerkinIterationMethod == SOUTH_WELL ) {
-        sourceElement->addInteraction(newLink);
+    if ( galerkinStateRef->getGalerkinIterationMethod() == SOUTH_WELL ) {
+        sourceElementRef->addInteraction(newLinkRef);
     } else {
-        receiverElement->addInteraction(newLink);
+        receiverElementRef->addInteraction(newLinkRef);
     }
 }

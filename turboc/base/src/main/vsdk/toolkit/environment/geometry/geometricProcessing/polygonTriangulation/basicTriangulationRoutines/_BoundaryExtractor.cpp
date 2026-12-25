@@ -9,17 +9,19 @@ typedef _ConstrainedTriangulationPlus2 Arrangement;
 
 static void insertContours(const Polygon2D& polygon, Arrangement& arrangement)
 {
-    for (long i = 0; i < polygon.loops.size(); ++i) {
-        const ArrayList<Vertex2D>& loop = polygon.loops.get(i)->vertices;
+    for (long i = 0; i < polygon.getLoops().size(); ++i) {
+        const ArrayList<Vertex2D>& loop = polygon.getLoops().get(i)->getVertices();
         ArrayList<_DelaunayMeshVertexBase2*> handles;
         long j;
         for (j = 0; j < loop.size(); ++j) {
-            handles.add(arrangement.insert(Vector2Dd(loop.get(j).x, loop.get(j).y)));
+            handles.add(arrangement.insert(Vector2Dd(loop.get(j).getX(), loop.get(j).getY())));
         }
         for (j = 0; j < handles.size(); ++j) {
-            const _Triangulation2::VertexHandle next = handles.get((j + 1) % handles.size());
-            if (handles.get(j) != next) {
-                arrangement.insertConstraint(handles.get(j), next);
+            /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is
+            /// erased.
+            const _Triangulation2::VertexHandle nextRef = handles.get((j + 1) % handles.size());
+            if (handles.get(j) != nextRef) {
+                arrangement.insertConstraint(handles.get(j), nextRef);
             }
         }
     }
@@ -32,9 +34,11 @@ static BOOLEAN isBoundary(const Arrangement& arrangement, const _Triangulation2:
     if (!arrangement.isConstrained(edge)) {
         return FALSE;
     }
-    const _Triangulation2::VertexHandle a = edge.first->vertex(_TriangulationCwCcw2::ccw(edge.second));
-    const _Triangulation2::VertexHandle b = edge.first->vertex(_TriangulationCwCcw2::cw(edge.second));
-    return arrangement.numberOfEnclosingConstraints(a, b) % 2 == 1;
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    const _Triangulation2::VertexHandle aRef = edge.getFirst()->vertex(_TriangulationCwCcw2::ccw(edge.getSecond()));
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    const _Triangulation2::VertexHandle bRef = edge.getFirst()->vertex(_TriangulationCwCcw2::cw(edge.getSecond()));
+    return arrangement.numberOfEnclosingConstraints(aRef, bRef) % 2 == 1;
 }
 
 ArrayList<_BoundaryEdge> _BoundaryExtractor::extract(const Polygon2D& polygon)
@@ -51,8 +55,8 @@ ArrayList<_BoundaryEdge> _BoundaryExtractor::extract(const Polygon2D& polygon)
         const _Triangulation2::Edge& edge = *it;
         if (isBoundary(arrangement, edge)) {
             boundary.add(_BoundaryEdge(
-                edge.first->vertex(_TriangulationCwCcw2::ccw(edge.second))->point(),
-                edge.first->vertex(_TriangulationCwCcw2::cw(edge.second))->point()));
+                edge.getFirst()->vertex(_TriangulationCwCcw2::ccw(edge.getSecond()))->point(),
+                edge.getFirst()->vertex(_TriangulationCwCcw2::cw(edge.getSecond()))->point()));
         }
     }
     return boundary;

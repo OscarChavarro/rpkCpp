@@ -44,8 +44,9 @@ public:
         String toString() const;
     };
 
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
     static Report remakeEmanatingHalfEdgeReferences(
-        PolyhedralBoundedSolid* solid);
+        PolyhedralBoundedSolid* solidRef);
 
 private:
     PolyhedralBoundedSolidRepair();

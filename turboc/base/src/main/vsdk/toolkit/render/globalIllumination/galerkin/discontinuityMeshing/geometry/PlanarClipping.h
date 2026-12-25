@@ -25,16 +25,18 @@ class PlanarClipping {
     static double doubleSignedArea(const ArrayList<Vector2Dd> &polygon);
 
     /** Reverses the polygon when it is clockwise */
-    static void makeCounterClockwise(ArrayList<Vector2Dd> *polygon);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    static void makeCounterClockwise(ArrayList<Vector2Dd> *polygonRef);
 
     /**
     Clips the segment ab to the convex polygon (Cyrus-Beck). Returns false
     when nothing of it is left
     */
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
     static BOOLEAN clipSegmentToConvex(
         const ArrayList<Vector2Dd> &convex,
-        Vector2Dd *a,
-        Vector2Dd *b,
+        Vector2Dd *aRef,
+        Vector2Dd *bRef,
         double tolerance);
 
     /**
@@ -42,13 +44,15 @@ class PlanarClipping {
     points (Andrew's monotone chain); fewer than 3 points when they are
     collinear
     */
-    static void convexHull(const ArrayList<Vector2Dd> &points, ArrayList<Vector2Dd> *hull);
+    /// BORROW: `hullRef`: valid during the call; never deleted here.
+    static void convexHull(const ArrayList<Vector2Dd> &points, ArrayList<Vector2Dd> *hullRef);
 
     /** Sutherland-Hodgman clip of a polygon by a convex polygon */
+    /// BORROW: `clippedRef`: valid during the call; never deleted here.
     static void clipToConvex(
         const ArrayList<Vector2Dd> &subject,
         const ArrayList<Vector2Dd> &convex,
-        ArrayList<Vector2Dd> *clipped);
+        ArrayList<Vector2Dd> *clippedRef);
 
     /** Whether the segment, inside the convex polygon, lies on one of its edges (on the line of the edge) */
     static BOOLEAN liesOnConvexBoundary(
@@ -67,18 +71,21 @@ class PlanarClipping {
     The pieces of the segment ab that lie in the closed polygon (inside or
     on its boundary), appended as pairs of points
     */
+    /// BORROW: `piecesRef`: valid during the call; never deleted here.
     static void clipSegmentToClosedPolygon(
         const Polygon2D &polygon,
         const Vector2Dd &a,
         const Vector2Dd &b,
         double tolerance,
-        ArrayList<Vector2Dd> *pieces);
+        ArrayList<Vector2Dd> *piecesRef);
 
     /** Fills a new polygon (one empty loop, as constructed) with one loop of the points */
-    static void setPolygon(const ArrayList<Vector2Dd> &points, Polygon2D *target);
+    /// BORROW: `targetRef`: valid during the call; never deleted here.
+    static void setPolygon(const ArrayList<Vector2Dd> &points, Polygon2D *targetRef);
 
     /** Fills a new polygon (one empty loop, as constructed) with the loops of source with 3 vertices or more */
-    static void copyPolygon(const Polygon2D &source, Polygon2D *target);
+    /// BORROW: `targetRef`: valid during the call; never deleted here.
+    static void copyPolygon(const Polygon2D &source, Polygon2D *targetRef);
 
     /**
     Fills a new polygon with the loops of source cleaned for the
@@ -87,7 +94,8 @@ class PlanarClipping {
     the loops left with less than 3 vertices or thinner than minimumWidth
     (2 area / perimeter)
     */
-    static void sanitizePolygon(const Polygon2D &source, double mergeDistance, double minimumWidth, Polygon2D *target);
+    /// BORROW: `targetRef`: valid during the call; never deleted here.
+    static void sanitizePolygon(const Polygon2D &source, double mergeDistance, double minimumWidth, Polygon2D *targetRef);
 };
 
 #endif

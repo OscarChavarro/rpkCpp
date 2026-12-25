@@ -75,13 +75,13 @@ export class UniformLightSampler extends NextEventSampler {
     let light: Patch | null;
     let point = new Vector3Dd();
 
-    newNode.depth = 0;
-    newNode.rayType = PathRayType.STOPS;
+    newNode.setDepth(0);
+    newNode.setRayType(PathRayType.STOPS);
 
     newNode.useBsdf = null;
     newNode.inBsdf = null;
     newNode.outBsdf = null;
-    newNode.geometricFactor = 1.0;
+    newNode.setGeometricFactor(1.0);
 
     if (this.unitsActive) {
       if (this.currentPatch !== null) {
@@ -127,9 +127,9 @@ export class UniformLightSampler extends NextEventSampler {
 
       newNode.hit.init(light, point, null, light.material);
 
-      newNode.inDirT = dir.multiply(-1.0);
-      newNode.inDirF = dir;
-      newNode.normal = dir;
+      newNode.setInDirT(dir.multiply(-1.0));
+      newNode.setInDirF(dir);
+      newNode.setNormal(dir);
 
       pdfPoint = pdf[0]!;
     }
@@ -141,14 +141,14 @@ export class UniformLightSampler extends NextEventSampler {
       const normal = [new Vector3Dd()];
       newNode.hit.shadingNormal(normal, epsilon);
       newNode.hit.setNormal(normal[0]!);
-      newNode.normal = newNode.hit.getNormal();
+      newNode.setNormal(newNode.hit.getNormal());
     }
 
-    newNode.pdfFromPrev = pdfLight * pdfPoint;
+    newNode.setPdfFromPrev(pdfLight * pdfPoint);
 
-    newNode.accUsedComponents = 0;
+    newNode.setAccUsedComponents(0);
 
-    newNode.accumulatedRussianRouletteFactors = 1.0;
+    newNode.setAccumulatedRussianRouletteFactors(1.0);
 
     return true;
   }
@@ -187,7 +187,7 @@ export class UniformLightSampler extends NextEventSampler {
         const outPdfDir = [0.0];
         (newNode.hit.getPatch() as Patch).material!.emissionEvaluate(
           null,
-          newNode.inDirF,
+          newNode.getInDirF(),
           ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR,
           outPdfDir
         );

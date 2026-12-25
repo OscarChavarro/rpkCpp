@@ -46,16 +46,16 @@ export class BiPath {
     let node = this.eyePath;
 
     for (let i = 0; i < this.eyeSize; i++) {
-      col.selfScalarProduct(node!.bsdfEval);
-      factor *= node!.geometricFactor;
+      col.selfScalarProduct(node!.getBsdfEval());
+      factor *= node!.getGeometricFactor();
       node = node!.next();
     }
 
     node = this.lightPath;
 
     for (let i = 0; i < this.lightSize; i++) {
-      col.selfScalarProduct(node!.bsdfEval);
-      factor *= node!.geometricFactor;
+      col.selfScalarProduct(node!.getBsdfEval());
+      factor *= node!.getGeometricFactor();
       node = node!.next();
     }
 
@@ -74,14 +74,14 @@ export class BiPath {
     let node = this.eyePath;
 
     for (let i = 0; i < this.eyeSize; i++) {
-      factor *= node!.geometricFactor;
+      factor *= node!.getGeometricFactor();
       node = node!.next();
     }
 
     node = this.lightPath;
 
     for (let i = 0; i < this.lightSize; i++) {
-      factor *= node!.geometricFactor;
+      factor *= node!.getGeometricFactor();
       node = node!.next();
     }
 
@@ -96,14 +96,14 @@ export class BiPath {
     let node = this.eyePath;
 
     for (let i = 0; i < this.eyeSize; i++) {
-      pdfAcc *= node!.pdfFromPrev;
+      pdfAcc *= node!.getPdfFromPrev();
       node = node!.next();
     }
 
     node = this.lightPath;
 
     for (let i = 0; i < this.lightSize; i++) {
-      pdfAcc *= node!.pdfFromPrev;
+      pdfAcc *= node!.getPdfFromPrev();
       node = node!.next();
     }
 
@@ -138,7 +138,7 @@ export class BiPath {
     }
 
     if (this.lightSize === 1) {
-      realPdf = pdfAcc * this.pdfLNE / this.lightEndNode!.pdfFromPrev;
+      realPdf = pdfAcc * this.pdfLNE / this.lightEndNode!.getPdfFromPrev();
     }
     else {
       realPdf = pdfAcc;
@@ -152,10 +152,10 @@ export class BiPath {
     while (currentConnect < this.eyeSize + this.lightSize) {
       currentConnect++;
 
-      newPdf = currentPdf * nextNode!.pdfFromNext / nextNode!.pdfFromPrev;
+      newPdf = currentPdf * nextNode!.getPdfFromNext() / nextNode!.getPdfFromPrev();
 
       if (currentConnect - 1 >= baseConfig.minimumPathDepth) {
-        newPdf *= nextNode!.rrPdfFromNext;
+        newPdf *= nextNode!.getRrPdfFromNext();
       }
 
       if (currentConnect === 1) {
@@ -166,7 +166,7 @@ export class BiPath {
       }
 
       if (currentConnect === this.eyeSize + this.lightSize - 1) {
-        tmpPdf = newPdf * this.pdfLNE / nextNode!.previous()!.pdfFromPrev;
+        tmpPdf = newPdf * this.pdfLNE / nextNode!.previous()!.getPdfFromPrev();
       }
       else {
         tmpPdf = newPdf;
@@ -185,10 +185,10 @@ export class BiPath {
     while (currentConnect > 1) {
       currentConnect--;
 
-      newPdf = currentPdf * nextNode!.pdfFromNext / nextNode!.pdfFromPrev;
+      newPdf = currentPdf * nextNode!.getPdfFromNext() / nextNode!.getPdfFromPrev();
 
       if (this.eyeSize + this.lightSize - 2 - currentConnect >= baseConfig.minimumPathDepth) {
-        newPdf *= nextNode!.rrPdfFromNext;
+        newPdf *= nextNode!.getRrPdfFromNext();
       }
 
       if (currentConnect === 1) {
@@ -201,7 +201,7 @@ export class BiPath {
       if (currentConnect === this.eyeSize + this.lightSize - 1) {
         // A path that ends in the background can not be generated from
         // a light: its pdfFromNext is 0
-        tmpPdf = nextNode!.pdfFromNext > 0.0 ? newPdf * this.pdfLNE / nextNode!.pdfFromNext : 0.0;
+        tmpPdf = nextNode!.getPdfFromNext() > 0.0 ? newPdf * this.pdfLNE / nextNode!.getPdfFromNext() : 0.0;
       }
       else {
         tmpPdf = newPdf;

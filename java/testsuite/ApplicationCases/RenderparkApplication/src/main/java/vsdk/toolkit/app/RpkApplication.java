@@ -155,7 +155,7 @@ Global initializations
             default: {
                 // The solver chooses its gathering strategy from --galerkin-clustering when initialized
                 GalerkinState galerkinState = ((GalerkinRadianceMethod)selectedRadianceMethod).getSolver().getState();
-                galerkinState.numberOfThreads = general.getThreads();
+                galerkinState.setNumberOfThreads(general.getThreads());
                 commandLine.getGalerkinOptions().applyTo(galerkinState);
                 break;
             }

@@ -30,29 +30,36 @@ class SourcePolygonBuilder {
     static const double COLLINEAR_SINE;
     static const int MAXIMUM_POLYGONS_PER_LUMINAIRE = 12;
 
-    static double toleranceOf(const PatchMesh *a, const PatchMesh *b);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    static double toleranceOf(const PatchMesh *aRef, const PatchMesh *bRef);
     static BOOLEAN samePoint(const Vector3Dd &a, const Vector3Dd &b, double tolerance);
-    static BOOLEAN mergeable(const PatchMesh *a, const PatchMesh *b);
-    static BOOLEAN touching(const PatchMesh *a, const PatchMesh *b);
-    static int findRoot(ArrayList<int> *parent, int i);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    static BOOLEAN mergeable(const PatchMesh *aRef, const PatchMesh *bRef);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    static BOOLEAN touching(const PatchMesh *aRef, const PatchMesh *bRef);
+    /// BORROW: `parentRef`: valid during the call; never deleted here.
+    static int findRoot(ArrayList<int> *parentRef, int i);
+    /// BORROW: `verticesRef`, `loopStartsRef`: valid during the call; never deleted here.
     static BOOLEAN buildBoundary(
         const ArrayList<PatchMesh *> &members,
-        ArrayList<Vector3Dd> *vertices,
-        ArrayList<int> *loopStarts);
+        ArrayList<Vector3Dd> *verticesRef,
+        ArrayList<int> *loopStartsRef);
+    /// BORROW: `sourcesRef`: valid during the call; never deleted here.
     static void addPolygon(
         const ArrayList<PatchMesh *> &members,
         int level,
-        ArrayList<SourcePolygon *> *sources);
+        ArrayList<SourcePolygon *> *sourcesRef);
 
   public:
     /**
     Builds the source polygons of levels 1 to maximumLevel from the source
     level of every mesh, and gives every member mesh the index of its polygon
     */
+    /// BORROW: `meshesRef`, `sourcesRef`: valid during the call; never deleted here.
     static void build(
-        const ArrayList<PatchMesh *> *meshes,
+        const ArrayList<PatchMesh *> *meshesRef,
         int maximumLevel,
-        ArrayList<SourcePolygon *> *sources);
+        ArrayList<SourcePolygon *> *sourcesRef);
 };
 
 #endif

@@ -162,7 +162,7 @@ Coordinates are computed directly from the digits of the index, so any seed
 in [0, getMaximumSeed()] can be requested in any order
 */
 void
-Faure::getPoint(long seed, double x[]) const {
+Faure::getPoint(long seed, double xRef[]) const {
     int digit[MAXIMUM_DIGITS];
     int i;
     int j;
@@ -189,7 +189,7 @@ Faure::getPoint(long seed, double x[]) const {
             }
             xx = xx / base + y;
         }
-        x[i] = xx / base;
+        xRef[i] = xx / base;
     }
 }
 

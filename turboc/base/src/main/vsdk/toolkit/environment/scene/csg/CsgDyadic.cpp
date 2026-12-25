@@ -68,7 +68,7 @@ BOOLEAN CsgDyadic::fromDouble(double value, CsgDyadic& result)
     result=candidate; return TRUE;
 }
 
-BOOLEAN CsgDyadic::shifted(const CsgDyadic& value, long targetExponent, unsigned short* result)
+BOOLEAN CsgDyadic::shifted(const CsgDyadic& value, long targetExponent, unsigned short* resultRef)
 {
     // The difference of two exponents of 32 bits, without overflow
     if (value.exponent<targetExponent) return FALSE;
@@ -77,11 +77,11 @@ BOOLEAN CsgDyadic::shifted(const CsgDyadic& value, long targetExponent, unsigned
     const long words=difference/16; const int bits=(int)(difference%16);
     if (value.length && (words>=CAPACITY || words+value.length+(bits?1:0)>CAPACITY)) return FALSE;
     int i;
-    for (i=0;i<CAPACITY;++i) result[i]=0;
+    for (i=0;i<CAPACITY;++i) resultRef[i]=0;
     for (i=0;i<value.length;++i) {
         const unsigned long part=((unsigned long)value.limbs[i])<<bits;
-        result[(int)words+i] |= (unsigned short)(part&0xffffUL);
-        if (bits) result[(int)words+i+1] |= (unsigned short)(part>>16);
+        resultRef[(int)words+i] |= (unsigned short)(part&0xffffUL);
+        if (bits) resultRef[(int)words+i+1] |= (unsigned short)(part>>16);
     }
     return TRUE;
 }
@@ -107,10 +107,12 @@ BOOLEAN CsgDyadic::add(const CsgDyadic& a, const CsgDyadic& b, CsgDyadic& result
         int comparison=0;
         for (i=CAPACITY-1;i>=0;--i) if (x[i]!=y[i]) { comparison=x[i]>y[i] ? 1 : -1; break; }
         if (!comparison) { result=candidate; return TRUE; }
-        const unsigned short* large=comparison>0?x:y; const unsigned short* small=comparison>0?y:x;
+        /// BORROW: `largeRef`, `smallRef`: array `x`, array `y`; valid in this function; never
+        /// deleted here.
+        const unsigned short* largeRef=comparison>0?x:y; const unsigned short* smallRef=comparison>0?y:x;
         unsigned long borrow=0;
         for (i=0;i<CAPACITY;++i) {
-            const unsigned long lhs=large[i], rhs=(unsigned long)small[i]+borrow;
+            const unsigned long lhs=largeRef[i], rhs=(unsigned long)smallRef[i]+borrow;
             candidate.limbs[i]=(unsigned short)((lhs-rhs)&0xffffUL); borrow=lhs<rhs ? 1 : 0;
         }
         candidate.sign=comparison>0 ? a.sign : b.sign;

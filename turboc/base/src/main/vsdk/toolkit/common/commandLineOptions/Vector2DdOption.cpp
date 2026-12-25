@@ -3,8 +3,8 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.h"
 #include "vsdk/toolkit/common/commandLineOptions/Vector2DdOption.h"
 
-Vector2DdOption::Vector2DdOption(const char *name, const char *valueNames, const char *description, const Vector2Dd &defaultValue):
-    CommandLineOption(name, 2, valueNames, description),
+Vector2DdOption::Vector2DdOption(const char *nameRef, const char *valueNamesRef, const char *descriptionRef, const Vector2Dd &defaultValue):
+    CommandLineOption(nameRef, 2, valueNamesRef, descriptionRef),
     defaultValue(defaultValue),
     value(defaultValue),
     ranged(FALSE),
@@ -21,16 +21,16 @@ Vector2DdOption::setRange(double minimumValue, double maximumValue) {
 }
 
 BOOLEAN
-Vector2DdOption::parseValues(const String *values, CommandLineDiagnostics &diagnostics) {
+Vector2DdOption::parseValues(const String *valuesRef, CommandLineDiagnostics &diagnostics) {
     double components[2];
-    const int wrong = CommandLineValueParser::parseDoubles(values, 2, components);
+    const int wrong = CommandLineValueParser::parseDoubles(valuesRef, 2, components);
     if ( wrong >= 0 ) {
-        reportValueError(diagnostics, String("'") + values[wrong] + "' is not a number");
+        reportValueError(diagnostics, String("'") + valuesRef[wrong] + "' is not a number");
         return FALSE;
     }
     for ( int i = 0; ranged && i < 2; i++ ) {
         if ( components[i] < minimum || components[i] > maximum ) {
-            reportValueError(diagnostics, values[i] + " is outside [" + Double::toString(minimum) + ", "
+            reportValueError(diagnostics, valuesRef[i] + " is outside [" + Double::toString(minimum) + ", "
                 + Double::toString(maximum) + "]");
             return FALSE;
         }
@@ -51,7 +51,7 @@ Vector2DdOption::getDefaultValue() const {
 
 void
 Vector2DdOption::appendValue(StringBuilder &out, const Vector2Dd &vector) {
-    const double components[2] = {vector.x, vector.y};
+    const double components[2] = {vector.x(), vector.y()};
     for ( int i = 0; i < 2; i++ ) {
         if ( i > 0 ) {
             out.append(' ');
@@ -84,7 +84,7 @@ Vector2DdOption::appendHelpDetails(StringBuilder &out, const String &indent, BOO
 
 String
 Vector2DdOption::checkDeclaration() const {
-    const double components[2] = {defaultValue.x, defaultValue.y};
+    const double components[2] = {defaultValue.x(), defaultValue.y()};
     for ( int i = 0; ranged && i < 2; i++ ) {
         if ( components[i] < minimum || components[i] > maximum ) {
             return String("default value outside its range");

@@ -5,25 +5,25 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/Shaft.h"
 
 inline void
-Shaft::lowerBoundContribution(double own, double other, double epsilon, BOOLEAN *ownFlag, BOOLEAN *otherFlag) {
+Shaft::lowerBoundContribution(double own, double other, double epsilon, BOOLEAN *ownFlagRef, BOOLEAN *otherFlagRef) {
     if ( own < other ) {
-        *ownFlag = TRUE;
+        *ownFlagRef = TRUE;
     } else {
         const double difference = own - other;
         if ( !(difference > -epsilon && difference < epsilon) ) {
-            *otherFlag = TRUE;
+            *otherFlagRef = TRUE;
         }
     }
 }
 
 inline void
-Shaft::upperBoundContribution(double own, double other, double epsilon, BOOLEAN *ownFlag, BOOLEAN *otherFlag) {
+Shaft::upperBoundContribution(double own, double other, double epsilon, BOOLEAN *ownFlagRef, BOOLEAN *otherFlagRef) {
     if ( own > other ) {
-        *ownFlag = TRUE;
+        *ownFlagRef = TRUE;
     } else {
         const double difference = own - other;
         if ( !(difference > -epsilon && difference < epsilon) ) {
-            *otherFlag = TRUE;
+            *otherFlagRef = TRUE;
         }
     }
 }
@@ -46,10 +46,10 @@ inline double
 Shaft::nearestCornerValue(const ShaftPlane &plane, const AxisAlignedBoundingBox &box) {
     const Vector3Dd &min = box.getMin();
     const Vector3Dd &max = box.getMax();
-    return plane.normal[0] * (plane.normal[0] > 0.0 ? min.x() : max.x()) +
-           plane.normal[1] * (plane.normal[1] > 0.0 ? min.y() : max.y()) +
-           plane.normal[2] * (plane.normal[2] > 0.0 ? min.z() : max.z()) +
-           plane.constantCoefficient;
+    return plane.getNormal()[0] * (plane.getNormal()[0] > 0.0 ? min.x() : max.x()) +
+           plane.getNormal()[1] * (plane.getNormal()[1] > 0.0 ? min.y() : max.y()) +
+           plane.getNormal()[2] * (plane.getNormal()[2] > 0.0 ? min.z() : max.z()) +
+           plane.getConstantCoefficient();
 }
 
 /**
@@ -60,10 +60,10 @@ inline double
 Shaft::farthestCornerValue(const ShaftPlane &plane, const AxisAlignedBoundingBox &box) {
     const Vector3Dd &min = box.getMin();
     const Vector3Dd &max = box.getMax();
-    return plane.normal[0] * (plane.normal[0] > 0.0 ? max.x() : min.x()) +
-           plane.normal[1] * (plane.normal[1] > 0.0 ? max.y() : min.y()) +
-           plane.normal[2] * (plane.normal[2] > 0.0 ? max.z() : min.z()) +
-           plane.constantCoefficient;
+    return plane.getNormal()[0] * (plane.getNormal()[0] > 0.0 ? max.x() : min.x()) +
+           plane.getNormal()[1] * (plane.getNormal()[1] > 0.0 ? max.y() : min.y()) +
+           plane.getNormal()[2] * (plane.getNormal()[2] > 0.0 ? max.z() : min.z()) +
+           plane.getConstantCoefficient();
 }
 
 /**
@@ -76,8 +76,8 @@ inline void
 Shaft::computeContributionFlags(
     const AxisAlignedBoundingBox &box1,
     const AxisAlignedBoundingBox &box2,
-    BOOLEAN *hasMinMax1,
-    BOOLEAN *hasMinMax2,
+    BOOLEAN *hasMinMax1Ref,
+    BOOLEAN *hasMinMax2Ref,
     double epsilon) {
     const Vector3Dd &min1 = box1.getMin();
     const Vector3Dd &min2 = box2.getMin();
@@ -85,16 +85,16 @@ Shaft::computeContributionFlags(
     const Vector3Dd &max2 = box2.getMax();
     for ( int axis = 0; axis < NUMBER_OF_AXES; axis++ ) {
         const int upper = axis + NUMBER_OF_AXES;
-        lowerBoundContribution(min1.component(axis), min2.component(axis), epsilon, &hasMinMax1[axis], &hasMinMax2[axis]);
-        upperBoundContribution(max1.component(axis), max2.component(axis), epsilon, &hasMinMax1[upper], &hasMinMax2[upper]);
+        lowerBoundContribution(min1.component(axis), min2.component(axis), epsilon, &hasMinMax1Ref[axis], &hasMinMax2Ref[axis]);
+        upperBoundContribution(max1.component(axis), max2.component(axis), epsilon, &hasMinMax1Ref[upper], &hasMinMax2Ref[upper]);
     }
 }
 
-Shaft::Shaft(const GalerkinFaceTable *inFaces, const GalerkinGeometryTable *inGeometries):
-    faces(inFaces),
-    geometries(inGeometries),
-    referenceItem1(),
-    referenceItem2(),
+Shaft::Shaft(const GalerkinFaceTable *inFacesRef, const GalerkinGeometryTable *inGeometriesRef):
+    facesRef(inFacesRef),
+    geometriesRef(inGeometriesRef),
+    referenceItem1Ref(),
+    referenceItem2Ref(),
     extentBoundingBox(AxisAlignedBoundingBox::empty()),
     planeSet(),
     numberOfPlanesInSet(),
@@ -135,19 +135,19 @@ Shaft::setShaftDontOpen(const int node) {
 Constructs a shaft for two given bounding boxes
 */
 void
-Shaft::constructFromBoundingBoxes(AxisAlignedBoundingBox *boundingBox1, AxisAlignedBoundingBox *boundingBox2, double epsilon) {
+Shaft::constructFromBoundingBoxes(AxisAlignedBoundingBox *boundingBox1Ref, AxisAlignedBoundingBox *boundingBox2Ref, double epsilon) {
     numberOfFacesToOmit = 0;
     numberOfNodesToAvoidOpen = 0;
     cut = FALSE;
 
     // 1. Obtain the bounding boxes for the reference items [HAIN1991]
-    referenceItem1 = boundingBox1;
-    referenceItem2 = boundingBox2;
+    referenceItem1Ref = boundingBox1Ref;
+    referenceItem2Ref = boundingBox2Ref;
 
     // Midpoints of the reference boxes define a line that is guaranteed
     // to lay within the shaft
-    center1 = boundingBox1->centroid();
-    center2 = boundingBox2->centroid();
+    center1 = boundingBox1Ref->centroid();
+    center2 = boundingBox2Ref->centroid();
 
     // 2. Compute the extent bounding box containing both reference items [HAIN1991]
     BOOLEAN hasMinMax1[MIN_MAX_DIMENSIONS]; // Representation of culled edges for the extent bounding box
@@ -159,8 +159,8 @@ Shaft::constructFromBoundingBoxes(AxisAlignedBoundingBox *boundingBox1, AxisAlig
         hasMinMax2[i] = FALSE;
     }
 
-    extentBoundingBox = referenceItem1->enclosing(*referenceItem2);
-    computeContributionFlags(*referenceItem1, *referenceItem2, hasMinMax1, hasMinMax2, epsilon);
+    extentBoundingBox = referenceItem1Ref->enclosing(*referenceItem2Ref);
+    computeContributionFlags(*referenceItem1Ref, *referenceItem2Ref, hasMinMax1, hasMinMax2, epsilon);
 
     // 3. Create the plane set between the two reference items' boxes [HAIN1991]
     int localPlaneIndex = 0;
@@ -179,10 +179,10 @@ Shaft::constructFromBoundingBoxes(AxisAlignedBoundingBox *boundingBox1, AxisAlig
                 continue;
             }
 
-            double u1 = boundValue(*referenceItem1, i);
-            double v1 = boundValue(*referenceItem1, j);
-            double u2 = boundValue(*referenceItem2, i);
-            double v2 = boundValue(*referenceItem2, j);
+            double u1 = boundValue(*referenceItem1Ref, i);
+            double v1 = boundValue(*referenceItem1Ref, j);
+            double u2 = boundValue(*referenceItem2Ref, i);
+            double v2 = boundValue(*referenceItem2Ref, j);
 
             double du = 0.0;
             double dv = 0.0;
@@ -199,10 +199,10 @@ Shaft::constructFromBoundingBoxes(AxisAlignedBoundingBox *boundingBox1, AxisAlig
 
             // 3.2. Build the new identified plane
             ShaftPlane &localPlane = planeSet[localPlaneIndex];
-            localPlane.normal[a] = du;
-            localPlane.normal[b] = dv;
-            localPlane.normal[3 - a - b] = 0.0;
-            localPlane.constantCoefficient = -(du * u1 + dv * v1);
+            localPlane.getNormal()[a] = du;
+            localPlane.getNormal()[b] = dv;
+            localPlane.getNormal()[3 - a - b] = 0.0;
+            localPlane.setConstantCoefficient(-(du * u1 + dv * v1));
 
             localPlaneIndex++;
         }
@@ -218,13 +218,13 @@ if the polygon is cut by the plane and COPLANAR if the polygon lay on the
 plane within tolerance distance d*epsilon
 */
 ShaftPlanePosition
-Shaft::testPolygonWithRespectToPlane(const ShaftPolygon *polygon, const Vector3Dd *normal, const double d, double epsilon) {
+Shaft::testPolygonWithRespectToPlane(const ShaftPolygon *polygonRef, const Vector3Dd *normalRef, const double d, double epsilon) {
     BOOLEAN out = FALSE; // out = there are positions on the positive side of the plane
     BOOLEAN in = FALSE; // in  = there are positions on the negative side of the plane
 
-    for ( int i = 0; i < polygon->getNumberOfVertices(); i++ ) {
-        double e = normal->dotProduct(polygon->getVertex(i)) + d;
-        double tolerance = Math::abs(d) * epsilon + (epsilon) * polygon->getVertex(i).manhattanLength();
+    for ( int i = 0; i < polygonRef->getNumberOfVertices(); i++ ) {
+        double e = normalRef->dotProduct(polygonRef->getVertex(i)) + d;
+        double tolerance = Math::abs(d) * epsilon + (epsilon) * polygonRef->getVertex(i).manhattanLength();
         out |= (e > tolerance);
         in |= (e < -tolerance);
         if ( out && in ) {
@@ -245,8 +245,8 @@ so, and false if not
 */
 BOOLEAN
 Shaft::verifyPolygonWithRespectToPlane(
-    const ShaftPolygon *polygon,
-    const Vector3Dd *normal,
+    const ShaftPolygon *polygonRef,
+    const Vector3Dd *normalRef,
     const double d,
     const ShaftPlanePosition side,
     double epsilon)
@@ -254,9 +254,9 @@ Shaft::verifyPolygonWithRespectToPlane(
     BOOLEAN out = FALSE;
     BOOLEAN in = FALSE;
 
-    for ( int i = 0; i < polygon->getNumberOfVertices(); i++ ) {
-        double e = normal->dotProduct(polygon->getVertex(i)) + d;
-        double tolerance = Math::abs(d) * epsilon + (epsilon) * polygon->getVertex(i).manhattanLength();
+    for ( int i = 0; i < polygonRef->getNumberOfVertices(); i++ ) {
+        double e = normalRef->dotProduct(polygonRef->getVertex(i)) + d;
+        double tolerance = Math::abs(d) * epsilon + (epsilon) * polygonRef->getVertex(i).manhattanLength();
         out |= e > tolerance;
         if ( out && (side == INSIDE) ) {
             return FALSE;
@@ -287,9 +287,9 @@ on the positive side of the plane, INSIDE if on the negative side, and COPLANAR
 if the point is on the plane within tolerance distance d*epsilon
 */
 ShaftPlanePosition
-Shaft::testPointWithRespectToPlane(const Vector3Dd *p, const Vector3Dd *normal, double d, double epsilon) {
-    double tolerance = Math::abs(d * epsilon) + (epsilon) * p->manhattanLength();
-    double e = normal->dotProduct(*p) + d;
+Shaft::testPointWithRespectToPlane(const Vector3Dd *pRef, const Vector3Dd *normalRef, double d, double epsilon) {
+    double tolerance = Math::abs(d * epsilon) + (epsilon) * pRef->manhattanLength();
+    double e = normalRef->dotProduct(*pRef) + d;
     if ( e < -tolerance ) {
         return INSIDE;
     }
@@ -305,32 +305,32 @@ if not (can be used for sorting the planes). It is assumed that the plane normal
 are normalized!
 */
 int
-Shaft::compareShaftPlanes(const ShaftPlane *plane1, const ShaftPlane *plane2, double epsilon) {
+Shaft::compareShaftPlanes(const ShaftPlane *plane1Ref, const ShaftPlane *plane2Ref, double epsilon) {
     // Compare components of plane normal (normalized vector, so components
     // are in the range [-1,1]
-    if ( plane1->normal[0] < plane2->normal[0] - epsilon ) {
+    if ( plane1Ref->getNormal()[0] < plane2Ref->getNormal()[0] - epsilon ) {
         return -1;
-    } else if ( plane1->normal[0] > plane2->normal[0] + epsilon ) {
+    } else if ( plane1Ref->getNormal()[0] > plane2Ref->getNormal()[0] + epsilon ) {
         return +1;
     }
 
-    if ( plane1->normal[1] < plane2->normal[1] - epsilon ) {
+    if ( plane1Ref->getNormal()[1] < plane2Ref->getNormal()[1] - epsilon ) {
         return -1;
-    } else if ( plane1->normal[1] > plane2->normal[1] + epsilon ) {
+    } else if ( plane1Ref->getNormal()[1] > plane2Ref->getNormal()[1] + epsilon ) {
         return +1;
     }
 
-    if ( plane1->normal[2] < plane2->normal[2] - epsilon ) {
+    if ( plane1Ref->getNormal()[2] < plane2Ref->getNormal()[2] - epsilon ) {
         return -1;
-    } else if ( plane1->normal[2] > plane2->normal[2] + epsilon ) {
+    } else if ( plane1Ref->getNormal()[2] > plane2Ref->getNormal()[2] + epsilon ) {
         return +1;
     }
 
     // Compare plane constants
-    double tolerance = Math::abs(Math::max(plane1->constantCoefficient, plane2->constantCoefficient) * epsilon);
-    if ( plane1->constantCoefficient < plane2->constantCoefficient - tolerance ) {
+    double tolerance = Math::abs(Math::max(plane1Ref->getConstantCoefficient(), plane2Ref->getConstantCoefficient()) * epsilon);
+    if ( plane1Ref->getConstantCoefficient() < plane2Ref->getConstantCoefficient() - tolerance ) {
         return -1;
-    } else if ( plane1->constantCoefficient > plane2->constantCoefficient + tolerance ) {
+    } else if ( plane1Ref->getConstantCoefficient() > plane2Ref->getConstantCoefficient() + tolerance ) {
         return +1;
     }
     return 0;
@@ -341,9 +341,9 @@ Plane is a pointer to the shaft plane defined in shaft. This routine will return
 true if the plane differs from all previous defined planes
 */
 int
-Shaft::uniqueShaftPlane(const ShaftPlane *parameterPlane, double epsilon) const {
-    for ( int i = 0; &planeSet[i] != parameterPlane; i++ ) {
-        if ( compareShaftPlanes(&planeSet[i], parameterPlane, epsilon) == 0 ) {
+Shaft::uniqueShaftPlane(const ShaftPlane *parameterPlaneRef, double epsilon) const {
+    for ( int i = 0; &planeSet[i] != parameterPlaneRef; i++ ) {
+        if ( compareShaftPlanes(&planeSet[i], parameterPlaneRef, epsilon) == 0 ) {
             return FALSE;
         }
     }
@@ -354,30 +354,30 @@ Shaft::uniqueShaftPlane(const ShaftPlane *parameterPlane, double epsilon) const 
 Fills in normal and plane constant
 */
 void
-Shaft::fillInPlane(ShaftPlane *plane, double nx, double ny, double nz, double d) {
-    plane->normal[0] = nx;
-    plane->normal[1] = ny;
-    plane->normal[2] = nz;
-    plane->constantCoefficient = d;
+Shaft::fillInPlane(ShaftPlane *planeRef, double nx, double ny, double nz, double d) {
+    planeRef->getNormal()[0] = nx;
+    planeRef->getNormal()[1] = ny;
+    planeRef->getNormal()[2] = nz;
+    planeRef->setConstantCoefficient(d);
 }
 
 /**
 Construct the planes determining the shaft that use edges of p1 and vertices of p2
 */
 void
-Shaft::constructPolygonToPolygonPlanes(const ShaftPolygon *polygon1, const ShaftPolygon *polygon2, double epsilon) {
+Shaft::constructPolygonToPolygonPlanes(const ShaftPolygon *polygon1Ref, const ShaftPolygon *polygon2Ref, double epsilon) {
     Vector3Dd normal;
     int localPlaneIndex = numberOfPlanesInSet;
     int maxPlanesPerEdge;
 
     // Test p2 wrt plane of p1
-    normal = polygon1->getNormal(); // Convert to double precision
-    switch ( testPolygonWithRespectToPlane(polygon2, &normal, polygon1->getPlaneConstant(), epsilon) ) {
+    normal = polygon1Ref->getNormal(); // Convert to double precision
+    switch ( testPolygonWithRespectToPlane(polygon2Ref, &normal, polygon1Ref->getPlaneConstant(), epsilon) ) {
         case INSIDE:
             // Polygon p2 is on the negative side of the plane of p1. The plane of p1 is
             // a shaft plane and there will be at most one shaft plane per edge of p1
             fillInPlane(
-                &planeSet[localPlaneIndex], polygon1->getNormal().x(), polygon1->getNormal().y(), polygon1->getNormal().z(), polygon1->getPlaneConstant());
+                &planeSet[localPlaneIndex], polygon1Ref->getNormal().x(), polygon1Ref->getNormal().y(), polygon1Ref->getNormal().z(), polygon1Ref->getPlaneConstant());
             if ( uniqueShaftPlane(&planeSet[localPlaneIndex], epsilon) ) {
                 localPlaneIndex++;
             }
@@ -387,7 +387,7 @@ Shaft::constructPolygonToPolygonPlanes(const ShaftPolygon *polygon1, const Shaft
             // Like above, except that p2 is on the positive side of the plane of p1, so
             // we have to invert normal and plane constant
             fillInPlane(
-                &planeSet[localPlaneIndex], -polygon1->getNormal().x(), -polygon1->getNormal().y(), -polygon1->getNormal().z(), -polygon1->getPlaneConstant());
+                &planeSet[localPlaneIndex], -polygon1Ref->getNormal().x(), -polygon1Ref->getNormal().y(), -polygon1Ref->getNormal().z(), -polygon1Ref->getPlaneConstant());
             if ( uniqueShaftPlane(&planeSet[localPlaneIndex], epsilon) ) {
                 localPlaneIndex++;
             }
@@ -406,31 +406,34 @@ Shaft::constructPolygonToPolygonPlanes(const ShaftPolygon *polygon1, const Shaft
             return;
     }
 
-    for ( int i = 0; i < polygon1->getNumberOfVertices(); i++ ) {
+    for ( int i = 0; i < polygon1Ref->getNumberOfVertices(); i++ ) {
         // For each edge of p1
-        const Vector3Dd *current = &polygon1->getVertex(i);
-        const Vector3Dd *next = &polygon1->getVertex((i + 1) % polygon1->getNumberOfVertices());
+        /// BORROW: `getVertex`; valid in this function; never deleted here.
+        const Vector3Dd *currentRef = &polygon1Ref->getVertex(i);
+        /// BORROW: `getVertex`; valid in this function; never deleted here.
+        const Vector3Dd *nextRef = &polygon1Ref->getVertex((i + 1) % polygon1Ref->getNumberOfVertices());
         int planesFoundForEdge = 0;
 
-        for ( int j = 0; j < polygon2->getNumberOfVertices() && planesFoundForEdge < maxPlanesPerEdge; j++ ) {
+        for ( int j = 0; j < polygon2Ref->getNumberOfVertices() && planesFoundForEdge < maxPlanesPerEdge; j++ ) {
             // For each vertex of p2
-            const Vector3Dd *other = &polygon2->getVertex(j);
+            /// BORROW: `getVertex`; valid in this function; never deleted here.
+            const Vector3Dd *otherRef = &polygon2Ref->getVertex(j);
 
             // Compute normal and plane constant of the plane formed by cur, next and other
-            normal = (*other).subtract(*next).crossProduct((*current).subtract(*next));
+            normal = (*otherRef).subtract(*nextRef).crossProduct((*currentRef).subtract(*nextRef));
             double localNorm = normal.length();
             if ( localNorm < epsilon ) {
                 continue;
             }
             // Co-linear vertices, try next vertex on p2
             normal = normal.multiplyByInverse(localNorm, epsilon);
-            double d = -normal.dotProduct(*current);
+            double d = -normal.dotProduct(*currentRef);
 
             // Test position of p1 with respect to the constructed plane. Skip the vertices
             // that were used to construct the plane
-            ShaftPlanePosition side = testPointWithRespectToPlane(&polygon1->getVertex((i + 2) % polygon1->getNumberOfVertices()), &normal, d, epsilon);
-            for ( int k = (i + 3) % polygon1->getNumberOfVertices(); k != i; k = (k + 1) % polygon1->getNumberOfVertices() ) {
-                ShaftPlanePosition nSide = testPointWithRespectToPlane(&polygon1->getVertex(k), &normal, d, epsilon);
+            ShaftPlanePosition side = testPointWithRespectToPlane(&polygon1Ref->getVertex((i + 2) % polygon1Ref->getNumberOfVertices()), &normal, d, epsilon);
+            for ( int k = (i + 3) % polygon1Ref->getNumberOfVertices(); k != i; k = (k + 1) % polygon1Ref->getNumberOfVertices() ) {
+                ShaftPlanePosition nSide = testPointWithRespectToPlane(&polygon1Ref->getVertex(k), &normal, d, epsilon);
                 if ( side == COPLANAR ) {
                     side = nSide;
                 } else if ( nSide != COPLANAR && side != nSide ) {
@@ -446,7 +449,7 @@ Shaft::constructPolygonToPolygonPlanes(const ShaftPolygon *polygon1, const Shaft
             // Verify whether p2 is on the same side of the constructed plane. If so,
             // the plane is a candidate shaft plane and will be added to the list if
             // it is unique
-            if ( verifyPolygonWithRespectToPlane(polygon2, &normal, d, side, epsilon) ) {
+            if ( verifyPolygonWithRespectToPlane(polygon2Ref, &normal, d, side, epsilon) ) {
                 if ( side == INSIDE ) {
                     // p1 and p2 are on the negative side as it should be
                     fillInPlane(&planeSet[localPlaneIndex], normal.x(), normal.y(), normal.z(), d);
@@ -468,14 +471,14 @@ Shaft::constructPolygonToPolygonPlanes(const ShaftPolygon *polygon1, const Shaft
 Constructs a shaft enclosing the two given polygons
 */
 void
-Shaft::constructFromPolygonToPolygon(const ShaftPolygon *polygon1, const ShaftPolygon *polygon2, double epsilon) {
+Shaft::constructFromPolygonToPolygon(const ShaftPolygon *polygon1Ref, const ShaftPolygon *polygon2Ref, double epsilon) {
     // No "reference" bounding boxes to test with
-    referenceItem1 = NULL;
-    referenceItem2 = NULL;
+    referenceItem1Ref = NULL;
+    referenceItem2Ref = NULL;
 
     // Shaft extent: bounding box containing the bounding boxes of the patches
-    extentBoundingBox = polygon1->getBounds();
-    extentBoundingBox = extentBoundingBox.enclosing(polygon2->getBounds());
+    extentBoundingBox = polygon1Ref->getBounds();
+    extentBoundingBox = extentBoundingBox.enclosing(polygon2Ref->getBounds());
 
     // Nothing (yet) to omit
     facesToOmit[0] = NONE;
@@ -487,23 +490,23 @@ Shaft::constructFromPolygonToPolygon(const ShaftPolygon *polygon1, const ShaftPo
     cut = FALSE;
 
     // Center positions of polygons define a line that is guaranteed to lay inside the shaft
-    center1 = polygon1->getVertex(0);
+    center1 = polygon1Ref->getVertex(0);
     int i;
-    for ( i = 1; i < polygon1->getNumberOfVertices(); i++ ) {
-        center1 = center1.add(polygon1->getVertex(i));
+    for ( i = 1; i < polygon1Ref->getNumberOfVertices(); i++ ) {
+        center1 = center1.add(polygon1Ref->getVertex(i));
     }
-    center1 = center1.multiplyByInverse(((double)(polygon1->getNumberOfVertices())), epsilon);
+    center1 = center1.multiplyByInverse(((double)(polygon1Ref->getNumberOfVertices())), epsilon);
 
-    center2 = polygon2->getVertex(0);
-    for ( i = 1; i < polygon2->getNumberOfVertices(); i++ ) {
-        center2 = center2.add(polygon2->getVertex(i));
+    center2 = polygon2Ref->getVertex(0);
+    for ( i = 1; i < polygon2Ref->getNumberOfVertices(); i++ ) {
+        center2 = center2.add(polygon2Ref->getVertex(i));
     }
-    center2 = center2.multiplyByInverse(((double)(polygon2->getNumberOfVertices())), epsilon);
+    center2 = center2.multiplyByInverse(((double)(polygon2Ref->getNumberOfVertices())), epsilon);
 
     // Determine the shaft planes
     numberOfPlanesInSet = 0;
-    constructPolygonToPolygonPlanes(polygon1, polygon2, epsilon);
-    constructPolygonToPolygonPlanes(polygon2, polygon1, epsilon);
+    constructPolygonToPolygonPlanes(polygon1Ref, polygon2Ref, epsilon);
+    constructPolygonToPolygonPlanes(polygon2Ref, polygon1Ref, epsilon);
 }
 
 /**
@@ -511,9 +514,9 @@ Tests a bounding volume against the shaft: returns INSIDE if the bounding volume
 is inside the shaft, OVERLAP if it overlaps, OUTSIDE if it is outside the shaft
 */
 ShaftPlanePosition
-Shaft::boundingBoxTest(const AxisAlignedBoundingBox *parameterBoundingBox, double epsilon) const {
+Shaft::boundingBoxTest(const AxisAlignedBoundingBox *parameterBoundingBoxRef, double epsilon) const {
     // Test against extent box
-    if ( parameterBoundingBox->isDisjointFrom(extentBoundingBox) ) {
+    if ( parameterBoundingBoxRef->isDisjointFrom(extentBoundingBox) ) {
         return OUTSIDE;
     }
 
@@ -521,16 +524,17 @@ Shaft::boundingBoxTest(const AxisAlignedBoundingBox *parameterBoundingBox, doubl
     // outside any shaft plane, the object is outside the shaft
     int i;
     for ( i = 0; i < numberOfPlanesInSet; i++ ) {
-        const ShaftPlane *localPlane = &planeSet[i];
+        /// BORROW: a member; valid in this function; never deleted here.
+        const ShaftPlane *localPlaneRef = &planeSet[i];
 
-        if ( nearestCornerValue(*localPlane, *parameterBoundingBox) > -Math::abs(localPlane->constantCoefficient * epsilon) ) {
+        if ( nearestCornerValue(*localPlaneRef, *parameterBoundingBoxRef) > -Math::abs(localPlaneRef->getConstantCoefficient() * epsilon) ) {
             return OUTSIDE;
         }
     }
 
     // Test against reference volumeListsOfItems
-    if ((referenceItem1 && !parameterBoundingBox->isDisjointFrom(*referenceItem1)) ||
-        (referenceItem2 && !parameterBoundingBox->isDisjointFrom(*referenceItem2)) ) {
+    if ((referenceItem1Ref && !parameterBoundingBoxRef->isDisjointFrom(*referenceItem1Ref)) ||
+        (referenceItem2Ref && !parameterBoundingBoxRef->isDisjointFrom(*referenceItem2Ref)) ) {
         return OVERLAP;
     }
 
@@ -538,8 +542,9 @@ Shaft::boundingBoxTest(const AxisAlignedBoundingBox *parameterBoundingBox, doubl
     // shaft. If the farthest corner of the bounding box is outside any shaft-plane, it
     // overlaps the shaft, otherwise it is inside the shaft
     for ( i = 0; i < numberOfPlanesInSet; i++ ) {
-        const ShaftPlane *localPlane = &planeSet[i];
-        if ( farthestCornerValue(*localPlane, *parameterBoundingBox) > Math::abs(localPlane->constantCoefficient * epsilon) ) {
+        /// BORROW: a member; valid in this function; never deleted here.
+        const ShaftPlane *localPlaneRef = &planeSet[i];
+        if ( farthestCornerValue(*localPlaneRef, *parameterBoundingBoxRef) > Math::abs(localPlaneRef->getConstantCoefficient() * epsilon) ) {
             return OVERLAP;
         }
     }
@@ -563,7 +568,7 @@ Shaft::shaftFaceTest(const int faceIndex, double epsilon) {
     Ray ray;
     double dist;
 
-    const PlanarFace &face = faces->getFace(faceIndex);
+    const PlanarFace &face = facesRef->getFace(faceIndex);
 
     // Start by assuming that all vertices are on the negative side ("inside") all shaft planes
     int someOut = FALSE;
@@ -584,11 +589,11 @@ Shaft::shaftFaceTest(const int faceIndex, double epsilon) {
         int in = FALSE;
         int out = FALSE;
 
-        planeNormal = Vector3Dd(localPlane.normal[0], localPlane.normal[1], localPlane.normal[2]);
+        planeNormal = Vector3Dd(localPlane.getNormal()[0], localPlane.getNormal()[1], localPlane.getNormal()[2]);
 
         for ( int j = 0; j < face.getNumberOfVertices(); j++ ) {
-            e[j] = planeNormal.dotProduct(face.getPosition(j)) + localPlane.constantCoefficient;
-            double tolerance = Math::abs(localPlane.constantCoefficient) * epsilon + pTol[j];
+            e[j] = planeNormal.dotProduct(face.getPosition(j)) + localPlane.getConstantCoefficient();
+            double tolerance = Math::abs(localPlane.getConstantCoefficient()) * epsilon + pTol[j];
             side[j] = COPLANAR;
             if ( e[j] > tolerance ) {
                 side[j] = OUTSIDE;
@@ -655,7 +660,7 @@ Shaft::shaftFaceTest(const int faceIndex, double epsilon) {
     }
 
     // The remaining tests only work if the shaft planes alone determine the shaft
-    if ( referenceItem1 || referenceItem2 ) {
+    if ( referenceItem1Ref || referenceItem2Ref ) {
         return OVERLAP;
     }
 
@@ -689,7 +694,7 @@ Shaft::shaftFaceTest(const int faceIndex, double epsilon) {
     ray.setDirection(center2.subtract(center1));
     dist = 1.0 - epsilon;
     const GalerkinRayExclusions noExclusions;
-    if ( GalerkinOccluderTest::faceHit(*faces, faceIndex, &ray, TRUE, TRUE, epsilon, &dist, noExclusions) ) {
+    if ( GalerkinOccluderTest::faceHit(*facesRef, faceIndex, &ray, TRUE, TRUE, epsilon, &dist, noExclusions) ) {
         cut = TRUE;
         return OVERLAP;
     }
@@ -728,19 +733,19 @@ Checks whether the face is inside, outside or overlapping the shaft. An inside
 or overlapping face is appended to culledFaces
 */
 void
-Shaft::cullFace(const int face, ArrayList<int> *culledFaces, double epsilon) {
+Shaft::cullFace(const int face, ArrayList<int> *culledFacesRef, double epsilon) {
     if ( faceIsOnOmitSet(face) ) {
         return;
     }
 
-    ShaftPlanePosition boundingBoxSide = boundingBoxTest(&faces->getBounds(face), epsilon);
+    ShaftPlanePosition boundingBoxSide = boundingBoxTest(&facesRef->getBounds(face), epsilon);
     // Face bounding box is inside the shaft, or overlaps with it. If it
     // overlaps, do a more expensive, but definitive, test to see whether
     // the face itself is inside, outside or overlapping the shaft
     if ( boundingBoxSide != OUTSIDE &&
          ( boundingBoxSide == INSIDE
          || shaftFaceTest(face, epsilon) != OUTSIDE ) ) {
-        culledFaces->add(face);
+        culledFacesRef->add(face);
     }
 }
 
@@ -748,9 +753,9 @@ Shaft::cullFace(const int face, ArrayList<int> *culledFaces, double epsilon) {
 Appends the culled faces, when there are some, as a face set
 */
 void
-Shaft::addFaceSet(const ArrayList<int> &culledFaces, GalerkinCandidateList *candidateList, double epsilon) const {
+Shaft::addFaceSet(const ArrayList<int> &culledFaces, GalerkinCandidateList *candidateListRef, double epsilon) const {
     if ( culledFaces.size() > 0 ) {
-        candidateList->addFaceSet(culledFaces, GalerkinOccluderTest::faceSetBounds(*faces, culledFaces, epsilon));
+        candidateListRef->addFaceSet(culledFaces, GalerkinOccluderTest::faceSetBounds(*facesRef, culledFaces, epsilon));
     }
 }
 
@@ -759,17 +764,17 @@ Breaks the node into its components and does shaft culling on the components:
 the children of an aggregate, the faces of a primitive
 */
 void
-Shaft::shaftCullOpenNode(const int node, GalerkinCandidateList *candidateList, ShaftCullStrategy strategy, double epsilon) {
-    if ( geometries->isAggregate(node) ) {
-        for ( int i = 0; i < geometries->getNumberOfItems(node) && !cut; i++ ) {
-            cullNode(geometries->getItem(node, i), candidateList, strategy, epsilon);
+Shaft::shaftCullOpenNode(const int node, GalerkinCandidateList *candidateListRef, ShaftCullStrategy strategy, double epsilon) {
+    if ( geometriesRef->isAggregate(node) ) {
+        for ( int i = 0; i < geometriesRef->getNumberOfItems(node) && !cut; i++ ) {
+            cullNode(geometriesRef->getItem(node, i), candidateListRef, strategy, epsilon);
         }
     } else {
         ArrayList<int> culledFaces;
-        for ( int i = 0; i < geometries->getNumberOfItems(node) && !cut; i++ ) {
-            cullFace(geometries->getItem(node, i), &culledFaces, epsilon);
+        for ( int i = 0; i < geometriesRef->getNumberOfItems(node) && !cut; i++ ) {
+            cullFace(geometriesRef->getItem(node, i), &culledFaces, epsilon);
         }
-        addFaceSet(culledFaces, candidateList, epsilon);
+        addFaceSet(culledFaces, candidateListRef, epsilon);
     }
 }
 
@@ -781,24 +786,24 @@ strategy
 void
 Shaft::cullNode(
     const int node,
-    GalerkinCandidateList *candidateList,
+    GalerkinCandidateList *candidateListRef,
     const ShaftCullStrategy strategy,
     double epsilon)
 {
     // Unbounded nodes always overlap the shaft
-    switch ( geometries->isBounded(node) ? boundingBoxTest(&geometries->getBounds(node), epsilon) : OVERLAP ) {
+    switch ( geometriesRef->isBounded(node) ? boundingBoxTest(&geometriesRef->getBounds(node), epsilon) : OVERLAP ) {
         case INSIDE:
             if ( strategy == ALWAYS_OPEN && !closedNode(node) ) {
-                shaftCullOpenNode(node, candidateList, strategy, epsilon);
+                shaftCullOpenNode(node, candidateListRef, strategy, epsilon);
             } else {
-                candidateList->addNode(node);
+                candidateListRef->addNode(node);
             }
             break;
         case OVERLAP:
             if ( closedNode(node) ) {
-                candidateList->addNode(node);
+                candidateListRef->addNode(node);
             } else {
-                shaftCullOpenNode(node, candidateList, strategy, epsilon);
+                shaftCullOpenNode(node, candidateListRef, strategy, epsilon);
             }
             break;
         default:
@@ -815,19 +820,19 @@ void
 Shaft::cullFaceSet(
     const GalerkinCandidateList &world,
     const int entry,
-    GalerkinCandidateList *candidateList,
+    GalerkinCandidateList *candidateListRef,
     const ShaftCullStrategy strategy,
     double epsilon)
 {
     const ShaftPlanePosition side = boundingBoxTest(&world.getBounds(entry), epsilon);
     if ( side == INSIDE && strategy != ALWAYS_OPEN ) {
-        candidateList->addEntryOf(world, entry);
+        candidateListRef->addEntryOf(world, entry);
     } else if ( side == INSIDE || side == OVERLAP ) {
         ArrayList<int> culledFaces;
         for ( int i = 0; i < world.getNumberOfFaces(entry) && !cut; i++ ) {
             cullFace(world.getFace(entry, i), &culledFaces, epsilon);
         }
-        addFaceSet(culledFaces, candidateList, epsilon);
+        addFaceSet(culledFaces, candidateListRef, epsilon);
     }
 }
 
@@ -837,16 +842,16 @@ candidateList
 */
 void
 Shaft::doCulling(
-    const GalerkinCandidateList *world,
-    GalerkinCandidateList *candidateList,
+    const GalerkinCandidateList *worldRef,
+    GalerkinCandidateList *candidateListRef,
     const ShaftCullStrategy strategy,
     double epsilon)
 {
-    for ( int i = 0; world != NULL && i < world->size() && !cut; i++ ) {
-        if ( world->isFaceSet(i) ) {
-            cullFaceSet(*world, i, candidateList, strategy, epsilon);
+    for ( int i = 0; worldRef != NULL && i < worldRef->size() && !cut; i++ ) {
+        if ( worldRef->isFaceSet(i) ) {
+            cullFaceSet(*worldRef, i, candidateListRef, strategy, epsilon);
         } else {
-            cullNode(world->getNode(i), candidateList, strategy, epsilon);
+            cullNode(worldRef->getNode(i), candidateListRef, strategy, epsilon);
         }
     }
 }

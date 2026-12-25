@@ -97,34 +97,34 @@ export class GalerkinOptions extends CommandLineOptionGroup {
   */
   public applyTo(state: GalerkinState): void {
     if (this.iterationMethod.isGiven()) {
-      state.galerkinIterationMethod = this.iterationMethod.getValue() as GalerkinIterationMethod;
+      state.setGalerkinIterationMethod(this.iterationMethod.getValue() as GalerkinIterationMethod);
     }
     if (this.shaftCulling.isGiven()) {
-      state.shaftCullMode = this.shaftCulling.getValue() as GalerkinShaftCullMode;
+      state.setShaftCullMode(this.shaftCulling.getValue() as GalerkinShaftCullMode);
     }
     if (this.clusteringStrategy.isGiven()) {
-      state.clusteringStrategy = this.clusteringStrategy.getValue() as GalerkinClusteringStrategy;
+      state.setClusteringStrategy(this.clusteringStrategy.getValue() as GalerkinClusteringStrategy);
     }
     if (this.hierarchical.isGiven()) {
-      state.hierarchical = this.hierarchical.getValue();
+      state.setHierarchical(this.hierarchical.getValue());
     }
     if (this.lazyLinking.isGiven()) {
-      state.lazyLinking = this.lazyLinking.getValue() ? 1 : 0;
+      state.setLazyLinking(this.lazyLinking.getValue() ? 1 : 0);
     }
     if (this.clustering.isGiven()) {
-      state.clustered = this.clustering.getValue() ? 1 : 0;
+      state.setClustered(this.clustering.getValue() ? 1 : 0);
     }
     if (this.importance.isGiven()) {
-      state.importanceDriven = this.importance.getValue() ? 1 : 0;
+      state.setImportanceDriven(this.importance.getValue() ? 1 : 0);
     }
     if (this.ambient.isGiven()) {
-      state.useAmbientRadiance = this.ambient.getValue() ? 1 : 0;
+      state.setUseAmbientRadiance(this.ambient.getValue() ? 1 : 0);
     }
     if (this.linkErrorThreshold.isGiven()) {
-      state.relLinkErrorThreshold = this.linkErrorThreshold.getValue();
+      state.setRelLinkErrorThreshold(this.linkErrorThreshold.getValue());
     }
     if (this.minimumElementArea.isGiven()) {
-      state.relMinElemArea = this.minimumElementArea.getValue();
+      state.setRelMinElemArea(this.minimumElementArea.getValue());
     }
   }
 }

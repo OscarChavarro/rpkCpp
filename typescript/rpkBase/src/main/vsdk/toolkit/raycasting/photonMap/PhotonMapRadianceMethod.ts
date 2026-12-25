@@ -202,13 +202,13 @@ Initializes the computations for the current scene (if any)
   }
 
   private static cloneColor(c: ColorRgbMutable): ColorRgbMutable {
-    return new ColorRgbMutable(c.red, c.green, c.blue);
+    return new ColorRgbMutable(c.getRed(), c.getGreen(), c.getBlue());
   }
 
   private static cloneBsdfComp(comp: BsdfComp): BsdfComp {
     const copy = new BsdfComp();
     for (let i = 0; i < copy.comp.length; i++) {
-      copy.comp[i]!.set(comp.comp[i]!.red, comp.comp[i]!.green, comp.comp[i]!.blue);
+      copy.comp[i]!.set(comp.comp[i]!.getRed(), comp.comp[i]!.getGreen(), comp.comp[i]!.getBlue());
     }
     return copy;
   }
@@ -229,30 +229,30 @@ Adapted from bi-directional path, this is a bit overkill for here
     const eyePrevNode = eyeEndNode.previous();
     const lightPrevNode = lightEndNode.previous();
 
-    const oldBsdfL = PhotonMapRadianceMethod.cloneColor(lightEndNode.bsdfEval);
+    const oldBsdfL = PhotonMapRadianceMethod.cloneColor(lightEndNode.getBsdfEval());
     const oldBsdfCompL = PhotonMapRadianceMethod.cloneBsdfComp(lightEndNode.bsdfComp);
 
-    const oldBsdfE = PhotonMapRadianceMethod.cloneColor(eyeEndNode.bsdfEval);
+    const oldBsdfE = PhotonMapRadianceMethod.cloneColor(eyeEndNode.getBsdfEval());
     const oldBsdfCompE = PhotonMapRadianceMethod.cloneBsdfComp(eyeEndNode.bsdfComp);
 
-    const oldPdfL = lightEndNode.pdfFromNext;
-    const oldRRPdfL = lightEndNode.rrPdfFromNext;
+    const oldPdfL = lightEndNode.getPdfFromNext();
+    const oldRRPdfL = lightEndNode.getRrPdfFromNext();
 
     let oldPdfLP = 0.0;
     let oldRRPdfLP = 0.0;
     if (lightPrevNode !== null) {
-      oldPdfLP = lightPrevNode.pdfFromNext;
-      oldRRPdfLP = lightPrevNode.rrPdfFromNext;
+      oldPdfLP = lightPrevNode.getPdfFromNext();
+      oldRRPdfLP = lightPrevNode.getRrPdfFromNext();
     }
 
-    const oldPdfE = eyeEndNode.pdfFromNext;
-    const oldRRPdfE = eyeEndNode.rrPdfFromNext;
+    const oldPdfE = eyeEndNode.getPdfFromNext();
+    const oldRRPdfE = eyeEndNode.getRrPdfFromNext();
 
     let oldPdfEP = 0.0;
     let oldRRPdfEP = 0.0;
     if (eyePrevNode !== null) {
-      oldPdfEP = eyePrevNode.pdfFromNext;
-      oldRRPdfEP = eyePrevNode.rrPdfFromNext;
+      oldPdfEP = eyePrevNode.getPdfFromNext();
+      oldRRPdfEP = eyePrevNode.getRrPdfFromNext();
     }
 
     bp.geomConnect = SamplerConfig.pathNodeConnect(
@@ -274,26 +274,26 @@ Adapted from bi-directional path, this is a bit overkill for here
     const factor = 1.0 / bp.evalPdfAcc();
     f.scale(factor);
 
-    lightEndNode.bsdfEval.set(oldBsdfL.red, oldBsdfL.green, oldBsdfL.blue);
+    lightEndNode.getBsdfEval().set(oldBsdfL.getRed(), oldBsdfL.getGreen(), oldBsdfL.getBlue());
     lightEndNode.bsdfComp = oldBsdfCompL;
 
-    eyeEndNode.bsdfEval.set(oldBsdfE.red, oldBsdfE.green, oldBsdfE.blue);
+    eyeEndNode.getBsdfEval().set(oldBsdfE.getRed(), oldBsdfE.getGreen(), oldBsdfE.getBlue());
     eyeEndNode.bsdfComp = oldBsdfCompE;
 
-    lightEndNode.pdfFromNext = oldPdfL;
-    lightEndNode.rrPdfFromNext = oldRRPdfL;
+    lightEndNode.setPdfFromNext(oldPdfL);
+    lightEndNode.setRrPdfFromNext(oldRRPdfL);
 
     if (lightPrevNode !== null) {
-      lightPrevNode.pdfFromNext = oldPdfLP;
-      lightPrevNode.rrPdfFromNext = oldRRPdfLP;
+      lightPrevNode.setPdfFromNext(oldPdfLP);
+      lightPrevNode.setRrPdfFromNext(oldRRPdfLP);
     }
 
-    eyeEndNode.pdfFromNext = oldPdfE;
-    eyeEndNode.rrPdfFromNext = oldRRPdfE;
+    eyeEndNode.setPdfFromNext(oldPdfE);
+    eyeEndNode.setRrPdfFromNext(oldRRPdfE);
 
     if (eyePrevNode !== null) {
-      eyePrevNode.pdfFromNext = oldPdfEP;
-      eyePrevNode.rrPdfFromNext = oldRRPdfEP;
+      eyePrevNode.setPdfFromNext(oldPdfEP);
+      eyePrevNode.setRrPdfFromNext(oldRRPdfEP);
     }
 
     return f;
@@ -373,10 +373,10 @@ Store a photon. Some acceptance tests are performed first
         node.hit,
         ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY, epsilon
       )) {
-        const photon = new Photon(node.hit.getPoint(), power, node.inDirF);
+        const photon = new Photon(node.hit.getPoint(), power, node.getInDirF());
 
         let flags = 0;
-        if (node.depth === 1) {
+        if (node.getDepth() === 1) {
           flags |= PhotonFlags.DIRECT_LIGHT_PHOTON;
         }
 
@@ -439,7 +439,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
     accPower.setMonochrome(1.0);
 
     while (!lDone && currentNode !== null) {
-      const factor = currentNode.geometricFactor / currentNode.pdfFromPrev;
+      const factor = currentNode.getGeometricFactor() / currentNode.getPdfFromPrev();
       accPower.scale(factor);
 
       if (config.currentMap === config.map) {
@@ -456,7 +456,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
       }
 
       if (!currentNode.ends()) {
-        accPower.selfScalarProduct(currentNode.bsdfEval);
+        accPower.selfScalarProduct(currentNode.getBsdfEval());
 
         currentNode = currentNode.next();
         bp.lightSize++;
@@ -669,7 +669,7 @@ Returns the radiance emitted in the node related direction
     this.photonMapConfig.map.doBalancing(this.photonMapState.balanceKDTree !== 0);
     return this.photonMapConfig.map.reconstruct(
       node.hit,
-      node.inDirF,
+      node.getInDirF(),
       node.useBsdf,
       node.inBsdf,
       node.outBsdf, epsilon
@@ -689,7 +689,7 @@ Returns the radiance emitted in the node related direction
 
     return this.photonMapConfig.causticMap.reconstruct(
       node.hit,
-      node.inDirF,
+      node.getInDirF(),
       node.useBsdf,
       node.inBsdf,
       node.outBsdf, epsilon

@@ -9,34 +9,38 @@ VisibilityClassifier::VisibilityClassifier(BOOLEAN inWithRegions):
 }
 
 ShadowRegions::Visibility
-VisibilityClassifier::classify(const TriangleElement *receiver, const TriangleElement *source) const {
+VisibilityClassifier::classify(const TriangleElement *receiverRef, const TriangleElement *sourceRef) const {
     if ( !withRegions ) {
         return ShadowRegions::PARTIAL;
     }
-    const int sourcePolygon = source->getMesh()->getSourcePolygonIndex();
-    if ( sourcePolygon < 0 || source->getMesh()->getSourceLevel() != TRUSTED_LEVEL ) {
+    const int sourcePolygon = sourceRef->getMesh()->getSourcePolygonIndex();
+    if ( sourcePolygon < 0 || sourceRef->getMesh()->getSourceLevel() != TRUSTED_LEVEL ) {
         return ShadowRegions::PARTIAL;
     }
-    const ShadowRegions *regions = receiver->getMesh()->getDiscontinuities().getRegions(sourcePolygon);
-    if ( regions == NULL ) {
+    /// BORROW: result of `DiscontinuityTable::getRegions`; valid in this function; never deleted
+    /// here.
+    const ShadowRegions *regionsRef = receiverRef->getMesh()->getDiscontinuities().getRegions(sourcePolygon);
+    if ( regionsRef == NULL ) {
         // No occluder casts a shadow of the source on the patch
         return ShadowRegions::VISIBLE;
     }
-    if ( receiver->hasSegmentsOf(sourcePolygon) ) {
+    if ( receiverRef->hasSegmentsOf(sourcePolygon) ) {
         return ShadowRegions::PARTIAL;
     }
-    return regions->classify(receiver->getPlaneCentroid(), RELATIVE_TOLERANCE * receiver->getMesh()->getSize());
+    return regionsRef->classify(receiverRef->getPlaneCentroid(), RELATIVE_TOLERANCE * receiverRef->getMesh()->getSize());
 }
 
 ShadowRegions::Visibility
-VisibilityClassifier::classifyPoint(const PatchMesh *receiver, const PatchMesh *source, const Vector2Dd &point) {
-    const int sourcePolygon = source->getSourcePolygonIndex();
-    if ( sourcePolygon < 0 || source->getSourceLevel() != TRUSTED_LEVEL ) {
+VisibilityClassifier::classifyPoint(const PatchMesh *receiverRef, const PatchMesh *sourceRef, const Vector2Dd &point) {
+    const int sourcePolygon = sourceRef->getSourcePolygonIndex();
+    if ( sourcePolygon < 0 || sourceRef->getSourceLevel() != TRUSTED_LEVEL ) {
         return ShadowRegions::PARTIAL;
     }
-    const ShadowRegions *regions = receiver->getDiscontinuities().getRegions(sourcePolygon);
-    if ( regions == NULL ) {
+    /// BORROW: result of `DiscontinuityTable::getRegions`; valid in this function; never deleted
+    /// here.
+    const ShadowRegions *regionsRef = receiverRef->getDiscontinuities().getRegions(sourcePolygon);
+    if ( regionsRef == NULL ) {
         return ShadowRegions::VISIBLE;
     }
-    return regions->classify(point, RELATIVE_TOLERANCE * receiver->getSize());
+    return regionsRef->classify(point, RELATIVE_TOLERANCE * receiverRef->getSize());
 }

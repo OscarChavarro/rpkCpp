@@ -84,14 +84,14 @@ Niederreiter31::getPoint(Index index, Point point) const {
 
 BOOLEAN
 Niederreiter31::getNextPointInRange(
-    Index *index,
+    Index *indexRef,
     int direction,
     int nmsb,
     Index msb1,
     Index rmsb2,
     Point point) const
 {
-    return core.nextInRange(index, direction, nmsb, msb1, rmsb2, point);
+    return core.nextInRange(indexRef, direction, nmsb, msb1, rmsb2, point);
 }
 
 Niederreiter31::Index
@@ -100,6 +100,6 @@ Niederreiter31::radicalInverse(Index n) const {
 }
 
 void
-Niederreiter31::foldSample(Index *xi1, Index *xi2) const {
-    core.foldSample(xi1, xi2);
+Niederreiter31::foldSample(Index *xi1Ref, Index *xi2Ref) const {
+    core.foldSample(xi1Ref, xi2Ref);
 }

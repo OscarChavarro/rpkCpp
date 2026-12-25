@@ -15,6 +15,8 @@ class HeapArrayAllocator : public ArrayAllocator {
 
   public:
     /** The instance shared by every object (it has no state) */
+    /// BORROW (return): static object of the class; valid during the whole program; never deleted
+    /// by the caller.
     static HeapArrayAllocator *getInstance();
 
     void allocateFloat64(ArrayList<double> &outArray, long int length);

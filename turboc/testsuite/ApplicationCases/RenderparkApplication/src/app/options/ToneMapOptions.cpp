@@ -4,11 +4,11 @@
 #include "app/options/ToneMapOptions.h"
 
 const CommandLineChoice ToneMapOptions::TONE_MAPS[] = {
-    {"lightness", 0, "Lightness mapping"},
-    {"tumblin-rushmeier", 1, "Tumblin and Rushmeier's mapping"},
-    {"ward", 2, "Ward's mapping"},
-    {"revised-tumblin-rushmeier", 3, "Revised Tumblin and Rushmeier's mapping"},
-    {"ferwerda", 4, "Ferwerda's mapping (partial)"}
+    CommandLineChoice("lightness", 0, "Lightness mapping"),
+    CommandLineChoice("tumblin-rushmeier", 1, "Tumblin and Rushmeier's mapping"),
+    CommandLineChoice("ward", 2, "Ward's mapping"),
+    CommandLineChoice("revised-tumblin-rushmeier", 3, "Revised Tumblin and Rushmeier's mapping"),
+    CommandLineChoice("ferwerda", 4, "Ferwerda's mapping (partial)")
 };
 
 const char *const ToneMapOptions::TONE_MAP_CLASS_NAMES[] = {
@@ -16,9 +16,9 @@ const char *const ToneMapOptions::TONE_MAP_CLASS_NAMES[] = {
 };
 
 const CommandLineChoice ToneMapOptions::ADAPTATIONS[] = {
-    {"none", TMA_NONE, "Keep --tone-map-world-adaptation-luminance"},
-    {"average", TMA_AVERAGE, "Average luminance of the scene"},
-    {"median", TMA_MEDIAN, "Median luminance of the scene"}
+    CommandLineChoice("none", TMA_NONE, "Keep --tone-map-world-adaptation-luminance"),
+    CommandLineChoice("average", TMA_AVERAGE, "Average luminance of the scene"),
+    CommandLineChoice("median", TMA_MEDIAN, "Median luminance of the scene")
 };
 
 ToneMapOptions::ToneMapOptions():
@@ -65,36 +65,36 @@ ToneMapOptions::getToneMapName() const {
 void
 ToneMapOptions::applyTo(ToneMappingContext &context, double epsilon) const {
     if ( brightness.isGiven() ) {
-        context.brightnessAdjust = brightness.getValue();
-        context.powBrightnessAdjust = Math::pow(2.0, context.brightnessAdjust);
+        context.setBrightnessAdjust(brightness.getValue());
+        context.setPowBrightnessAdjust(Math::pow(2.0, context.getBrightnessAdjust()));
     }
     if ( adaptation.isGiven() ) {
-        context.staticAdaptationMethod = (ToneMapAdaptationMethod)(adaptation.getValue());
+        context.setStaticAdaptationMethod((ToneMapAdaptationMethod)(adaptation.getValue()));
     }
     if ( worldAdaptationLuminance.isGiven() ) {
-        context.realWorldAdaptionLuminance = worldAdaptationLuminance.getValue();
+        context.setRealWorldAdaptionLuminance(worldAdaptationLuminance.getValue());
     }
     if ( maximumDisplayLuminance.isGiven() ) {
-        context.maximumDisplayLuminance = maximumDisplayLuminance.getValue();
+        context.setMaximumDisplayLuminance(maximumDisplayLuminance.getValue());
     }
     if ( maximumDisplayContrast.isGiven() ) {
-        context.maximumDisplayContrast = maximumDisplayContrast.getValue();
+        context.setMaximumDisplayContrast(maximumDisplayContrast.getValue());
     }
     if ( gamma.isGiven() ) {
-        context.gamma = ColorRgb(gamma.getValue(), gamma.getValue(), gamma.getValue());
+        context.setGamma(ColorRgb(gamma.getValue(), gamma.getValue(), gamma.getValue()));
     }
     if ( gammaRgb.isGiven() ) {
-        context.gamma = gammaRgb.getValue();
+        context.setGamma(gammaRgb.getValue());
     }
     if ( red.isGiven() || green.isGiven() || blue.isGiven() || white.isGiven() ) {
         const Cie &c = context.getColorSpace();
         context.setColorSpace(Cie(
-            red.isGiven() ? red.getValue().x : c.getRedX(), red.isGiven() ? red.getValue().y : c.getRedY(),
-            green.isGiven() ? green.getValue().x : c.getGreenX(),
-            green.isGiven() ? green.getValue().y : c.getGreenY(),
-            blue.isGiven() ? blue.getValue().x : c.getBlueX(), blue.isGiven() ? blue.getValue().y : c.getBlueY(),
-            white.isGiven() ? white.getValue().x : c.getWhiteX(),
-            white.isGiven() ? white.getValue().y : c.getWhiteY()));
+            red.isGiven() ? red.getValue().x() : c.getRedX(), red.isGiven() ? red.getValue().y() : c.getRedY(),
+            green.isGiven() ? green.getValue().x() : c.getGreenX(),
+            green.isGiven() ? green.getValue().y() : c.getGreenY(),
+            blue.isGiven() ? blue.getValue().x() : c.getBlueX(), blue.isGiven() ? blue.getValue().y() : c.getBlueY(),
+            white.isGiven() ? white.getValue().x() : c.getWhiteX(),
+            white.isGiven() ? white.getValue().y() : c.getWhiteY()));
     }
-    ToneMap::recomputeGammaTables(context, context.gamma, epsilon);
+    ToneMap::recomputeGammaTables(context, context.getGamma(), epsilon);
 }

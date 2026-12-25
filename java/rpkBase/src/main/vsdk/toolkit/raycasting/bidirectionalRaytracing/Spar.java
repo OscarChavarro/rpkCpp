@@ -95,7 +95,7 @@ public class Spar {
 
         if ( path.lightSize == 1 ) {
             // Account for the importance sampling of the light point
-            pdf = pdf * path.pdfLNE / path.lightEndNode.pdfFromPrev;
+            pdf = pdf * path.pdfLNE / path.lightEndNode.getPdfFromPrev();
         }
 
         return 1.0 / pdf;

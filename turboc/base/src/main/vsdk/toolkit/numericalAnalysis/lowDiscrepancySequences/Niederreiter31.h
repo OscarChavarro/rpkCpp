@@ -101,8 +101,9 @@ class Niederreiter31 {
     rmsb2: see NiederreiterCore::nextInRange. Returns FALSE, with *index and
     point unchanged, when the NBITS-bit index range is exhausted
     */
+    /// BORROW: `indexRef`: valid during the call; never deleted here.
     BOOLEAN getNextPointInRange(
-        Index *index,
+        Index *indexRef,
         int direction,
         int nmsb,
         Index msb1,
@@ -113,7 +114,8 @@ class Niederreiter31 {
     Index radicalInverse(Index n) const;
 
     /** Folds a point of the unit square onto the standard triangle (0, 0), (1, 0), (0, 1) */
-    void foldSample(Index *xi1, Index *xi2) const;
+    /// BORROW: `xi1Ref`, `xi2Ref`: valid during the call; never deleted here.
+    void foldSample(Index *xi1Ref, Index *xi2Ref) const;
 };
 
 #endif

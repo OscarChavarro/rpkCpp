@@ -88,136 +88,136 @@ K. U. Leuven, September 5 1995 (RenderPark).
 // Tables of the rules, private constants of the class
 
 // Degree 1, 1 point: the centroid
-const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT1 = {
+static const double CRT1_U[] = {1.0 / 3.0};
+static const double CRT1_V[] = {1.0 / 3.0};
+static const double CRT1_T[] = {0.0};
+static const double CRT1_W[] = {1.0};
+const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT1(
     "triangles degree 1, 1 positions",
     1,
     1,
-    {1.0 / 3.0},
-    {1.0 / 3.0},
-    {0.0},
-    {1.0}
-};
+    CRT1_U, CRT1_V, CRT1_T, CRT1_W);
 
 // Degree 2, 3 positions [HAMM1956], [STRO1971] p. 307 (T2:2-1)
-const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT2 = {
+static const double CRT2_U[] = {1.0 / 6.0, 1.0 / 6.0, 2.0 / 3.0};
+static const double CRT2_V[] = {1.0 / 6.0, 2.0 / 3.0, 1.0 / 6.0};
+static const double CRT2_T[] = {0.0, 0.0, 0.0};
+static const double CRT2_W[] = {1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0};
+const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT2(
     "triangles degree 2, 3 positions",
     2,
     3,
-    {1.0 / 6.0, 1.0 / 6.0, 2.0 / 3.0},
-    {1.0 / 6.0, 2.0 / 3.0, 1.0 / 6.0},
-    {0.0, 0.0, 0.0},
-    {1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0}
-};
+    CRT2_U, CRT2_V, CRT2_T, CRT2_W);
 
 // Degree 3, 4 positions, one negative weight [HAMM1956], [STRO1971] p. 308 (T2:3-1)
-const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT3 = {
+static const double CRT3_U[] = {1.0 / 3.0, 0.2, 0.2, 0.6};
+static const double CRT3_V[] = {1.0 / 3.0, 0.2, 0.6, 0.2};
+static const double CRT3_T[] = {0.0, 0.0, 0.0, 0.0};
+static const double CRT3_W[] = {-9.0 / 16.0, 25.0 / 48.0, 25.0 / 48.0, 25.0 / 48.0};
+const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT3(
     "triangles degree 3, 4 positions",
     3,
     4,
-    {1.0 / 3.0, 0.2, 0.2, 0.6},
-    {1.0 / 3.0, 0.2, 0.6, 0.2},
-    {0.0, 0.0, 0.0, 0.0},
-    {-9.0 / 16.0, 25.0 / 48.0, 25.0 / 48.0, 25.0 / 48.0}
-};
+    CRT3_U, CRT3_V, CRT3_T, CRT3_W);
 
 // Degree 4, 6 positions [LYNE1975]
-const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT4 = {
+static const double CRT4_U[] = {D_4_6_A1, D_4_6_B1, D_4_6_C1, D_4_6_A2, D_4_6_B2, D_4_6_C2};
+static const double CRT4_V[] = {D_4_6_B1, D_4_6_C1, D_4_6_A1, D_4_6_B2, D_4_6_C2, D_4_6_A2};
+static const double CRT4_T[] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+static const double CRT4_W[] = {D_4_6_W1, D_4_6_W1, D_4_6_W1, D_4_6_W2, D_4_6_W2, D_4_6_W2};
+const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT4(
     "triangles degree 4, 6 positions",
     4,
     6,
-    {D_4_6_A1, D_4_6_B1, D_4_6_C1, D_4_6_A2, D_4_6_B2, D_4_6_C2},
-    {D_4_6_B1, D_4_6_C1, D_4_6_A1, D_4_6_B2, D_4_6_C2, D_4_6_A2},
-    {0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
-    {D_4_6_W1, D_4_6_W1, D_4_6_W1, D_4_6_W2, D_4_6_W2, D_4_6_W2}
-};
+    CRT4_U, CRT4_V, CRT4_T, CRT4_W);
 
 // Degree 5, 7 positions [RADO1948], [STRO1971] p. 314 (T2:5-1)
-const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT5 = {
+static const double CRT5_U[] = {D_5_7_T, D_5_7_R, D_5_7_R, D_5_7_S, D_5_7_U, D_5_7_U, D_5_7_V};
+static const double CRT5_V[] = {D_5_7_T, D_5_7_R, D_5_7_S, D_5_7_R, D_5_7_U, D_5_7_V, D_5_7_U};
+static const double CRT5_T[] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+static const double CRT5_W[] = {D_5_7_A, D_5_7_B, D_5_7_B, D_5_7_B, D_5_7_C, D_5_7_C, D_5_7_C};
+const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT5(
     "triangles degree 5, 7 positions",
     5,
     7,
-    {D_5_7_T, D_5_7_R, D_5_7_R, D_5_7_S, D_5_7_U, D_5_7_U, D_5_7_V},
-    {D_5_7_T, D_5_7_R, D_5_7_S, D_5_7_R, D_5_7_U, D_5_7_V, D_5_7_U},
-    {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
-    {D_5_7_A, D_5_7_B, D_5_7_B, D_5_7_B, D_5_7_C, D_5_7_C, D_5_7_C}
-};
+    CRT5_U, CRT5_V, CRT5_T, CRT5_W);
 
 // Degree 7, 12 positions [GATE1988]
-const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT7 = {
+static const double CRT7_U[] = {D_7_12_A1, D_7_12_B1, D_7_12_C1, D_7_12_A2, D_7_12_B2, D_7_12_C2,
+    D_7_12_A3, D_7_12_B3, D_7_12_C3, D_7_12_A4, D_7_12_B4, D_7_12_C4};
+static const double CRT7_V[] = {D_7_12_B1, D_7_12_C1, D_7_12_A1, D_7_12_B2, D_7_12_C2, D_7_12_A2,
+    D_7_12_B3, D_7_12_C3, D_7_12_A3, D_7_12_B4, D_7_12_C4, D_7_12_A4};
+static const double CRT7_T[] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+static const double CRT7_W[] = {D_7_12_W1, D_7_12_W1, D_7_12_W1, D_7_12_W2, D_7_12_W2, D_7_12_W2,
+    D_7_12_W3, D_7_12_W3, D_7_12_W3, D_7_12_W4, D_7_12_W4, D_7_12_W4};
+const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT7(
     "triangles degree 7, 12 positions",
     7,
     12,
-    {D_7_12_A1, D_7_12_B1, D_7_12_C1, D_7_12_A2, D_7_12_B2, D_7_12_C2,
-     D_7_12_A3, D_7_12_B3, D_7_12_C3, D_7_12_A4, D_7_12_B4, D_7_12_C4},
-    {D_7_12_B1, D_7_12_C1, D_7_12_A1, D_7_12_B2, D_7_12_C2, D_7_12_A2,
-     D_7_12_B3, D_7_12_C3, D_7_12_A3, D_7_12_B4, D_7_12_C4, D_7_12_A4},
-    {0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-     0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
-    {D_7_12_W1, D_7_12_W1, D_7_12_W1, D_7_12_W2, D_7_12_W2, D_7_12_W2,
-     D_7_12_W3, D_7_12_W3, D_7_12_W3, D_7_12_W4, D_7_12_W4, D_7_12_W4}
-};
+    CRT7_U, CRT7_V, CRT7_T, CRT7_W);
 
 // Degree 8, 16 positions [LYNE1975]
-const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT8 = {
+static const double CRT8_U[] = {D_8_16_A0,
+    D_8_16_A1, D_8_16_B1, D_8_16_C1,
+    D_8_16_A2, D_8_16_B2, D_8_16_C2,
+    D_8_16_A3, D_8_16_B3, D_8_16_C3,
+    D_8_16_A4, D_8_16_A4, D_8_16_B4, D_8_16_B4, D_8_16_C4, D_8_16_C4};
+static const double CRT8_V[] = {D_8_16_B0,
+    D_8_16_B1, D_8_16_C1, D_8_16_A1,
+    D_8_16_B2, D_8_16_C2, D_8_16_A2,
+    D_8_16_B3, D_8_16_C3, D_8_16_A3,
+    D_8_16_B4, D_8_16_C4, D_8_16_C4, D_8_16_A4, D_8_16_A4, D_8_16_B4};
+static const double CRT8_T[] = {0.0,
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+static const double CRT8_W[] = {D_8_16_W0,
+    D_8_16_W1, D_8_16_W1, D_8_16_W1,
+    D_8_16_W2, D_8_16_W2, D_8_16_W2,
+    D_8_16_W3, D_8_16_W3, D_8_16_W3,
+    D_8_16_W4, D_8_16_W4, D_8_16_W4, D_8_16_W4, D_8_16_W4, D_8_16_W4};
+const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT8(
     "triangles degree 8, 16 positions",
     8,
     16,
-    {D_8_16_A0,
-     D_8_16_A1, D_8_16_B1, D_8_16_C1,
-     D_8_16_A2, D_8_16_B2, D_8_16_C2,
-     D_8_16_A3, D_8_16_B3, D_8_16_C3,
-     D_8_16_A4, D_8_16_A4, D_8_16_B4, D_8_16_B4, D_8_16_C4, D_8_16_C4},
-    {D_8_16_B0,
-     D_8_16_B1, D_8_16_C1, D_8_16_A1,
-     D_8_16_B2, D_8_16_C2, D_8_16_A2,
-     D_8_16_B3, D_8_16_C3, D_8_16_A3,
-     D_8_16_B4, D_8_16_C4, D_8_16_C4, D_8_16_A4, D_8_16_A4, D_8_16_B4},
-    {0.0,
-     0.0, 0.0, 0.0,
-     0.0, 0.0, 0.0,
-     0.0, 0.0, 0.0,
-     0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
-    {D_8_16_W0,
-     D_8_16_W1, D_8_16_W1, D_8_16_W1,
-     D_8_16_W2, D_8_16_W2, D_8_16_W2,
-     D_8_16_W3, D_8_16_W3, D_8_16_W3,
-     D_8_16_W4, D_8_16_W4, D_8_16_W4, D_8_16_W4, D_8_16_W4, D_8_16_W4}
-};
+    CRT8_U, CRT8_V, CRT8_T, CRT8_W);
 
 // Degree 9, 19 positions [LYNE1975]. No degree 9 rule over the triangle with
 // the minimal number of 17 nodes is known [COOL1993]
-const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT9 = {
+static const double CRT9_U[] = {D_9_19_A0,
+    D_9_19_A1, D_9_19_B1, D_9_19_C1,
+    D_9_19_A2, D_9_19_B2, D_9_19_C2,
+    D_9_19_A3, D_9_19_B3, D_9_19_C3,
+    D_9_19_A4, D_9_19_B4, D_9_19_C4,
+    D_9_19_A5, D_9_19_A5, D_9_19_B5,
+    D_9_19_B5, D_9_19_C5, D_9_19_C5};
+static const double CRT9_V[] = {D_9_19_B0,
+    D_9_19_B1, D_9_19_C1, D_9_19_A1,
+    D_9_19_B2, D_9_19_C2, D_9_19_A2,
+    D_9_19_B3, D_9_19_C3, D_9_19_A3,
+    D_9_19_B4, D_9_19_C4, D_9_19_A4,
+    D_9_19_B5, D_9_19_C5, D_9_19_C5,
+    D_9_19_A5, D_9_19_A5, D_9_19_B5};
+static const double CRT9_T[] = {0.0,
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+static const double CRT9_W[] = {D_9_19_W0,
+    D_9_19_W1, D_9_19_W1, D_9_19_W1,
+    D_9_19_W2, D_9_19_W2, D_9_19_W2,
+    D_9_19_W3, D_9_19_W3, D_9_19_W3,
+    D_9_19_W4, D_9_19_W4, D_9_19_W4,
+    D_9_19_W5, D_9_19_W5, D_9_19_W5,
+    D_9_19_W5, D_9_19_W5, D_9_19_W5};
+const TriangleCubatureRule::RuleTable TriangleCubatureRule::CRT9(
     "triangles degree 9, 19 positions",
     9,
     19,
-    {D_9_19_A0,
-     D_9_19_A1, D_9_19_B1, D_9_19_C1,
-     D_9_19_A2, D_9_19_B2, D_9_19_C2,
-     D_9_19_A3, D_9_19_B3, D_9_19_C3,
-     D_9_19_A4, D_9_19_B4, D_9_19_C4,
-     D_9_19_A5, D_9_19_A5, D_9_19_B5,
-     D_9_19_B5, D_9_19_C5, D_9_19_C5},
-    {D_9_19_B0,
-     D_9_19_B1, D_9_19_C1, D_9_19_A1,
-     D_9_19_B2, D_9_19_C2, D_9_19_A2,
-     D_9_19_B3, D_9_19_C3, D_9_19_A3,
-     D_9_19_B4, D_9_19_C4, D_9_19_A4,
-     D_9_19_B5, D_9_19_C5, D_9_19_C5,
-     D_9_19_A5, D_9_19_A5, D_9_19_B5},
-    {0.0,
-     0.0, 0.0, 0.0,
-     0.0, 0.0, 0.0,
-     0.0, 0.0, 0.0,
-     0.0, 0.0, 0.0,
-     0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
-    {D_9_19_W0,
-     D_9_19_W1, D_9_19_W1, D_9_19_W1,
-     D_9_19_W2, D_9_19_W2, D_9_19_W2,
-     D_9_19_W3, D_9_19_W3, D_9_19_W3,
-     D_9_19_W4, D_9_19_W4, D_9_19_W4,
-     D_9_19_W5, D_9_19_W5, D_9_19_W5,
-     D_9_19_W5, D_9_19_W5, D_9_19_W5}
-};
+    CRT9_U, CRT9_V, CRT9_T, CRT9_W);
 
 #undef D_4_6_W1
 #undef D_4_6_A1

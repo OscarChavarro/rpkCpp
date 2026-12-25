@@ -23,11 +23,12 @@ class PrimitiveRayTest {
     @param minimumT smallest accepted ray parameter (inclusive)
     @param maximumT largest accepted ray parameter: the query interval end,
     or the parameter of the hit accepted so far in a closest-hit query
-    @param hitT receives the parameter of the hit when it is accepted
+    @param hitTRef receives the parameter of the hit when it is accepted
     @return true when the ray hits the primitive within the interval and the
     hit is accepted
     */
-    virtual BOOLEAN test(int primitive, double minimumT, double maximumT, double *hitT) = 0;
+    /// BORROW: `hitTRef`: valid during the call; never deleted here.
+    virtual BOOLEAN test(int primitive, double minimumT, double maximumT, double *hitTRef) = 0;
 };
 
 #endif

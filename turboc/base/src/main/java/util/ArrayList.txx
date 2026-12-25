@@ -16,6 +16,7 @@ C++ port note: gcc 2.7.2 with -fhandle-exceptions crashes when a member
 function of a class template stores the result of `new T[]` and then
 tests it, so `ArrayList::init` allocates through this function.
 */
+/// OWN (return): new object; the caller deletes it.
 template <class T>
 T *
 newArrayListStorage(T *, long int n)
@@ -91,6 +92,7 @@ ArrayList<T>::add(T voxelData)
             newMaxSize = maxSize + 1;
         }
 
+        /// OWN: handed to `Data`.
         T *newData = new T[newMaxSize];
         if ( !newData ) {
             return FALSE;
@@ -132,15 +134,17 @@ ArrayList<T>::get(long int i) const {
 template <class T> void
 ArrayList<T>::ensureCapacity(long int n) {
     if (n <= maxSize) return;
+    /// OWN: handed to `Data`.
     T* newData = new T[n];
     // new without exceptions (Turbo C++): the list is left unchanged
     if (newData == NULL) return;
     // The array and the size in local variables: a store of a char may
     // change any memory, so the fields would be read again for each element
-    const T *oldData = Data;
+    /// BORROW: `Data`; valid in this function; never deleted here.
+    const T *oldDataRef = Data;
     const long int count = currentSize;
     for (long int i = 0; i < count; i++) {
-        newData[i] = oldData[i];
+        newData[i] = oldDataRef[i];
     }
     delete[] Data;
     Data = newData;
@@ -235,39 +239,39 @@ ArrayList<T>::contains(const T &elem) const {
 }
 
 /**
-Sorts the elements in [from, to), using `buffer` as temporary storage.
+Sorts the elements in [from, to), using `bufferRef` as temporary storage.
 */
 template <class T> void
-ArrayList<T>::mergeSort(T *buffer, long int from, long int to,
+ArrayList<T>::mergeSort(T *bufferRef, long int from, long int to,
     const Comparator<T> &comparator)
 {
     if ( to - from < 2 ) {
         return;
     }
     long int middle = from + (to - from) / 2;
-    mergeSort(buffer, from, middle, comparator);
-    mergeSort(buffer, middle, to, comparator);
+    mergeSort(bufferRef, from, middle, comparator);
+    mergeSort(bufferRef, middle, to, comparator);
     if ( comparator.compare(Data[middle - 1], Data[middle]) <= 0 ) {
         return;
     }
     long int i;
     for ( i = from; i < middle; i++ ) {
-        buffer[i] = Data[i];
+        bufferRef[i] = Data[i];
     }
     long int left = from;
     long int right = middle;
     long int target = from;
     while ( left < middle && right < to ) {
         // Takes the right element only when strictly smaller: stable
-        if ( comparator.compare(Data[right], buffer[left]) < 0 ) {
+        if ( comparator.compare(Data[right], bufferRef[left]) < 0 ) {
             Data[target++] = Data[right++];
         }
         else {
-            Data[target++] = buffer[left++];
+            Data[target++] = bufferRef[left++];
         }
     }
     while ( left < middle ) {
-        Data[target++] = buffer[left++];
+        Data[target++] = bufferRef[left++];
     }
 }
 
@@ -276,8 +280,18 @@ ArrayList<T>::sort(const Comparator<T> &comparator) {
     if ( currentSize < 2 ) {
         return;
     }
+    /// OWN: workspace of the merges; deleted at the end of this function.
     T *buffer = new T[currentSize];
-    mergeSort(buffer, 0, currentSize, comparator);
+    try {
+        mergeSort(buffer, 0, currentSize, comparator);
+    }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( ... ) {
+        // The comparator can throw
+        delete[] buffer;
+        throw;
+    }
+#endif
     delete[] buffer;
 }
 
@@ -322,10 +336,12 @@ ArrayList<T>::addAll(const ArrayList<T> &other) {
     // Read after ensureCapacity: when other is this list, its elements are
     // copied after themselves, into the free part of the same array. The
     // arrays in local variables, as in ensureCapacity
-    const T *source = other.Data;
-    T *target = Data + currentSize;
+    /// BORROW: storage of the other list; valid in this function; never deleted here.
+    const T *sourceRef = other.Data;
+    /// BORROW: free part of the storage of this list; valid in this function; never deleted here.
+    T *targetRef = Data + currentSize;
     for ( long int i = 0; i < count; i++ ) {
-        target[i] = source[i];
+        targetRef[i] = sourceRef[i];
     }
     currentSize = needed;
     return TRUE;
@@ -339,13 +355,13 @@ ArrayList<T>::addRemaining(Iterator<T> elements) {
 }
 
 template <class T> long
-ArrayList<T>::iteratorSize(const void *list) {
-    return ((const ArrayList<T> *)list)->currentSize;
+ArrayList<T>::iteratorSize(const void *listRef) {
+    return ((const ArrayList<T> *)listRef)->currentSize;
 }
 
 template <class T> const T &
-ArrayList<T>::iteratorElement(const void *list, long index) {
-    return ((const ArrayList<T> *)list)->Data[index];
+ArrayList<T>::iteratorElement(const void *listRef, long index) {
+    return ((const ArrayList<T> *)listRef)->Data[index];
 }
 
 template <class T> Iterator<T>

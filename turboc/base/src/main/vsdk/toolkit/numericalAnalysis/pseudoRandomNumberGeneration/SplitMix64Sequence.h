@@ -37,7 +37,8 @@ class SplitMix64Sequence {
     /**
     (high:low) times (constantHigh:constantLow), modulo 2^64, in place
     */
-    static void multiply(unsigned long *high, unsigned long *low,
+    /// BORROW: `highRef`, `lowRef`: valid during the call; never deleted here.
+    static void multiply(unsigned long *highRef, unsigned long *lowRef,
         unsigned long constantHigh, unsigned long constantLow);
 
   public:

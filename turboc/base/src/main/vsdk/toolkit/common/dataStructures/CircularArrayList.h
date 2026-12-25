@@ -25,10 +25,12 @@ are compiled, or its pointers take the ellipsis overload. The headers that
 declare lists of nodes include the node headers for that reason; the
 handle is only a shortcut, so correctness never depends on it.
 */
+/// BORROW: `eRef`: can be returned to the caller; never deleted here.
+/// BORROW (return): parameter `eRef`; never deleted by the caller.
 inline ArrayLinkable*
-circularArrayListHandle(ArrayLinkable* e)
+circularArrayListHandle(ArrayLinkable* eRef)
 {
-    return e;
+    return eRef;
 }
 
 /*
@@ -38,12 +40,14 @@ ambiguous call), while an ellipsis match is the worst one for every
 compiler. The elements are pointers or `String`, so nothing that is not
 trivially copyable goes through it.
 */
+/// BORROW (return): always null; never deleted by the caller.
 inline ArrayLinkable*
 circularArrayListHandle(...)
 {
     return NULL;
 }
 
+/// BORROW (return): always null; never deleted by the caller.
 inline ArrayLinkable*
 circularArrayListHandle(const String& /*e*/)
 {
@@ -56,6 +60,7 @@ circularArrayListHandle(const String& /*e*/)
 C++ port note: gcc 2.7.2 crashes on members of class templates that store
 the result of `new E[]`; the list allocates through this function.
 */
+/// OWN (return): new object; the caller deletes it.
 template <class E> E*
 newCircularArrayListStorage(E* /*selector*/, long n)
 {
@@ -97,6 +102,7 @@ class CircularArrayList : public Object
 private:
     enum { NO_WINDOW = -1, INITIAL_CAPACITY = 8 };
 
+    /// OWN: deleted in `CircularArrayList::insertAt`, `CircularArrayList::~CircularArrayList<E>`.
     E* elements;
     long capacity;
     long currentSize;
@@ -119,10 +125,12 @@ private:
     /** Records in `elements[index]`, when it keeps a handle, where it is. */
     void attach(long index)
     {
-        ArrayLinkable* handle = circularArrayListHandle(elements[index]);
+        /// BORROW: element of `elements` seen as its handle, or null; valid in this function; never
+        /// deleted here.
+        ArrayLinkable* handleRef = circularArrayListHandle(elements[index]);
 
-        if ( handle != NULL ) {
-            handle->setListSlot(this, index);
+        if ( handleRef != NULL ) {
+            handleRef->setListSlot(this, index);
         }
     }
 
@@ -138,10 +146,12 @@ private:
     /** Clears the handle of `e` when it still points to this list. */
     void detach(const E& e)
     {
-        ArrayLinkable* handle = circularArrayListHandle(e);
+        /// BORROW: the given element seen as its handle, or null; valid in this function; never
+        /// deleted here.
+        ArrayLinkable* handleRef = circularArrayListHandle(e);
 
-        if ( handle != NULL && handle->getListOwner() == this ) {
-            handle->setListSlot(NULL, NO_WINDOW);
+        if ( handleRef != NULL && handleRef->getListOwner() == this ) {
+            handleRef->setListSlot(NULL, NO_WINDOW);
         }
     }
 
@@ -152,6 +162,7 @@ private:
         if ( currentSize == capacity ) {
             long newCapacity = capacity == 0 ? (long)INITIAL_CAPACITY :
                 2 * capacity;
+            /// OWN: new storage; handed to `elements`.
             E* newElements = newCircularArrayListStorage((E*)NULL,
                 newCapacity);
             for ( i = 0; i < currentSize; i++ ) {
@@ -208,12 +219,14 @@ public:
     */
     long indexOf(const E& e) const
     {
-        ArrayLinkable* handle = circularArrayListHandle(e);
+        /// BORROW: the given element seen as its handle, or null; valid in this function; never
+        /// deleted here.
+        ArrayLinkable* handleRef = circularArrayListHandle(e);
         long i;
 
-        if ( handle != NULL ) {
-            long index = handle->getListIndex();
-            if ( handle->getListOwner() == this && index >= 0 &&
+        if ( handleRef != NULL ) {
+            long index = handleRef->getListIndex();
+            if ( handleRef->getListOwner() == this && index >= 0 &&
                  index < currentSize && Objects<E>::equals(elements[index], e) ) {
                 return index;
             }

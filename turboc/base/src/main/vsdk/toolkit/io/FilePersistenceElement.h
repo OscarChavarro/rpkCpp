@@ -44,51 +44,85 @@ class FilePersistenceElement : public PersistenceElement {
         OPEN_WRITE
     };
 
-    explicit FilePersistenceElement(InputStream *input);
-    explicit FilePersistenceElement(OutputStream *output);
+    /// BORROW: `inputRef`: stream of the caller, must outlive this element, which closes it
+    /// but never deletes it.
+    explicit FilePersistenceElement(InputStream *inputRef);
+    /// BORROW: `outputRef`: stream of the caller, must outlive this element, which closes it
+    /// but never deletes it.
+    explicit FilePersistenceElement(OutputStream *outputRef);
     ~FilePersistenceElement();
 
     /**
     @return the element of a local file, to be deleted by the caller, or
     NULL when the file can not be opened
     */
-    static FilePersistenceElement *open(const char *fileName, OpenMode mode);
+    /// BORROW: `fileNameRef`: valid during the call; never deleted here.
+    /// OWN (return): new object, or null when the file can not be opened; the caller deletes it.
+    static FilePersistenceElement *open(const char *fileNameRef, OpenMode mode);
     /**
     @return an element reading the bytes, to be deleted by the caller; the
     bytes are not copied, and must live as long as the element
     */
-    static FilePersistenceElement *ofBytes(const unsigned char *data, int length);
+    /// BORROW: `dataRef`: bytes of the caller; must outlive the new element; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static FilePersistenceElement *ofBytes(const unsigned char *dataRef, int length);
 
     BOOLEAN isSeekable();
-    int position(long *offset);
+    /// BORROW: `offsetRef`: valid during the call; never deleted here.
+    int position(long *offsetRef);
     int seek(long offset);
     int skip(long count);
-    int length(long *size);
+    /// BORROW: `sizeRef`: valid during the call; never deleted here.
+    int length(long *sizeRef);
 
-    int readInt8(int *value);
-    int readUInt8(int *value);
-    int readInt16LE(int *value);
-    int readInt16BE(int *value);
-    int readUInt16LE(long *value);
-    int readUInt16BE(long *value);
-    int readInt32LE(long *value);
-    int readInt32BE(long *value);
-    int readUInt32LE(unsigned long *value);
-    int readUInt32BE(unsigned long *value);
-    int readInt64LE(long long *value);
-    int readInt64BE(long long *value);
-    int readFloat32LE(float *value);
-    int readFloat32BE(float *value);
-    int readFloat64LE(double *value);
-    int readFloat64BE(double *value);
-    int readBoolean(BOOLEAN *value);
-    int readBytes(unsigned char *buffer, int offset, int count);
-    int readFixedSizeAsciiString(int size, String *text);
-    int readAsciiString(String *text);
-    int readUtf8String(String *text);
-    int readAsciiLine(String *text);
-    int readUtf8Line(String *text);
-    int readAsciiToken(const unsigned char *separators, int separatorsLength, String *text);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readInt8(int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readUInt8(int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readInt16LE(int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readInt16BE(int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readUInt16LE(long *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readUInt16BE(long *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readInt32LE(long *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readInt32BE(long *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readUInt32LE(unsigned long *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readUInt32BE(unsigned long *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readInt64LE(long long *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readInt64BE(long long *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readFloat32LE(float *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readFloat32BE(float *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readFloat64LE(double *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readFloat64BE(double *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readBoolean(BOOLEAN *valueRef);
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    int readBytes(unsigned char *bufferRef, int offset, int count);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int readFixedSizeAsciiString(int size, String *textRef);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int readAsciiString(String *textRef);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int readUtf8String(String *textRef);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int readAsciiLine(String *textRef);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int readUtf8Line(String *textRef);
+    /// BORROW: `separatorsRef`, `textRef`: valid during the call; never deleted here.
+    int readAsciiToken(const unsigned char *separatorsRef, int separatorsLength, String *textRef);
 
     int writeInt8(int value);
     int writeInt16LE(int value);
@@ -102,11 +136,16 @@ class FilePersistenceElement : public PersistenceElement {
     int writeFloat64LE(double value);
     int writeFloat64BE(double value);
     int writeBoolean(BOOLEAN value);
-    int writeBytes(const unsigned char *buffer, int offset, int count);
-    int writeAsciiString(const char *text);
-    int writeUtf8String(const char *text);
-    int writeAsciiLine(const char *text);
-    int writeUtf8Line(const char *text);
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    int writeBytes(const unsigned char *bufferRef, int offset, int count);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int writeAsciiString(const char *textRef);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int writeUtf8String(const char *textRef);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int writeAsciiLine(const char *textRef);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int writeUtf8Line(const char *textRef);
     int flush();
     int close();
 
@@ -117,25 +156,39 @@ class FilePersistenceElement : public PersistenceElement {
     static void writeByte(OutputStream &os, unsigned char value);
     static void writeBool(OutputStream &os, BOOLEAN value);
 
-    static void readBytes(InputStream &is, unsigned char *bytesBuffer, int length);
+    /// BORROW: `bytesBufferRef`: valid during the call; never deleted here.
+    static void readBytes(InputStream &is, unsigned char *bytesBufferRef, int length);
 
-    static void writeBytes(OutputStream &os, const unsigned char *bytesBuffer, int length);
+    /// BORROW: `bytesBufferRef`: valid during the call; never deleted here.
+    static void writeBytes(OutputStream &os, const unsigned char *bytesBufferRef, int length);
 
-    static int byteArray2signedShortBE(const unsigned char *arr, int start);
-    static void signedShort2byteArrayBE(unsigned char *arr, int start, int num);
-    static void signedShort2byteArrayLE(unsigned char *arr, int start, int num);
-    static int byteArray2signedShortLE(const unsigned char *arr, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2signedShortBE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void signedShort2byteArrayBE(unsigned char *arrRef, int start, int num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void signedShort2byteArrayLE(unsigned char *arrRef, int start, int num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2signedShortLE(const unsigned char *arrRef, int start);
 
-    static long byteArray2longBE(const unsigned char *arr, int start);
-    static long byteArray2longLE(const unsigned char *arr, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static long byteArray2longBE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static long byteArray2longLE(const unsigned char *arrRef, int start);
 
-    static float byteArray2floatBE(const unsigned char *arr, int start);
-    static void float2byteArrayBE(unsigned char *arr, int start, float num);
-    static void float2byteArrayLE(unsigned char *arr, int start, float num);
-    static float byteArray2floatLE(const unsigned char *arr, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static float byteArray2floatBE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void float2byteArrayBE(unsigned char *arrRef, int start, float num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void float2byteArrayLE(unsigned char *arrRef, int start, float num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static float byteArray2floatLE(const unsigned char *arrRef, int start);
 
-    static double byteArray2doubleLE(const unsigned char *arr, int start);
-    static double byteArray2doubleBE(const unsigned char *arr, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static double byteArray2doubleLE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static double byteArray2doubleBE(const unsigned char *arrRef, int start);
 
     static int readSignedShortLE(InputStream &is);
     static int readSignedShortBE(InputStream &is);
@@ -159,22 +212,34 @@ class FilePersistenceElement : public PersistenceElement {
     static void writeLongBE(OutputStream &os, long num);
     static void writeLongLE(OutputStream &os, long num);
 
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
     static char *readAsciiFixedSizeString(InputStream &is, int size);
     // Strings end with a null character and lines with '\n', without their
     // '\r's (the last line may lack its '\n', and at the end of the stream a
     // line is empty). They are returned as copies to free with free(); the
     // ones of the Utf8 methods have the UTF-8 encoding of the text.
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
     static char *readAsciiString(InputStream &is);
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
     static char *readUtf8String(InputStream &is);
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
     static char *readUtf8Line(InputStream &is);
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
     static char *readAsciiLine(InputStream &is);
-    static char *readAsciiToken(InputStream &is, const unsigned char *separators, int separatorsLength);
+    /// BORROW: `separatorsRef`: valid during the call; never deleted here.
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
+    static char *readAsciiToken(InputStream &is, const unsigned char *separatorsRef, int separatorsLength);
 
-    static void writeAsciiString(OutputStream &writer, const char *cad);
-    static void writeUtf8String(OutputStream &writer, const char *cad);
-    static void writeAsciiLine(OutputStream &writer, const char *cad);
-    static void writeUtf8Line(OutputStream &writer, const char *cad);
-    static BOOLEAN verifyLibrary(const char *libname);
+    /// BORROW: `cadRef`: valid during the call; never deleted here.
+    static void writeAsciiString(OutputStream &writer, const char *cadRef);
+    /// BORROW: `cadRef`: valid during the call; never deleted here.
+    static void writeUtf8String(OutputStream &writer, const char *cadRef);
+    /// BORROW: `cadRef`: valid during the call; never deleted here.
+    static void writeAsciiLine(OutputStream &writer, const char *cadRef);
+    /// BORROW: `cadRef`: valid during the call; never deleted here.
+    static void writeUtf8Line(OutputStream &writer, const char *cadRef);
+    /// BORROW: `libnameRef`: valid during the call; never deleted here.
+    static BOOLEAN verifyLibrary(const char *libnameRef);
 
     // Checked operations: they return a `PersistenceStatus` and give the value
     // through the last parameter (untouched unless the result is
@@ -183,25 +248,38 @@ class FilePersistenceElement : public PersistenceElement {
     // C++ port note: the unsigned 16 bit and the 32 bit values are `long`
     // here (`int` in the cpp port), since `int` has 16 bits on Turbo C++.
 
-    static int readBytesChecked(InputStream &is, unsigned char *bytesBuffer, int length,
-                                int *bytesRead = NULL);
-    static int writeBytesChecked(OutputStream &os, const unsigned char *bytesBuffer, int length);
+    /// BORROW: `bytesBufferRef`, `bytesReadRef`: valid during the call; never deleted here.
+    static int readBytesChecked(InputStream &is, unsigned char *bytesBufferRef, int length,
+                                int *bytesReadRef = NULL);
+    /// BORROW: `bytesBufferRef`: valid during the call; never deleted here.
+    static int writeBytesChecked(OutputStream &os, const unsigned char *bytesBufferRef, int length);
 
-    static int readInt8(InputStream &is, int *value);
-    static int readUnsignedInt8(InputStream &is, int *value);
-    static int readInt16LE(InputStream &is, int *value);
-    static int readInt16BE(InputStream &is, int *value);
-    static int readUnsignedInt16LE(InputStream &is, long *value);
-    static int readUnsignedInt16BE(InputStream &is, long *value);
-    static int readInt32LE(InputStream &is, long *value);
-    static int readInt32BE(InputStream &is, long *value);
-    static int readUnsignedInt32LE(InputStream &is, unsigned long *value);
-    static int readUnsignedInt32BE(InputStream &is, unsigned long *value);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readInt8(InputStream &is, int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readUnsignedInt8(InputStream &is, int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readInt16LE(InputStream &is, int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readInt16BE(InputStream &is, int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readUnsignedInt16LE(InputStream &is, long *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readUnsignedInt16BE(InputStream &is, long *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readInt32LE(InputStream &is, long *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readInt32BE(InputStream &is, long *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readUnsignedInt32LE(InputStream &is, unsigned long *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readUnsignedInt32BE(InputStream &is, unsigned long *valueRef);
 
     // A text line without its end ('\n'); '\r' and NUL bytes are dropped, as
     // in `readAsciiLine`. PERSISTENCE_END_OF_STREAM when the stream ends
     // before the first byte, so an empty last line is told apart from the end.
-    static int readAsciiLineChecked(InputStream &is, String *line);
+    /// BORROW: `lineRef`: valid during the call; never deleted here.
+    static int readAsciiLineChecked(InputStream &is, String *lineRef);
 
     // Flush and close an output stream, giving a failure (`IOException`)
     // as PERSISTENCE_IO_ERROR.
@@ -215,78 +293,124 @@ class FilePersistenceElement : public PersistenceElement {
     // skipping past it gives PERSISTENCE_END_OF_STREAM.
 
     static int seek(InputStream &is, long position);
-    static int tell(InputStream &is, long *position);
+    /// BORROW: `positionRef`: valid during the call; never deleted here.
+    static int tell(InputStream &is, long *positionRef);
     static int skipBytes(InputStream &is, long count);
-    static int length(InputStream &is, long *length);
+    /// BORROW: `lengthRef`: valid during the call; never deleted here.
+    static int length(InputStream &is, long *lengthRef);
     static int seekOutput(OutputStream &os, long position);
-    static int tellOutput(OutputStream &os, long *position);
+    /// BORROW: `positionRef`: valid during the call; never deleted here.
+    static int tellOutput(OutputStream &os, long *positionRef);
 
     // Byte arrays: the cases missing above, independent of the byte order of
     // the machine.
 
-    static int byteArray2signedByte(const unsigned char *arr, int start);
-    static int byteArray2unsignedByte(const unsigned char *arr, int start);
-    static long byteArray2unsignedShortLE(const unsigned char *arr, int start);
-    static long byteArray2unsignedShortBE(const unsigned char *arr, int start);
-    static long byteArray2signedIntLE(const unsigned char *arr, int start);
-    static long byteArray2signedIntBE(const unsigned char *arr, int start);
-    static unsigned long byteArray2unsignedIntLE(const unsigned char *arr, int start);
-    static unsigned long byteArray2unsignedIntBE(const unsigned char *arr, int start);
-    static void signedInt2byteArrayLE(unsigned char *arr, int start, long num);
-    static void signedInt2byteArrayBE(unsigned char *arr, int start, long num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2signedByte(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2unsignedByte(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static long byteArray2unsignedShortLE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static long byteArray2unsignedShortBE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static long byteArray2signedIntLE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static long byteArray2signedIntBE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static unsigned long byteArray2unsignedIntLE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static unsigned long byteArray2unsignedIntBE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void signedInt2byteArrayLE(unsigned char *arrRef, int start, long num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void signedInt2byteArrayBE(unsigned char *arrRef, int start, long num);
 
     static void writeUnsignedShortLE(OutputStream &os, long num);
     static void writeUnsignedShortBE(OutputStream &os, long num);
     static void writeInt32BE(OutputStream &os, long num);
     static void writeUnsignedInt32LE(OutputStream &os, unsigned long num);
     static void writeUnsignedInt32BE(OutputStream &os, unsigned long num);
-    static BOOLEAN checkDirectory(const char *dirName);
+    /// BORROW: `dirNameRef`: valid during the call; never deleted here.
+    static BOOLEAN checkDirectory(const char *dirNameRef);
 
   protected:
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
     static char *extractExtensionFromFile(const File &fd);
 
   private:
-    InputStream *channelInput;
-    OutputStream *channelOutput;
-    BOOLEAN ownsStreams;
+    /// BORROW: stream read, `ownedInput` or the one of the caller, or null; closed in `close`,
+    /// never deleted through this pointer.
+    InputStream *channelInputRef;
+    /// BORROW: stream written, `ownedOutput` or the one of the caller, or null; closed in `close`,
+    /// never deleted through this pointer.
+    OutputStream *channelOutputRef;
+    /// OWN: stream made by `open` or `ofBytes`, else null; deleted in `close`.
+    InputStream *ownedInput;
+    /// OWN: stream made by `open`, else null; deleted in `close`.
+    OutputStream *ownedOutput;
     long channelPosition;
     unsigned char scalar[8];
 
     FilePersistenceElement(const FilePersistenceElement &other);
     FilePersistenceElement &operator=(const FilePersistenceElement &other);
 
-    int readFully(unsigned char *buffer, int count);
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    int readFully(unsigned char *bufferRef, int count);
     int readByteOrEnd();
-    int writeFully(const unsigned char *buffer, int count);
-    int writeText(const char *text, unsigned char terminator);
-    int readDelimited(const unsigned char *separators, int separatorsLength, BOOLEAN untilEnd, String *text);
-    static void double2byteArrayLE(unsigned char *arr, int start, double num);
-    static void reverseScalar(unsigned char *arr, int size);
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    int writeFully(const unsigned char *bufferRef, int count);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int writeText(const char *textRef, unsigned char terminator);
+    /// BORROW: `separatorsRef`, `textRef`: valid during the call; never deleted here.
+    int readDelimited(const unsigned char *separatorsRef, int separatorsLength, BOOLEAN untilEnd, String *textRef);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void double2byteArrayLE(unsigned char *arrRef, int start, double num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void reverseScalar(unsigned char *arrRef, int size);
 
 
-    static void signedShort2byteArrayDirect(unsigned char *outArrayToBeExported, int inStartIndexInsideArray, int inNumberToConvert);
+    /// BORROW: `outArrayToBeExportedRef`: valid during the call; never deleted here.
+    static void signedShort2byteArrayDirect(unsigned char *outArrayToBeExportedRef, int inStartIndexInsideArray, int inNumberToConvert);
 
-    static void signedShort2byteArrayInvert(unsigned char *outArrayToBeExported, int inStartIndexInsideArray, int inNumberToConvert);
+    /// BORROW: `outArrayToBeExportedRef`: valid during the call; never deleted here.
+    static void signedShort2byteArrayInvert(unsigned char *outArrayToBeExportedRef, int inStartIndexInsideArray, int inNumberToConvert);
 
-    static int byteArray2signedShortDirect(const unsigned char *arr, int start);
-    static int byteArray2signedShortInvert(const unsigned char *arr, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2signedShortDirect(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2signedShortInvert(const unsigned char *arrRef, int start);
 
-    static long byteArray2longDirect(const unsigned char *arr, int start);
-    static long byteArray2longInvert(const unsigned char *arr, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static long byteArray2longDirect(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static long byteArray2longInvert(const unsigned char *arrRef, int start);
 
-    static void signedInt2byteArrayDirect(unsigned char *arr, int start, long num);
-    static void signedInt2byteArrayInvert(unsigned char *arr, int start, long num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void signedInt2byteArrayDirect(unsigned char *arrRef, int start, long num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void signedInt2byteArrayInvert(unsigned char *arrRef, int start, long num);
     static int signedByte2unsignedInteger(unsigned char value);
 
-    static float byteArray2floatDirect(const unsigned char *arr, int start);
-    static double byteArray2doubleDirect(const unsigned char *arr, int start);
-    static float byteArray2floatInvert(const unsigned char *arr, int start);
-    static double byteArray2doubleInvert(const unsigned char *arr, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static float byteArray2floatDirect(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static double byteArray2doubleDirect(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static float byteArray2floatInvert(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static double byteArray2doubleInvert(const unsigned char *arrRef, int start);
 
-    static BOOLEAN isInSet(unsigned char key, const unsigned char *set, int setLength);
-    static char *duplicateCString(const char *text);
-    static char *joinCString3(const char *first, const char *second, const char *third);
-    static BOOLEAN containsExistingLibrary(const char *pathList, char pathSeparator, const char *nativeLibname);
+    /// BORROW: `setRef`: valid during the call; never deleted here.
+    static BOOLEAN isInSet(unsigned char key, const unsigned char *setRef, int setLength);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
+    static char *duplicateCString(const char *textRef);
+    /// BORROW: `firstRef`, `secondRef`, `thirdRef`: valid during the call; never deleted here.
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
+    static char *joinCString3(const char *firstRef, const char *secondRef, const char *thirdRef);
+    /// BORROW: `pathListRef`, `nativeLibnameRef`: valid during the call; never deleted here.
+    static BOOLEAN containsExistingLibrary(const char *pathListRef, char pathSeparator, const char *nativeLibnameRef);
 };
 
 #endif

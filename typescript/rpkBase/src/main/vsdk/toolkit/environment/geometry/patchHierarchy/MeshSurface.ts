@@ -111,9 +111,9 @@ export class MeshSurface extends RpkGeometry {
     }
 
     if (numberOfPatches > 0) {
-      vertex.color.red /= numberOfPatches;
-      vertex.color.green /= numberOfPatches;
-      vertex.color.blue /= numberOfPatches;
+      vertex.color.setRed(vertex.color.getRed() / numberOfPatches);
+      vertex.color.setGreen(vertex.color.getGreen() / numberOfPatches);
+      vertex.color.setBlue(vertex.color.getBlue() / numberOfPatches);
     }
   }
 

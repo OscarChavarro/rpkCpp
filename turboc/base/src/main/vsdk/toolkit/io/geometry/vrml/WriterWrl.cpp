@@ -6,12 +6,12 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/geometry/vrml/WriterWrl.h"
 
-WriterWrl::WriterWrl(PersistenceElement *inTarget, int inSignificantDigits):
-    target(inTarget),
+WriterWrl::WriterWrl(PersistenceElement *inTargetRef, int inSignificantDigits):
+    targetRef(inTargetRef),
     significantDigits(inSignificantDigits),
     text(),
     indentation(0),
-    failed(inTarget == NULL),
+    failed(inTargetRef == NULL),
     references(),
     assignedNames(),
     usedNames(),
@@ -21,9 +21,9 @@ WriterWrl::WriterWrl(PersistenceElement *inTarget, int inSignificantDigits):
 }
 
 BOOLEAN
-WriterWrl::writeDocument(const WrlDocument &document, PersistenceElement *target, int significantDigits)
+WriterWrl::writeDocument(const WrlDocument &document, PersistenceElement *targetRef, int significantDigits)
 {
-    WriterWrl writer(target, significantDigits);
+    WriterWrl writer(targetRef, significantDigits);
     int i;
     for ( i = 0; i < document.getStatementCount(); i++ ) {
         writer.countStatementReferences(document.getStatement(i));
@@ -66,7 +66,7 @@ WriterWrl::flush(BOOLEAN always)
         return;
     }
     String chunk = text.toString();
-    if ( target->writeBytes(((const unsigned char *)(chunk.c_str())), 0, chunk.length()) !=
+    if ( targetRef->writeBytes(((const unsigned char *)(chunk.c_str())), 0, chunk.length()) !=
          PERSISTENCE_OK ) {
         failed = TRUE;
     }
@@ -84,29 +84,30 @@ WriterWrl::newLine()
 //= DEF and USE ===============================================================
 
 void
-WriterWrl::countReferences(const WrlNode *node)
+WriterWrl::countReferences(const WrlNode *nodeRef)
 {
-    int *count = references.get(node);
-    if ( count != NULL ) {
-        (*count)++;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    int *countRef = references.get(nodeRef);
+    if ( countRef != NULL ) {
+        (*countRef)++;
         return;
     }
-    references.put(node, 1);
+    references.put(nodeRef, 1);
     int i;
-    for ( i = 0; i < node->getFieldCount(); i++ ) {
-        const WrlFieldValue &value = node->getField(i).getValue();
+    for ( i = 0; i < nodeRef->getFieldCount(); i++ ) {
+        const WrlFieldValue &value = nodeRef->getField(i).getValue();
         for ( int j = 0; j < value.getNodeCount(); j++ ) {
             countReferences(value.getNode(j));
         }
     }
-    for ( i = 0; i < node->getInterfaceDeclarationCount(); i++ ) {
-        const WrlFieldValue &value = node->getInterfaceDeclaration(i).getValue();
+    for ( i = 0; i < nodeRef->getInterfaceDeclarationCount(); i++ ) {
+        const WrlFieldValue &value = nodeRef->getInterfaceDeclaration(i).getValue();
         for ( int j = 0; j < value.getNodeCount(); j++ ) {
             countReferences(value.getNode(j));
         }
     }
-    for ( i = 0; i < node->getStatementCount(); i++ ) {
-        countStatementReferences(node->getStatement(i));
+    for ( i = 0; i < nodeRef->getStatementCount(); i++ ) {
+        countStatementReferences(nodeRef->getStatement(i));
     }
 }
 
@@ -116,17 +117,21 @@ WriterWrl::countStatementReferences(const WrlStatement &statement)
     if ( statement.getKind() == WRL_NODE_STATEMENT ) {
         countReferences(statement.getNode());
     } else if ( statement.getKind() == WRL_PROTO_STATEMENT ) {
-        const WrlPrototype *prototype = statement.getPrototype();
-        const WrlNodeType *type = prototype->getNodeType();
+        /// BORROW: result of `WrlStatement::getPrototype`; valid in this function; never deleted
+        /// here.
+        const WrlPrototype *prototypeRef = statement.getPrototype();
+        /// BORROW: result of `WrlPrototype::getNodeType`; valid in this function; never deleted
+        /// here.
+        const WrlNodeType *typeRef = prototypeRef->getNodeType();
         int i;
-        for ( i = 0; i < type->getDeclarationCount(); i++ ) {
-            const WrlFieldValue &value = type->getDeclaration(i).getValue();
+        for ( i = 0; i < typeRef->getDeclarationCount(); i++ ) {
+            const WrlFieldValue &value = typeRef->getDeclaration(i).getValue();
             for ( int j = 0; j < value.getNodeCount(); j++ ) {
                 countReferences(value.getNode(j));
             }
         }
-        for ( i = 0; i < prototype->getBodyStatementCount(); i++ ) {
-            countStatementReferences(prototype->getBodyStatement(i));
+        for ( i = 0; i < prototypeRef->getBodyStatementCount(); i++ ) {
+            countStatementReferences(prototypeRef->getBodyStatement(i));
         }
     } else {
         // A route names its nodes, which need a DEF name
@@ -141,21 +146,23 @@ one when it is used more than once; empty if it needs none. It is fixed
 when the node is first written, before any USE or ROUTE names it
 */
 String
-WriterWrl::nameOf(const WrlNode *node)
+WriterWrl::nameOf(const WrlNode *nodeRef)
 {
-    const String *assigned = assignedNames.get(node);
-    if ( assigned != NULL ) {
-        return *assigned;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const String *assignedRef = assignedNames.get(nodeRef);
+    if ( assignedRef != NULL ) {
+        return *assignedRef;
     }
     String name;
-    if ( node->hasDefName() ) {
-        name = node->getDefName();
+    if ( nodeRef->hasDefName() ) {
+        name = nodeRef->getDefName();
         for ( int suffix = 2; usedNames.containsKey(name); suffix++ ) {
-            name = node->getDefName() + "_" + String::valueOf(suffix);
+            name = nodeRef->getDefName() + "_" + String::valueOf(suffix);
         }
     } else {
-        const int *count = references.get(node);
-        if ( count == NULL || *count < 2 ) {
+        /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+        const int *countRef = references.get(nodeRef);
+        if ( countRef == NULL || *countRef < 2 ) {
             return String();
         }
         do {
@@ -163,8 +170,8 @@ WriterWrl::nameOf(const WrlNode *node)
             name = String("_") + String::valueOf(generatedCount);
         } while ( usedNames.containsKey(name) );
     }
-    assignedNames.put(node, name);
-    usedNames.put(name, node);
+    assignedNames.put(nodeRef, name);
+    usedNames.put(name, nodeRef);
     return name;
 }
 
@@ -187,36 +194,36 @@ WriterWrl::writeStatement(const WrlStatement &statement)
 }
 
 void
-WriterWrl::writeNode(const WrlNode *node)
+WriterWrl::writeNode(const WrlNode *nodeRef)
 {
-    String name = nameOf(node);
-    if ( written.containsKey(node) ) {
+    String name = nameOf(nodeRef);
+    if ( written.containsKey(nodeRef) ) {
         text.append("USE ");
         text.append(name);
         return;
     }
-    written.put(node, TRUE);
+    written.put(nodeRef, TRUE);
     if ( !name.isEmpty() ) {
         text.append("DEF ");
         text.append(name);
         text.append(' ');
     }
-    text.append(node->getTypeName());
-    if ( node->getFieldCount() == 0 && node->getInterfaceDeclarationCount() == 0 &&
-         node->getStatementCount() == 0 ) {
+    text.append(nodeRef->getTypeName());
+    if ( nodeRef->getFieldCount() == 0 && nodeRef->getInterfaceDeclarationCount() == 0 &&
+         nodeRef->getStatementCount() == 0 ) {
         text.append(" { }");
         return;
     }
     text.append(" {\n");
     indentation++;
     int i;
-    for ( i = 0; i < node->getInterfaceDeclarationCount(); i++ ) {
+    for ( i = 0; i < nodeRef->getInterfaceDeclarationCount(); i++ ) {
         newLine();
-        writeDeclaration(node->getInterfaceDeclaration(i));
+        writeDeclaration(nodeRef->getInterfaceDeclaration(i));
         text.append('\n');
     }
-    for ( i = 0; i < node->getFieldCount(); i++ ) {
-        const WrlNodeField &field = node->getField(i);
+    for ( i = 0; i < nodeRef->getFieldCount(); i++ ) {
+        const WrlNodeField &field = nodeRef->getField(i);
         newLine();
         text.append(field.getName());
         if ( field.isMapped() ) {
@@ -228,9 +235,9 @@ WriterWrl::writeNode(const WrlNode *node)
         }
         text.append('\n');
     }
-    for ( i = 0; i < node->getStatementCount(); i++ ) {
+    for ( i = 0; i < nodeRef->getStatementCount(); i++ ) {
         newLine();
-        writeStatement(node->getStatement(i));
+        writeStatement(nodeRef->getStatement(i));
         text.append('\n');
     }
     indentation--;
@@ -239,26 +246,27 @@ WriterWrl::writeNode(const WrlNode *node)
 }
 
 void
-WriterWrl::writePrototype(const WrlPrototype *prototype)
+WriterWrl::writePrototype(const WrlPrototype *prototypeRef)
 {
-    const WrlNodeType *type = prototype->getNodeType();
-    text.append(prototype->isExternal() ? "EXTERNPROTO " : "PROTO ");
-    text.append(prototype->getName());
+    /// BORROW: result of `WrlPrototype::getNodeType`; valid in this function; never deleted here.
+    const WrlNodeType *typeRef = prototypeRef->getNodeType();
+    text.append(prototypeRef->isExternal() ? "EXTERNPROTO " : "PROTO ");
+    text.append(prototypeRef->getName());
     text.append(" [\n");
     indentation++;
     int i;
-    for ( i = 0; i < type->getDeclarationCount(); i++ ) {
+    for ( i = 0; i < typeRef->getDeclarationCount(); i++ ) {
         newLine();
-        writeDeclaration(type->getDeclaration(i));
+        writeDeclaration(typeRef->getDeclaration(i));
         text.append('\n');
     }
     indentation--;
     newLine();
     text.append(']');
-    if ( prototype->isExternal() ) {
+    if ( prototypeRef->isExternal() ) {
         ArrayList<String> urls;
-        for ( int i = 0; i < prototype->getUrlCount(); i++ ) {
-            urls.add(prototype->getUrl(i));
+        for ( int i = 0; i < prototypeRef->getUrlCount(); i++ ) {
+            urls.add(prototypeRef->getUrl(i));
         }
         text.append(' ');
         writeValue(WrlFieldValue::ofStrings(WRL_MFSTRING, urls));
@@ -266,9 +274,9 @@ WriterWrl::writePrototype(const WrlPrototype *prototype)
     }
     text.append(" {\n");
     indentation++;
-    for ( i = 0; i < prototype->getBodyStatementCount(); i++ ) {
+    for ( i = 0; i < prototypeRef->getBodyStatementCount(); i++ ) {
         newLine();
-        writeStatement(prototype->getBodyStatement(i));
+        writeStatement(prototypeRef->getBodyStatement(i));
         text.append('\n');
     }
     indentation--;
@@ -277,16 +285,16 @@ WriterWrl::writePrototype(const WrlPrototype *prototype)
 }
 
 void
-WriterWrl::writeRoute(const WrlRoute *route)
+WriterWrl::writeRoute(const WrlRoute *routeRef)
 {
     text.append("ROUTE ");
-    text.append(nameOf(route->getFromNode()));
+    text.append(nameOf(routeRef->getFromNode()));
     text.append('.');
-    text.append(route->getFromEvent());
+    text.append(routeRef->getFromEvent());
     text.append(" TO ");
-    text.append(nameOf(route->getToNode()));
+    text.append(nameOf(routeRef->getToNode()));
     text.append('.');
-    text.append(route->getToEvent());
+    text.append(routeRef->getToEvent());
 }
 
 void

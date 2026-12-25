@@ -30,15 +30,22 @@ Besides the memory accounting of `getSizeInBytes`, each entity keeps:
 class Entity {
 private:
     /// Created on first use, so entities without them pay only a pointer
+    /// OWN: deleted in the destructor and in the assignment; null until its first use.
     ArrayList<String> *controlSpecifications;
     /// Accessors of the specified attributes (owned), created on first use
+    /// OWN: the list and its elements deleted in `deleteControlAccessors`, called by the
+    /// destructor.
     ArrayList<EntityControlAccessor *> *controlAccessors;
     /// Created on first subscription; never copied with the entity
+    /// OWN: the list deleted in `dispose`, called by the destructor; its elements belong to their
+    /// callers.
     ArrayList<EntityListener *> *entityListeners;
 
     void fireEntityEvent(EntityEvent::Type type);
     void copyControlAccessors(const Entity &other);
     void deleteControlAccessors();
+    /// OWN: `accessor`: ownership passes to this entity; deleted in `deleteControlAccessors`,
+    /// called by the destructor.
     void addControlAccessor(EntityControlAccessor *accessor);
     static String controlNameOf(const String &specification);
 
@@ -109,6 +116,7 @@ public:
     @param accessor getter (const or not) and setter of the attribute, owned
     by this entity from now on; its name is taken from the specification
     */
+    /// OWN: `accessor`: handed to list `controlAccessors`; deleted with this entity.
     void addControlSpecification(const String &specification,
                                  EntityControlAccessor *accessor);
 
@@ -118,6 +126,8 @@ public:
     @return the accessors registered for the attribute, or null if the
     entity class registered none
     */
+    /// BORROW (return): accessor owned by this entity, or null; valid while it lives; never deleted
+    /// by the caller.
     const EntityControlAccessor *getControlAccessor(
         const String &name) const;
 
@@ -127,6 +137,7 @@ public:
     /**
     @return the descriptor of the class of this object (Java `getClass()`)
     */
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     /**
@@ -145,15 +156,18 @@ public:
     /**
     Subscribes a listener to the events of this entity. Adding the same
     listener twice has no effect.
-    @param listener object to notify; null is ignored
+    @param listenerRef object to notify; null is ignored
     */
-    void addEntityListener(EntityListener *listener);
+    /// BORROW: `listenerRef`: listener of the caller; must live until `removeEntityListener` or the
+    /// end of this entity; never deleted here.
+    void addEntityListener(EntityListener *listenerRef);
 
     /**
     Unsubscribes a listener from the events of this entity.
-    @param listener object to stop notifying
+    @param listenerRef object to stop notifying
     */
-    void removeEntityListener(EntityListener *listener);
+    /// BORROW: `listenerRef`: valid during the call; never deleted here.
+    void removeEntityListener(EntityListener *listenerRef);
 
     /**
     Notifies the subscribers that this entity changed. Code that modifies an

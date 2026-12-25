@@ -91,13 +91,18 @@ class BinnedSahHierarchy {
     ArrayList<int> nodeLinks;
     ArrayList<int> primitiveOrder;
     // Allocates the arrays above (not owned)
-    ArrayAllocator *arrayAllocator;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this
+    /// object; never deleted here.
+    ArrayAllocator *arrayAllocatorRef;
 
   public:
     BinnedSahHierarchy();
 
     /** The allocator of the arrays of the next `build` (not owned) */
-    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner); never
+    /// deleted here.
+    void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef);
+    /// BORROW (return): attribute `arrayAllocatorRef`; never deleted by the caller.
     ArrayAllocator *getArrayAllocator() const;
     /**
     Bytes of the hierarchy, for memory accounting (`Entity::getSizeInBytes`):
@@ -119,6 +124,14 @@ class BinnedSahHierarchy {
         int maximumLeafSize = DEFAULT_MAXIMUM_LEAF_SIZE);
 
     /**
+    Names the entries of the last `build` by the caller's ids: the entry `e` of
+    the primitive order becomes `primitiveIds[e]`. For a caller that builds with
+    the boxes of only some of its primitives.
+    @param primitiveIds an id for each box given to `build`
+    */
+    void renumberPrimitives(const ArrayList<int> &primitiveIds);
+
+    /**
     Closest hit traversal: calls the visitor for the primitives of every
     leaf the ray reaches before `inOutBestT`, nearest nodes first. A node
     whose entry equals `inOutBestT` is still visited, so a visitor
@@ -134,12 +147,13 @@ class BinnedSahHierarchy {
     /**
     `traverseClosest` with the stacks of one level of a caller-owned
     workspace (a temporary one when it is NULL).
-    @param workspace scratch of the calling thread, or NULL
+    @param workspaceRef scratch of the calling thread, or NULL
     @param level nesting level of the traversal in the query
     (`BinnedSahTraversalWorkspace::INSTANCE_LEVEL`, `MESH_LEVEL`...)
     */
+    /// BORROW: `workspaceRef`: valid during the call; never deleted here.
     BOOLEAN traverseClosest(const Ray &ray, BinnedSahLeafVisitor &visitor,
-        double &inOutBestT, BinnedSahTraversalWorkspace *workspace,
+        double &inOutBestT, BinnedSahTraversalWorkspace *workspaceRef,
         int level) const;
 
     /**
@@ -158,12 +172,13 @@ class BinnedSahHierarchy {
     /**
     `traverse` with the stacks of one level of a caller-owned workspace (a
     temporary one when it is NULL).
-    @param workspace scratch of the calling thread, or NULL
+    @param workspaceRef scratch of the calling thread, or NULL
     @param level nesting level of the traversal in the query
     */
+    /// BORROW: `workspaceRef`: valid during the call; never deleted here.
     BOOLEAN traverse(const Ray &ray, BinnedSahStoppingLeafVisitor &visitor,
         double &inOutBestT, long int &nodeVisits, long int &entryTests,
-        BinnedSahTraversalWorkspace *workspace, int level) const;
+        BinnedSahTraversalWorkspace *workspaceRef, int level) const;
     /** Node boxes, six values per node: lo x, y, z, hi x, y, z */
     const ArrayList<double> &getNodeBounds() const;
     /** Node links, two values per node: leftOrFirst, count */
@@ -181,28 +196,38 @@ class BinnedSahHierarchy {
 
     /** Slab entry parameters of a ray, shared by the traversals */
     class RaySlab {
-      public:
+      private:
         double origin[3];
         double inverse[3];
         BOOLEAN parallel[3];
+
+      public:
         explicit RaySlab(const Ray &ray);
         /** Entry parameter of the ray in the box of a node clipped to
         [0, tMax], or -1 on a miss or an empty box (`casSlab`)
-        @param bounds node boxes, six values per node (`getNodeBounds`)
+        @param boundsRef node boxes, six values per node (`getNodeBounds`)
         @param node index of the node */
-        double entry(const double *bounds, int node, double tMax) const;
+        /// BORROW: `boundsRef`: valid during the call; never deleted here.
+        double entry(const double *boundsRef, int node, double tMax) const;
+
+        /// BORROW (return): array `origin`; never deleted by the caller.
+        const double *getOrigin() const { return origin; }
+        /// BORROW (return): array `inverse`; never deleted by the caller.
+        const double *getInverse() const { return inverse; }
+        /// BORROW (return): array `parallel`; never deleted by the caller.
+        const BOOLEAN *getParallel() const { return parallel; }
     };
 };
 
 inline double
-BinnedSahHierarchy::RaySlab::entry(const double *bounds, int node, double tMax) const
+BinnedSahHierarchy::RaySlab::entry(const double *boundsRef, int node, double tMax) const
 {
     double tNear = 0.0;
     double tFar = tMax;
     const long int base = 6L * node;
     for (int a = 0; a < 3; a++) {
-        const double minimum = bounds[base + a];
-        const double maximum = bounds[base + 3 + a];
+        const double minimum = boundsRef[base + a];
+        const double maximum = boundsRef[base + 3 + a];
         // Empty box (the negative box of an empty instance or mesh): the
         // swap below would otherwise turn it into a box that is entered.
         if (minimum > maximum) {

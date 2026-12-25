@@ -7,10 +7,10 @@ BOOLEAN
 TriangleFormFactor::unoccluded(
     const Vector3Dd &x,
     const Vector3Dd &y,
-    const TriangleElement *receiver,
-    const TriangleElement *source,
-    const GalerkinVisibilityQuery *visibilityQuery,
-    WorkerScratch *scratch,
+    const TriangleElement *receiverRef,
+    const TriangleElement *sourceRef,
+    const GalerkinVisibilityQuery *visibilityQueryRef,
+    WorkerScratch *scratchRef,
     double epsilon)
 {
     Vector3Dd direction = x.subtract(y);
@@ -19,41 +19,43 @@ TriangleFormFactor::unoccluded(
         return TRUE;
     }
     direction = direction.multiply(1.0 / distance);
-    const PatchMesh *receiverMesh = receiver->getMesh();
-    const PatchMesh *sourceMesh = source->getMesh();
+    /// BORROW: result of `TriangleElement::getMesh`; valid in this function; never deleted here.
+    const PatchMesh *receiverMeshRef = receiverRef->getMesh();
+    /// BORROW: result of `TriangleElement::getMesh`; valid in this function; never deleted here.
+    const PatchMesh *sourceMeshRef = sourceRef->getMesh();
     const GalerkinRayExclusions exclusions(
-        receiverMesh->getFaceIndex(),
-        receiverMesh->getTwinFaceIndex(),
-        sourceMesh->getFaceIndex(),
-        sourceMesh->getTwinFaceIndex(),
+        receiverMeshRef->getFaceIndex(),
+        receiverMeshRef->getTwinFaceIndex(),
+        sourceMeshRef->getFaceIndex(),
+        sourceMeshRef->getTwinFaceIndex(),
         -1, 0, -1,
         -1, 0, -1);
     Ray ray;
     ray.setOrigin(y);
     ray.setDirection(direction);
     double shortenedDistance = distance * (1.0 - epsilon);
-    scratch->countShadowRay();
-    return visibilityQuery->anyFrontFaceHit(
+    scratchRef->countShadowRay();
+    return visibilityQueryRef->anyFrontFaceHit(
         &ray,
         epsilon * shortenedDistance,
         &shortenedDistance,
         exclusions,
-        scratch->getVisibilityWorkspace()) < 0;
+        scratchRef->getVisibilityWorkspace()) < 0;
 }
 
 double
 TriangleFormFactor::kernel(
     const Vector3Dd &x,
     const Vector3Dd &y,
-    const TriangleElement *receiver,
-    const TriangleElement *source,
+    const TriangleElement *receiverRef,
+    const TriangleElement *sourceRef,
     BOOLEAN sampleVisibility,
-    const GalerkinVisibilityQuery *visibilityQuery,
-    WorkerScratch *scratch,
+    const GalerkinVisibilityQuery *visibilityQueryRef,
+    WorkerScratch *scratchRef,
     double epsilon,
-    double *visibleKernel)
+    double *visibleKernelRef)
 {
-    *visibleKernel = 0.0;
+    *visibleKernelRef = 0.0;
     // From source to receiver (y to x), for the one-sided surfaces
     Vector3Dd direction = x.subtract(y);
     const double distance = direction.length();
@@ -61,33 +63,33 @@ TriangleFormFactor::kernel(
         return 0.0;
     }
     direction = direction.multiply(1.0 / distance);
-    const double cosThetaY = direction.dotProduct(source->getMesh()->getFrame().getNormal());
+    const double cosThetaY = direction.dotProduct(sourceRef->getMesh()->getFrame().getNormal());
     if ( cosThetaY <= 0.0 ) {
         return 0.0;
     }
-    const double cosThetaX = -direction.dotProduct(receiver->getMesh()->getFrame().getNormal());
+    const double cosThetaX = -direction.dotProduct(receiverRef->getMesh()->getFrame().getNormal());
     if ( cosThetaX <= 0.0 ) {
         return 0.0;
     }
     const double value = cosThetaX * cosThetaY / (M_PI * distance * distance);
-    if ( !sampleVisibility || unoccluded(x, y, receiver, source, visibilityQuery, scratch, epsilon) ) {
-        *visibleKernel = value;
+    if ( !sampleVisibility || unoccluded(x, y, receiverRef, sourceRef, visibilityQueryRef, scratchRef, epsilon) ) {
+        *visibleKernelRef = value;
     }
     return value;
 }
 
 TriangleLink *
 TriangleFormFactor::createLink(
-    TriangleElement *receiver,
-    TriangleElement *source,
+    TriangleElement *receiverRef,
+    TriangleElement *sourceRef,
     const CubatureRule &receiverRule,
     const CubatureRule &sourceRule,
     const VisibilityClassifier &classifier,
-    const GalerkinVisibilityQuery *visibilityQuery,
-    WorkerScratch *scratch,
+    const GalerkinVisibilityQuery *visibilityQueryRef,
+    WorkerScratch *scratchRef,
     double epsilon)
 {
-    const ShadowRegions::Visibility visibility = classifier.classify(receiver, source);
+    const ShadowRegions::Visibility visibility = classifier.classify(receiverRef, sourceRef);
     if ( visibility == ShadowRegions::OCCLUDED ) {
         return NULL;
     }
@@ -95,7 +97,7 @@ TriangleFormFactor::createLink(
     Vector3Dd sourceNode[MAXIMUM_NODES];
     const int numberOfSourceNodes = sourceRule.getNumberOfNodes();
     for ( int l = 0; l < numberOfSourceNodes; l++ ) {
-        sourceNode[l] = source->spacePointAt(sourceRule.getU(l), sourceRule.getV(l));
+        sourceNode[l] = sourceRef->spacePointAt(sourceRule.getU(l), sourceRule.getV(l));
     }
 
     double formFactor = 0.0;
@@ -103,17 +105,17 @@ TriangleFormFactor::createLink(
     double minimum = 0.0;
     double maximum = 0.0;
     for ( int k = 0; k < receiverRule.getNumberOfNodes(); k++ ) {
-        const Vector3Dd x = receiver->spacePointAt(receiverRule.getU(k), receiverRule.getV(k));
+        const Vector3Dd x = receiverRef->spacePointAt(receiverRule.getU(k), receiverRule.getV(k));
         double pointFormFactor = 0.0;
         double unoccludedPointFormFactor = 0.0;
         for ( int l = 0; l < numberOfSourceNodes; l++ ) {
             double visible;
             unoccludedPointFormFactor += sourceRule.getWeight(l) * kernel(
-                x, sourceNode[l], receiver, source, sampleVisibility, visibilityQuery, scratch, epsilon, &visible);
+                x, sourceNode[l], receiverRef, sourceRef, sampleVisibility, visibilityQueryRef, scratchRef, epsilon, &visible);
             pointFormFactor += sourceRule.getWeight(l) * visible;
         }
-        pointFormFactor *= source->getArea();
-        unoccludedPointFormFactor *= source->getArea();
+        pointFormFactor *= sourceRef->getArea();
+        unoccludedPointFormFactor *= sourceRef->getArea();
         if ( unoccludedPointFormFactor > 1.0 ) {
             // The same scale for both, so that the visible fraction is kept
             pointFormFactor /= unoccludedPointFormFactor;
@@ -132,5 +134,5 @@ TriangleFormFactor::createLink(
     if ( maximum <= 0.0 ) {
         return NULL;
     }
-    return new TriangleLink(receiver, source, formFactor, minimum, maximum, unoccludedFormFactor, visibility);
+    return new TriangleLink(receiverRef, sourceRef, formFactor, minimum, maximum, unoccludedFormFactor, visibility);
 }

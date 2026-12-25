@@ -12,22 +12,23 @@ FileOutputStream::getClass() const {
     return &CLASS;
 }
 
-FileOutputStream::FileOutputStream(const char *fileName):
-    stream(NULL), ownsStream(TRUE)
+FileOutputStream::FileOutputStream(const char *fileNameRef):
+    ownedStream(NULL), streamRef(NULL)
 {
-    if ( fileName != NULL && fileName[0] != '\0' ) {
-        const String platformName = File::toPlatformName(fileName);
-        stream = fopen(platformName.c_str(), "wb");
+    if ( fileNameRef != NULL && fileNameRef[0] != '\0' ) {
+        const String platformName = File::toPlatformName(fileNameRef);
+        ownedStream = fopen(platformName.c_str(), "wb");
+        streamRef = ownedStream;
     }
-    fd.setValid(stream != NULL);
-    channel.setStream(stream);
+    fd.setValid(streamRef != NULL);
+    channel.setStream(streamRef);
 }
 
-FileOutputStream::FileOutputStream(FILE *openStream):
-    stream(openStream), ownsStream(FALSE)
+FileOutputStream::FileOutputStream(FILE *openStreamRef):
+    ownedStream(NULL), streamRef(openStreamRef)
 {
-    fd.setValid(stream != NULL);
-    channel.setStream(stream);
+    fd.setValid(streamRef != NULL);
+    channel.setStream(streamRef);
 }
 
 FileOutputStream::~FileOutputStream() {
@@ -36,39 +37,42 @@ FileOutputStream::~FileOutputStream() {
 
 void
 FileOutputStream::write(int value) {
-    FILE *fileHandle = stream;
-    if ( fileHandle == NULL ) {
+    /// BORROW: `streamRef`; valid in this function; never deleted here.
+    FILE *fileHandleRef = streamRef;
+    if ( fileHandleRef == NULL ) {
         return;
     }
-    if ( fputc(((unsigned char)(value & 0xFF)), fileHandle) == EOF ) {
-        clearerr(fileHandle);
+    if ( fputc(((unsigned char)(value & 0xFF)), fileHandleRef) == EOF ) {
+        clearerr(fileHandleRef);
         throw IOException("Write error");
     }
 }
 
 void
-FileOutputStream::write(const unsigned char *buffer, int offset, int length) {
-    FILE *fileHandle = stream;
-    if ( fileHandle == NULL || buffer == NULL || offset < 0 || length < 0 ) {
+FileOutputStream::write(const unsigned char *bufferRef, int offset, int length) {
+    /// BORROW: `streamRef`; valid in this function; never deleted here.
+    FILE *fileHandleRef = streamRef;
+    if ( fileHandleRef == NULL || bufferRef == NULL || offset < 0 || length < 0 ) {
         return;
     }
     if ( length == 0 ) {
         return;
     }
-    if ( fwrite(buffer + offset, 1, ((size_t)(length)), fileHandle) != ((size_t)(length)) ) {
-        clearerr(fileHandle);
+    if ( fwrite(bufferRef + offset, 1, ((size_t)(length)), fileHandleRef) != ((size_t)(length)) ) {
+        clearerr(fileHandleRef);
         throw IOException("Write error");
     }
 }
 
 void
 FileOutputStream::flush() {
-    FILE *fileHandle = stream;
-    if ( fileHandle == NULL ) {
+    /// BORROW: `streamRef`; valid in this function; never deleted here.
+    FILE *fileHandleRef = streamRef;
+    if ( fileHandleRef == NULL ) {
         return;
     }
-    if ( fflush(fileHandle) != 0 ) {
-        clearerr(fileHandle);
+    if ( fflush(fileHandleRef) != 0 ) {
+        clearerr(fileHandleRef);
         throw IOException("Write error");
     }
 }
@@ -80,18 +84,22 @@ a `throw` ends the program (VSDK_WITHOUT_EXCEPTIONS).
 */
 BOOLEAN
 FileOutputStream::closeStream() {
-    FILE *fileHandle = stream;
-    if ( fileHandle == NULL ) {
+    /// BORROW: `streamRef`; valid in this function; never deleted here.
+    FILE *fileHandleRef = streamRef;
+    if ( fileHandleRef == NULL ) {
         return TRUE;
     }
-    stream = NULL;
+    /// OWN: the C stream to close, null when it is of the caller; closed in this function.
+    FILE *closingOwned = ownedStream;
+    ownedStream = NULL;
+    streamRef = NULL;
     channel.setStream(NULL);
     fd.setValid(FALSE);
-    if ( ownsStream ) {
-        return fclose(fileHandle) == 0;
+    if ( closingOwned != NULL ) {
+        return fclose(closingOwned) == 0;
     }
-    if ( fflush(fileHandle) != 0 ) {
-        clearerr(fileHandle);
+    if ( fflush(fileHandleRef) != 0 ) {
+        clearerr(fileHandleRef);
         return FALSE;
     }
     return TRUE;

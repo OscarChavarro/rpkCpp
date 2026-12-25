@@ -22,6 +22,7 @@ class RayHit;
 class Geometry : public Entity {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     enum {
@@ -33,6 +34,7 @@ public:
     virtual ~Geometry() {}
 
     // An independent mathematical copy, or nullptr when copying is unsupported.
+    /// OWN (return): new object; the caller deletes it.
     virtual Geometry* copyGeometry() const { return NULL; }
 
     // Unsupported is distinct from an empty sequence of crossings.
@@ -46,25 +48,32 @@ public:
         RaySolidClassification& result) const;
 
     // Inclusive explicit interval; unsupported implementations clear output.
+    /// BORROW: `boundaryRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value queryFirstHit(const Ray&, const RayCrossingQuery&, RayHit*,
-        RayBoundary* boundary = NULL) const;
+        RayBoundary* boundaryRef = NULL) const;
 
     // Resolve detail for a boundary in this geometry's local coordinates.
     // Hit means evaluated; unsupported and numerical failures remain explicit.
     virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray&, const RayBoundary&, RayHit*) const;
 
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const = 0;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const = 0;
     // doIntersectionFirstHit with the scratch of the calling thread: a
     // geometry whose query needs working storage (traversal stacks) takes it
     // from the workspace, so concurrent queries over one geometry only read
     // it. The default ignores the workspace; NULL means temporary scratch
     // (cold callers).
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit,
-        RayQueryWorkspace* workspace) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    /// BORROW: `workspaceRef`: kept in attribute `workspaceRef` (see its owner); never deleted
+    /// here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef,
+        RayQueryWorkspace* workspaceRef) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const;
     virtual int computeQuantitativeInvisibility(const Vector3Dd& origin, const Vector3Dd& p);
     // Unsupported is explicit; legacy getMinMax remains available.
     virtual void getBounds(GeometryBounds& result) const;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const = 0;
     // Typed containment; unsupported is explicit here.
     virtual GeometryContainment::Value classifyPoint(const Vector3Dd&, double distanceTolerance) const;

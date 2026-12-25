@@ -51,37 +51,58 @@ public:
    * classes as arguments of the templates.
    */
   class Entry {
-  public:
-    _DelaunayMeshFaceBase2* face;
+  private:
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    _DelaunayMeshFaceBase2* faceRef;
     _DelaunayMeshSizeCriteria2::Quality quality;
-    _TreapNode<_BadTriangleQueue::Entry*>* positionNode;
-    _TreapNode<_BadTriangleQueue::Entry*>* qualityNode;
+    /// ARENA: node of the treap `byPosition`; deleted by the treap.
+    _TreapNode<_BadTriangleQueue::Entry*>* positionNodeRef;
+    /// ARENA: node of the treap `byQuality`; deleted by the treap.
+    _TreapNode<_BadTriangleQueue::Entry*>* qualityNodeRef;
 
-    Entry(_DelaunayMeshFaceBase2* f, const _DelaunayMeshSizeCriteria2::Quality& q)
-      : face(f), quality(q), positionNode(NULL), qualityNode(NULL) {}
+  public:
+    /// BORROW: `fRef`: kept in attribute `faceRef` (see its owner); never deleted here.
+    Entry(_DelaunayMeshFaceBase2* fRef, const _DelaunayMeshSizeCriteria2::Quality& q)
+      : faceRef(fRef), quality(q), positionNodeRef(NULL), qualityNodeRef(NULL) {}
+
+    /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
+    _DelaunayMeshFaceBase2* const& getFace() const { return faceRef; }
+    const _DelaunayMeshSizeCriteria2::Quality& getQuality() const { return quality; }
+    /// ARENA (return): node of the treap `byPosition`; deleted by the treap.
+    _TreapNode<_BadTriangleQueue::Entry*>* getPositionNode() const { return positionNodeRef; }
+    /// ARENA: `nodeRef`: node of the treap `byPosition`; deleted by the treap.
+    void setPositionNode(_TreapNode<_BadTriangleQueue::Entry*>* nodeRef) { positionNodeRef = nodeRef; }
+    /// ARENA (return): node of the treap `byQuality`; deleted by the treap.
+    _TreapNode<_BadTriangleQueue::Entry*>* getQualityNode() const { return qualityNodeRef; }
+    /// ARENA: `nodeRef`: node of the treap `byQuality`; deleted by the treap.
+    void setQualityNode(_TreapNode<_BadTriangleQueue::Entry*>* nodeRef) { qualityNodeRef = nodeRef; }
   };
 
   class PositionLess : public _TreapOrder<_BadTriangleQueue::Entry*> {
   public:
-    virtual BOOLEAN goesBefore(_BadTriangleQueue::Entry* const& a,
-                               _BadTriangleQueue::Entry* const& b) const;
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    virtual BOOLEAN goesBefore(_BadTriangleQueue::Entry* const& aRef,
+                               _BadTriangleQueue::Entry* const& bRef) const;
   };
 
   class IsWorse : public _TreapOrder<_BadTriangleQueue::Entry*> {
   public:
-    virtual BOOLEAN goesBefore(_BadTriangleQueue::Entry* const& a,
-                               _BadTriangleQueue::Entry* const& b) const
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    virtual BOOLEAN goesBefore(_BadTriangleQueue::Entry* const& aRef,
+                               _BadTriangleQueue::Entry* const& bRef) const
     {
-      return a->quality < b->quality;
+      return aRef->getQuality() < bRef->getQuality();
     }
   };
 
   class IsNotBetter : public _TreapOrder<_BadTriangleQueue::Entry*> {
   public:
-    virtual BOOLEAN goesBefore(_BadTriangleQueue::Entry* const& a,
-                               _BadTriangleQueue::Entry* const& b) const
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    virtual BOOLEAN goesBefore(_BadTriangleQueue::Entry* const& aRef,
+                               _BadTriangleQueue::Entry* const& bRef) const
     {
-      return !(b->quality < a->quality);
+      return !(bRef->getQuality() < aRef->getQuality());
     }
   };
 
@@ -101,28 +122,38 @@ public:
   }
 
   // Does nothing if the face was already in the queue.
-  void insert(const FaceHandle& face, const Quality& quality);
+  /// ARENA: `faceRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void insert(const FaceHandle& faceRef, const Quality& quality);
 
   // Does nothing if the face is not in the queue. The vertices of the face must
   // be the ones that it had when it was inserted.
-  void erase(const FaceHandle& face);
+  /// ARENA: `faceRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void erase(const FaceHandle& faceRef);
 
-  const FaceHandle& front() const { return byQuality.first()->value->face; }
-  const Quality& frontQuality() const { return byQuality.first()->value->quality; }
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  const FaceHandle& front() const { return byQuality.first()->getValue()->getFace(); }
+  const Quality& frontQuality() const { return byQuality.first()->getValue()->getQuality(); }
 
   void popFront()
   {
-    const FaceHandle face = front();
-    erase(face);
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    const FaceHandle faceRef = front();
+    erase(faceRef);
   }
 
 private:
   _BadTriangleQueue(const _BadTriangleQueue&);
   _BadTriangleQueue& operator=(const _BadTriangleQueue&);
 
+  /// ARENA: the same entries of `entries`; taken out here before `erase` deletes them.
   _Treap<_BadTriangleQueue::Entry*> byPosition;
+  /// ARENA: the same entries of `entries`; taken out here before `erase` deletes them.
   _Treap<_BadTriangleQueue::Entry*> byQuality;
   // Null for the faces that are not in the queue.
+  /// OWN: elements deleted in `_BadTriangleQueue::erase`, also called by `clear`.
   _HandleMap<_DelaunayMeshFaceBase2*, _BadTriangleQueue::Entry*> entries;
 };
 

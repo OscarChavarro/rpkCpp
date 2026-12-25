@@ -248,9 +248,9 @@ Raytrace the current scene as seen with the current camera.
       for (let x = 0; x < width; x++) {
         sampleSequence.startSequence(((y * width + x) ^ config.baseSeed) >>> 0);
         const pixel = StochasticRaytracer.calcPixel(raySampler, sceneQuery, workspace, scene.background, x, y, callbackData);
-        record[position++] = pixel.red;
-        record[position++] = pixel.green;
-        record[position++] = pixel.blue;
+        record[position++] = pixel.getRed();
+        record[position++] = pixel.getGreen();
+        record[position++] = pixel.getBlue();
       }
     }
     config.sampleSequence = null;
@@ -296,7 +296,7 @@ Raytrace the current scene as seen with the current camera.
     result.clear();
 
     if ((config.samplerConfig.surfaceSampler === null) ||
-      (thisNode.depth >= config.samplerConfig.maxDepth)) {
+      (thisNode.getDepth() >= config.samplerConfig.maxDepth)) {
       return result;
     }
 
@@ -338,13 +338,13 @@ Raytrace the current scene as seen with the current camera.
         }
       }
 
-      if ((numberOfSamples > 0) && (thisNode.depth + 1 < config.samplerConfig.maxDepth)) {
+      if ((numberOfSamples > 0) && (thisNode.getDepth() + 1 < config.samplerConfig.maxDepth)) {
         const x1 = [0.0];
         const x2 = [0.0];
         let factor: number;
         const stratified = new StratifiedSampling2D(numberOfSamples);
         let radiance: ColorRgbMutable;
-        const doRR = thisNode.depth >= config.samplerConfig.minDepth;
+        const doRR = thisNode.getDepth() >= config.samplerConfig.minDepth;
 
         for (let i = 0; i < numberOfSamples; i++) {
           stratified.sample(x1, x2, config.sampleSequence);
@@ -364,14 +364,14 @@ Raytrace the current scene as seen with the current camera.
               doRR,
               si.flags
             )
-            && ((newNode.rayType !== PathRayType.ENVIRONMENT) || (config.backgroundIndirect))
+            && ((newNode.getRayType() !== PathRayType.ENVIRONMENT) || (config.backgroundIndirect))
           ) {
-            if (newNode.rayType !== PathRayType.ENVIRONMENT) {
+            if (newNode.getRayType() !== PathRayType.ENVIRONMENT) {
               newNode.assignBsdfAndNormal();
             }
 
             if (config.doFrameCoherent !== 0 || config.doCorrelatedSampling !== 0) {
-              config.seedConfig.save(newNode.depth);
+              config.seedConfig.save(newNode.getDepth());
             }
 
             if (siCurrent === -1) {
@@ -404,12 +404,12 @@ Raytrace the current scene as seen with the current camera.
             }
 
             if (config.doFrameCoherent !== 0 || config.doCorrelatedSampling !== 0) {
-              config.seedConfig.Restore(newNode.depth);
+              config.seedConfig.Restore(newNode.getDepth());
             }
 
-            factor = newNode.geometricFactor / (newNode.pdfFromPrev * numberOfSamples);
+            factor = newNode.getGeometricFactor() / (newNode.getPdfFromPrev() * numberOfSamples);
 
-            radiance.scalarProductScaled(radiance, factor, thisNode.bsdfEval);
+            radiance.scalarProductScaled(radiance, factor, thisNode.getBsdfEval());
             result.add(radiance, result);
           }
         }
@@ -448,7 +448,7 @@ Raytrace the current scene as seen with the current camera.
 
     if ((nes !== null) &&
       (config.nextEventSamples > 0) &&
-      (prevNode.depth + 1 < config.samplerConfig.maxDepth)) {
+      (prevNode.getDepth() + 1 < config.samplerConfig.maxDepth)) {
       const lightNode = new SimpleRaytracingPathNode();
       const x1 = [0.0];
       const x2 = [0.0];
@@ -526,7 +526,7 @@ Raytrace the current scene as seen with the current camera.
                   weight = 1.0;
                 }
                 else {
-                  cl = MultipleImportanceSampling.power(config.nextEventSamples * lightNode.pdfFromPrev);
+                  cl = MultipleImportanceSampling.power(config.nextEventSamples * lightNode.getPdfFromPrev());
 
                   if (si.DoneSomePreviousBounce(prevNode)) {
                     nrs = si.nrSamplesAfter;
@@ -535,17 +535,17 @@ Raytrace the current scene as seen with the current camera.
                     nrs = si.nrSamplesBefore;
                   }
 
-                  cr = MultipleImportanceSampling.power(nrs * lightNode.pdfFromNext);
+                  cr = MultipleImportanceSampling.power(nrs * lightNode.getPdfFromNext());
 
-                  if (lightNode.depth >= config.samplerConfig.minDepth) {
-                    cr *= MultipleImportanceSampling.power(lightNode.rrPdfFromNext);
+                  if (lightNode.getDepth() >= config.samplerConfig.minDepth) {
+                    cr *= MultipleImportanceSampling.power(lightNode.getRrPdfFromNext());
                   }
 
                   weight = MultipleImportanceSampling.weight(cl, cr);
                 }
 
-                factor = weight * geom / (lightNode.pdfFromPrev * config.nextEventSamples);
-                radiance.scalarProductScaled(prevNode.bsdfEval, factor, lightNode.bsdfEval);
+                factor = weight * geom / (lightNode.getPdfFromPrev() * config.nextEventSamples);
+                radiance.scalarProductScaled(prevNode.getBsdfEval(), factor, lightNode.getBsdfEval());
 
                 result.add(result, radiance);
               }
@@ -586,13 +586,13 @@ Raytrace the current scene as seen with the current camera.
     let radiance = new ColorRgbMutable();
     let edfFlags = 0x01 | 0x02 | 0x04;
 
-    if (thisNode.rayType === PathRayType.ENVIRONMENT) {
+    if (thisNode.getRayType() === PathRayType.ENVIRONMENT) {
       let weight = 1;
       let cr: number;
       let cl: number;
       let doWeight = true;
 
-      if (thisNode.depth <= 1) {
+      if (thisNode.getDepth() <= 1) {
         doWeight = false;
       }
 
@@ -609,13 +609,13 @@ Raytrace the current scene as seen with the current camera.
         cl = config.nextEventSamples *
           config.samplerConfig.neSampler!.evalPDF(camera, prevNode, thisNode, epsilon);
         cl = MultipleImportanceSampling.power(cl);
-        cr = usedScatterSamples * thisNode.pdfFromPrev;
+        cr = usedScatterSamples * thisNode.getPdfFromPrev();
         cr = MultipleImportanceSampling.power(cr);
         weight = MultipleImportanceSampling.weight(cr, cl);
       }
 
       const position = thisNode.previous()!.hit.getPoint();
-      const bkgRad = RpkBackground.backgroundRadiance(sceneBackground, position, thisNode.inDirF, null);
+      const bkgRad = RpkBackground.backgroundRadiance(sceneBackground, position, thisNode.getInDirF(), null);
       bkgRad.scale(weight);
       return bkgRad;
     }
@@ -657,7 +657,7 @@ Raytrace the current scene as seen with the current camera.
             thisNode.hit.getPatch() as Patch,
             u[0]!,
             v[0]!,
-            thisNode.inDirF,
+            thisNode.getInDirF(),
             smoothShading, epsilon
           );
 
@@ -673,7 +673,7 @@ Raytrace the current scene as seen with the current camera.
               diffEmit = new ColorRgbMutable(0.0, 0.0, 0.0);
             }
             else {
-              diffEmit = new ColorRgbMutable(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.inDirF, ScatteringComponent.REFLECTION_DIFFUSE, null));
+              diffEmit = new ColorRgbMutable(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.getInDirF(), ScatteringComponent.REFLECTION_DIFFUSE, null));
             }
           }
 
@@ -719,7 +719,7 @@ Raytrace the current scene as seen with the current camera.
         let col: ColorRgbMutable;
         let doWeight = true;
 
-        if (thisNode.depth <= 1) {
+        if (thisNode.getDepth() <= 1) {
           doWeight = false;
         }
 
@@ -728,8 +728,8 @@ Raytrace the current scene as seen with the current camera.
         }
 
         if (config.reflectionSampling === RayTracingSamplingMode.PHOTON_MAP_SAMPLING
-          && thisNode.depth > 1
-          && ((thisNode.previous()!.usedComponents & ScatteringComponent.SCATTERING_SPECULAR) !== 0)) {
+          && thisNode.getDepth() > 1
+          && ((thisNode.previous()!.getUsedComponents() & ScatteringComponent.SCATTERING_SPECULAR) !== 0)) {
           doWeight = false;
         }
 
@@ -738,7 +738,7 @@ Raytrace the current scene as seen with the current camera.
           cl = config.nextEventSamples *
             config.samplerConfig.neSampler!.evalPDF(camera, prevNode, thisNode, epsilon);
           cl = MultipleImportanceSampling.power(cl);
-          cr = usedScatterSamples * thisNode.pdfFromPrev;
+          cr = usedScatterSamples * thisNode.getPdfFromPrev();
           cr = MultipleImportanceSampling.power(cr);
 
           weight = MultipleImportanceSampling.weight(cr, cl);
@@ -758,7 +758,7 @@ Raytrace the current scene as seen with the current camera.
             col = new ColorRgbMutable(0.0, 0.0, 0.0);
           }
           else {
-            col = new ColorRgbMutable(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.inDirF, edfFlags, null));
+            col = new ColorRgbMutable(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.getInDirF(), edfFlags, null));
           }
         }
 
@@ -818,11 +818,11 @@ Raytrace the current scene as seen with the current camera.
         x1[0]!,
         x2[0]!, Numeric.EPSILON
       )
-        && ((pixelNode.rayType !== PathRayType.ENVIRONMENT) || (config.backgroundDirect))) {
+        && ((pixelNode.getRayType() !== PathRayType.ENVIRONMENT) || (config.backgroundDirect))) {
         pixelNode.assignBsdfAndNormal();
 
         if (config.doFrameCoherent !== 0 || config.doCorrelatedSampling !== 0) {
-          config.seedConfig.save(pixelNode.depth);
+          config.seedConfig.save(pixelNode.getDepth());
         }
 
         col = StochasticRaytracer.stochasticRaytracerGetRadiance(
@@ -840,10 +840,10 @@ Raytrace the current scene as seen with the current camera.
         );
 
         if (config.doFrameCoherent !== 0 || config.doCorrelatedSampling !== 0) {
-          config.seedConfig.Restore(pixelNode.depth);
+          config.seedConfig.Restore(pixelNode.getDepth());
         }
 
-        col.scale(pixelNode.geometricFactor / pixelNode.pdfFromPrev);
+        col.scale(pixelNode.getGeometricFactor() / pixelNode.getPdfFromPrev());
         result.add(result, col);
       }
     }

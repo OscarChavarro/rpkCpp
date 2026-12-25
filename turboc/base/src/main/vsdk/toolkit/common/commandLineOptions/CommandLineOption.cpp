@@ -1,14 +1,14 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineOption.h"
 
-CommandLineOption::CommandLineOption(const char *name, int valueCount, const char *valueNames, const char *description):
-    name(name),
+CommandLineOption::CommandLineOption(const char *nameRef, int valueCount, const char *valueNamesRef, const char *descriptionRef):
+    name(nameRef),
     shortName('\0'),
     valueCount(valueCount),
     minimumValueCount(valueCount),
     impliedValue(""),
-    valueNames(valueNames == NULL ? "" : valueNames),
-    description(description == NULL ? "" : description),
+    valueNames(valueNamesRef == NULL ? "" : valueNamesRef),
+    description(descriptionRef == NULL ? "" : descriptionRef),
     given(FALSE),
     present(FALSE),
     toolkitNative(FALSE),
@@ -46,9 +46,9 @@ CommandLineOption::getMinimumValueCount() const {
 }
 
 void
-CommandLineOption::setOptionalValues(int minimumCount, const char *implied) {
+CommandLineOption::setOptionalValues(int minimumCount, const char *impliedRef) {
     minimumValueCount = minimumCount;
-    impliedValue = implied;
+    impliedValue = impliedRef;
 }
 
 BOOLEAN
@@ -116,7 +116,7 @@ CommandLineOption::isPresent() const {
 }
 
 BOOLEAN
-CommandLineOption::parse(const String *values, int count, CommandLineDiagnostics &diagnostics) {
+CommandLineOption::parse(const String *valuesRef, int count, CommandLineDiagnostics &diagnostics) {
     present = TRUE;
     if ( count < minimumValueCount || count > valueCount ) {
         // No String::format in this port: the message is concatenated
@@ -129,11 +129,12 @@ CommandLineOption::parse(const String *values, int count, CommandLineDiagnostics
     }
     BOOLEAN valid;
     if ( count == valueCount ) {
-        valid = parseValues(values, diagnostics);
+        valid = parseValues(valuesRef, diagnostics);
     } else {
+        /// OWN: deleted in this function.
         String *complete = new String[valueCount];
         for ( int i = 0; i < valueCount; i++ ) {
-            complete[i] = i < count ? values[i] : impliedValue;
+            complete[i] = i < count ? valuesRef[i] : impliedValue;
         }
         valid = parseValues(complete, diagnostics);
         delete[] complete;

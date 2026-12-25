@@ -43,6 +43,7 @@ public:
     inline BOOLEAN operator!=(const Bounds2Di& other) const { return !(*this == other); }
     inline BOOLEAN equals(const Bounds2Di& other) const { return (*this) == other; }
     long hashCode() const;
+    /// OWN (return): new object; the caller deletes it.
     String* toString() const;
 };
 

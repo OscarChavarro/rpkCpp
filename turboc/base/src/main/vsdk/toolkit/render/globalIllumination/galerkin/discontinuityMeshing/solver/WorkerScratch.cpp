@@ -1,8 +1,8 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerScratch.h"
 
-WorkerScratch::WorkerScratch(const GalerkinVisibilityQuery *visibilityQuery):
-    visibilityWorkspace(visibilityQuery->newWorkspace()),
+WorkerScratch::WorkerScratch(const GalerkinVisibilityQuery *visibilityQueryRef):
+    visibilityWorkspace(visibilityQueryRef->newWorkspace()),
     clipper(),
     splitRequests(),
     shadowRays(0),

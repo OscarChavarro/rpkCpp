@@ -28,7 +28,9 @@ class TriangleAccelerationStructure {
     int builtTriangleCount;
     double vertexBounds[6];
     // Allocates the arrays of `build` (those of the mesh, given by it; not owned)
-    ArrayAllocator *arrayAllocator;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this
+    /// object; never deleted here.
+    ArrayAllocator *arrayAllocatorRef;
 
     /** Stores the sizes and the vertex bounds; every `build` calls it */
     void recordBuiltMesh(const ArrayList<double> &positions,
@@ -39,7 +41,10 @@ class TriangleAccelerationStructure {
     virtual ~TriangleAccelerationStructure();
 
     /** The allocator of the arrays of the next `build` (not owned) */
-    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner); never
+    /// deleted here.
+    void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef);
+    /// BORROW (return): attribute `arrayAllocatorRef`; never deleted by the caller.
     ArrayAllocator *getArrayAllocator() const;
     /**
     Bytes of the structure, for the memory accounting of the mesh
@@ -67,16 +72,18 @@ class TriangleAccelerationStructure {
     /**
     `firstHit` with the scratch of the calling thread; the structure is only
     read, so threads with their own workspaces query it concurrently.
-    @param workspace scratch of the calling thread, or NULL for a temporary
+    @param workspaceRef scratch of the calling thread, or NULL for a temporary
     one
     */
+    /// BORROW: `workspaceRef`: valid during the call; never deleted here.
     virtual BOOLEAN firstHit(const Ray &ray,
         const ArrayList<double> &positions,
         const ArrayList<int> &indexes,
         double &outT, double &outU, double &outV, int &outTriangle,
-        RayQueryWorkspace *workspace) const = 0;
+        RayQueryWorkspace *workspaceRef) const = 0;
 
     /** Caller owns the returned copy */
+    /// OWN (return): new object; the caller deletes it.
     virtual TriangleAccelerationStructure *copy() const = 0;
 
     /** Number of nodes, for reports */
@@ -94,16 +101,19 @@ class TriangleAccelerationStructure {
     on each call: callers testing a ray against the mesh bounds use this
     copy instead.
     */
-    void getVertexBounds(double *outMinMax) const;
+    /// BORROW: `outMinMaxRef`: valid during the call; never deleted here.
+    void getVertexBounds(double *outMinMaxRef) const;
 
     /** Enlarges `[lo, hi]` a little, so that rounding never hides a hit of
     `Triangle::intersectRay` inside it */
-    static void padBox(double *lo, double *hi);
+    /// BORROW: `loRef`, `hiRef`: valid during the call; never deleted here.
+    static void padBox(double *loRef, double *hiRef);
 
     /** Box of one triangle, padded with `padBox` */
+    /// BORROW: `loRef`, `hiRef`: valid during the call; never deleted here.
     static void triangleBox(const ArrayList<double> &positions,
         const ArrayList<int> &indexes, int triangle,
-        double *lo, double *hi);
+        double *loRef, double *hiRef);
 
     /** `Triangle::intersectRay` over one triangle of the arrays */
     static BOOLEAN testTriangle(const Ray &ray,
@@ -119,13 +129,15 @@ class TriangleAccelerationStructure {
 
     /** `firstHitBruteForce` counting into the statistics of the calling
     thread (`RaytraceStatistics` when the workspace is null) */
+    /// BORROW: `workspaceRef`: valid during the call; never deleted here.
     static BOOLEAN firstHitBruteForce(const Ray &ray,
         const ArrayList<double> &positions,
         const ArrayList<int> &indexes,
         double &outT, double &outU, double &outV, int &outTriangle,
-        RayQueryWorkspace *workspace);
+        RayQueryWorkspace *workspaceRef);
 
     /** New, unbuilt structure for the method; null for `BRUTE_FORCE` */
+    /// OWN (return): new object; the caller deletes it.
     static TriangleAccelerationStructure *create(TriangleMeshAccelerationMethod::Value method);
 };
 
@@ -135,6 +147,8 @@ so a class holding one keeps its implicit copy and assignment.
 */
 class TriangleAccelerationStructureSlot {
   private:
+    /// OWN: deleted in `TriangleAccelerationStructureSlot::reset`,
+    /// `TriangleAccelerationStructureSlot::~TriangleAccelerationStructureSlot`.
     TriangleAccelerationStructure *structure;
 
   public:
@@ -143,8 +157,11 @@ class TriangleAccelerationStructureSlot {
     TriangleAccelerationStructureSlot &operator=(const TriangleAccelerationStructureSlot &other);
     ~TriangleAccelerationStructureSlot();
 
+    /// BORROW (return): attribute `structure`; never deleted by the caller.
     const TriangleAccelerationStructure *get() const;
     /** Takes ownership of `newStructure` (may be null) */
+    /// OWN: `newStructure`: ownership passes to this slot; deleted in the next `reset` or in the
+    /// destructor.
     void reset(TriangleAccelerationStructure *newStructure);
 };
 

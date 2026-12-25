@@ -23,6 +23,7 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     InfinitePlane(const InfinitePlane& other);
@@ -31,13 +32,16 @@ public:
     InfinitePlane(const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p2);
 
     void clone(const InfinitePlane& other);
+    /// OWN (return): new object; the caller deletes it.
     virtual Geometry* copyGeometry() const { return new InfinitePlane(*this); }
     virtual void getBounds(GeometryBounds& result) const;
     virtual RayCrossingSupport::Value emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const;
-    virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray, const RayBoundary& boundary, RayHit* hit) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray, const RayBoundary& boundary, RayHit* hitRef) const;
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* result, RayBoundary* boundary = NULL) const;
+        RayHit* resultRef, RayBoundary* boundaryRef = NULL) const;
 
     // Intersect a plane from its precomputed signed numerator and directional
     // denominator. The caller supplies the parallel and interval policies.
@@ -45,9 +49,12 @@ public:
         double parallelTolerance, double minT, double maxT, BOOLEAN checkArithmetic,
         double& depth);
 
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inout_rayo) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
 
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionWithNegative(const Ray& inout_rayo);
 
     // Legacy predicates in unnormalized plane units (Java parity). The half-space
@@ -56,7 +63,9 @@ public:
     int doContainmentTestHalfSpace(const Vector3Dd& p, double distanceTolerance);
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance);
 
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 
     // Raw coefficients preserve the equation scale; getNormal() is normalized.
@@ -102,6 +111,7 @@ public:
     @return a mesh of `tiles` x `tiles` quadrilaterals, owned by the caller,
     or null if the plane is degenerated (zero normal)
     */
+    /// OWN (return): new object; the caller deletes it.
     QuadMesh* exportToQuadMesh(const Vector3Dd& nearPoint, double size,
         int tiles) const;
 };

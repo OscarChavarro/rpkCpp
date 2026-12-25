@@ -14,7 +14,7 @@ export class ConstantColorBackground extends RpkBackground {
     super();
     this.color = new ColorRgbMutable();
     if (backgroundColor !== undefined) {
-      this.color = new ColorRgbMutable(backgroundColor.red, backgroundColor.green, backgroundColor.blue);
+      this.color = new ColorRgbMutable(backgroundColor.getRed(), backgroundColor.getGreen(), backgroundColor.getBlue());
     }
     else {
       this.color.clear();
@@ -51,7 +51,7 @@ export class ConstantColorBackground extends RpkBackground {
     const radius = globalThis.Math.sqrt(radialSquared);
 
     if (radianceValue !== null) {
-      radianceValue.set(this.color.red, this.color.green, this.color.blue);
+      radianceValue.set(this.color.getRed(), this.color.getGreen(), this.color.getBlue());
     }
     if (probabilityDensityFunction !== null && probabilityDensityFunction.length > 0) {
       probabilityDensityFunction[0] = ConstantColorBackground.INV_FOUR_PI;

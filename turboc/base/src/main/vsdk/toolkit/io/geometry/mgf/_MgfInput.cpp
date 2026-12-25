@@ -3,10 +3,10 @@
 #include "vsdk/toolkit/io/geometry/mgf/MgfError.h"
 #include "vsdk/toolkit/io/geometry/mgf/_MgfInput.h"
 
-_MgfInput::_MgfInput(const String &inFileName, PersistenceElement *inSource, BOOLEAN inOwnsSource, int inId, _MgfInput *inPrevious):
+_MgfInput::_MgfInput(const String &inFileName, PersistenceElement *inOwnedSource, PersistenceElement *inSourceRef, int inId, _MgfInput *inPreviousRef):
     fileName(inFileName),
-    source(inSource),
-    ownsSource(inOwnsSource),
+    ownedSource(inOwnedSource),
+    sourceRef(inSourceRef),
     id(inId),
     inputLine(),
     lineNumber(0),
@@ -14,14 +14,14 @@ _MgfInput::_MgfInput(const String &inFileName, PersistenceElement *inSource, BOO
     firstKeptLineNumber(0),
     nextKeptLine(0),
     openArrays(0),
-    previous(inPrevious)
+    previousRef(inPreviousRef)
 {
 }
 
 _MgfInput::~_MgfInput() {
-    if ( ownsSource && source != NULL ) {
-        source->close();
-        delete source;
+    if ( ownedSource != NULL ) {
+        ownedSource->close();
+        delete ownedSource;
     }
 }
 
@@ -47,19 +47,19 @@ _MgfInput::getInputLine() const {
 
 _MgfInput *
 _MgfInput::getPrevious() const {
-    return previous;
+    return previousRef;
 }
 
 BOOLEAN
-_MgfInput::readPhysicalLine(String *line) {
+_MgfInput::readPhysicalLine(String *lineRef) {
     if ( nextKeptLine < keptLines.size() ) {
-        *line = keptLines.get(nextKeptLine++);
+        *lineRef = keptLines.get(nextKeptLine++);
     } else {
-        if ( source == NULL || source->readAsciiLine(line) != PERSISTENCE_OK ) {
+        if ( sourceRef == NULL || sourceRef->readAsciiLine(lineRef) != PERSISTENCE_OK ) {
             return FALSE;
         }
         if ( openArrays > 0 ) {
-            keptLines.add(*line);
+            keptLines.add(*lineRef);
             nextKeptLine = (int)(keptLines.size());
         }
     }

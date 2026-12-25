@@ -46,7 +46,7 @@ hold the same integers exactly (every product and sum is an integer below
 2^53), so the quotient is the same double
 */
 void
-ScrambledHalton::getPoint(unsigned long index, double x[]) const {
+ScrambledHalton::getPoint(unsigned long index, double xRef[]) const {
     int i;
     int m;
     for ( i = 0; i < dimension; i++ ) {
@@ -62,6 +62,6 @@ ScrambledHalton::getPoint(unsigned long index, double x[]) const {
             f *= (double)b;
             remaining /= b;
         }
-        x[i] = h / f;
+        xRef[i] = h / f;
     }
 }

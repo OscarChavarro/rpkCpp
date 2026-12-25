@@ -74,13 +74,13 @@ UniformLightSampler::sample(
     // sampler. Otherwise, pdf's cannot be calculated
     // Visibility is NOT determined here!
 
-    newNode->depth = 0;
-    newNode->rayType = STOPS;
+    newNode->setDepth(0);
+    newNode->setRayType(STOPS);
 
     newNode->useBsdf = NULL;
     newNode->inBsdf = NULL;
     newNode->outBsdf = NULL;
-    newNode->geometricFactor = 1.0;
+    newNode->setGeometricFactor(1.0);
 
     // Choose light
     if ( unitsActive ) {
@@ -124,9 +124,9 @@ UniformLightSampler::sample(
         newNode->hit.init(light, &point, NULL, light->getMaterial());
 
         // Fill in directions
-        newNode->inDirT = dir.multiply(-1);
-        newNode->inDirF = dir;
-        newNode->normal = dir;
+        newNode->setInDirT(dir.multiply(-1));
+        newNode->setInDirF(dir);
+        newNode->setNormal(dir);
 
         pdfPoint = pdf;   // every direction corresponds to 1 point
     } else {
@@ -139,16 +139,16 @@ UniformLightSampler::sample(
         Vector3Dd normal = newNode->hit.getNormal();
         newNode->hit.shadingNormal(&normal, epsilon);
         newNode->hit.setNormal(&normal);
-        newNode->normal = newNode->hit.getNormal();
+        newNode->setNormal(newNode->hit.getNormal());
     }
 
     // inDir's not filled in
-    newNode->pdfFromPrev = pdfLight * pdfPoint;
+    newNode->setPdfFromPrev(pdfLight * pdfPoint);
 
     // Component propagation
-    newNode->accUsedComponents = ScatteringComponent::NONE; // Light has no accumulated comps.
+    newNode->setAccUsedComponents(ScatteringComponent::NONE); // Light has no accumulated comps.
 
-    newNode->accmlRssnRlttFctrs = 1.0;
+    newNode->setAccmlRssnRlttFctrs(1.0);
 
     return true;
 }
@@ -184,7 +184,7 @@ UniformLightSampler::evalPDF(
         if ( newNode->hit.getPatch()->getMaterial() == NULL || !newNode->hit.getPatch()->getMaterial()->hasEmission() ) {
             pdfDir = 0.0;
         } else {
-            newNode->hit.getPatch()->getMaterial()->emissionEvaluate(NULL, newNode->inDirF, ScatteringComponent::DIFFUSE | ScatteringComponent::GLOSSY | ScatteringComponent::SPECULAR, &pdfDir);
+            newNode->hit.getPatch()->getMaterial()->emissionEvaluate(NULL, newNode->getInDirF(), ScatteringComponent::DIFFUSE | ScatteringComponent::GLOSSY | ScatteringComponent::SPECULAR, &pdfDir);
         }
 
         pdf *= pdfDir;
@@ -232,12 +232,12 @@ ImportantLightSampler::sample(
     // use the Connect method of a surface sampler and a light direction
     // sampler. Otherwise, pdf's cannot be calculated
     // Visibility is NOT determined here!
-    newNode->depth = 0;
-    newNode->rayType = STOPS;
+    newNode->setDepth(0);
+    newNode->setRayType(STOPS);
     newNode->useBsdf = NULL;
     newNode->inBsdf = NULL;
     newNode->outBsdf = NULL;
-    newNode->geometricFactor = 1.0;
+    newNode->setGeometricFactor(1.0);
 
     // Choose light
     if ( lightList == NULL ) {
@@ -248,7 +248,7 @@ ImportantLightSampler::sample(
         if ( thisNode->outBsdf == NULL ) {
             Vector3Dd invNormal;
 
-            invNormal = thisNode->normal.multiply(-1);
+            invNormal = thisNode->getNormal().multiply(-1);
 
             Vector3Dd position = thisNode->hit.getPoint();
             light = lightList->sampleImportant(&position, &invNormal, &x1, &pdfLight, epsilon);
@@ -259,7 +259,7 @@ ImportantLightSampler::sample(
     } else {
         if ( thisNode->inBsdf == NULL ) {
             Vector3Dd position = thisNode->hit.getPoint();
-            light = lightList->sampleImportant(&position, &thisNode->normal, &x1, &pdfLight, epsilon);
+            light = lightList->sampleImportant(&position, &thisNode->getNormal(), &x1, &pdfLight, epsilon);
         } else {
             light = NULL;
         }
@@ -284,9 +284,9 @@ ImportantLightSampler::sample(
         newNode->hit.init(light, &point, NULL, light->getMaterial());
 
         // fill in directions
-        newNode->inDirT = dir.multiply(-1);
-        newNode->inDirF = dir;
-        newNode->normal = dir;
+        newNode->setInDirT(dir.multiply(-1));
+        newNode->setInDirF(dir);
+        newNode->setNormal(dir);
 
         pdfPoint = pdf; // Every direction corresponds to 1 point
     } else {
@@ -302,12 +302,12 @@ ImportantLightSampler::sample(
         Vector3Dd normal = newNode->hit.getNormal();
         newNode->hit.shadingNormal(&normal, epsilon);
         newNode->hit.setNormal(&normal);
-        newNode->normal = newNode->hit.getNormal();
+        newNode->setNormal(newNode->hit.getNormal());
     }
 
     // outDir's, geometricFactor not filled in yet (light direction sampler does this)
 
-    newNode->pdfFromPrev = pdfLight * pdfPoint;
+    newNode->setPdfFromPrev(pdfLight * pdfPoint);
 
     return true;
 }
@@ -335,7 +335,7 @@ ImportantLightSampler::evalPDF(
         newNode->hit.getPatch(),
         &newPosition,
         &thisPosition,
-        &thisNode->normal,
+        &thisNode->getNormal(),
         epsilon);
 
     // Prob for choosing this point(/direction)
@@ -345,7 +345,7 @@ ImportantLightSampler::evalPDF(
         if ( newNode->hit.getPatch()->getMaterial() == NULL || !newNode->hit.getPatch()->getMaterial()->hasEmission() ) {
             pdfDir = 0.0;
         } else {
-            newNode->hit.getPatch()->getMaterial()->emissionEvaluate(NULL, newNode->inDirF, ScatteringComponent::DIFFUSE | ScatteringComponent::GLOSSY | ScatteringComponent::SPECULAR, &pdfDir);
+            newNode->hit.getPatch()->getMaterial()->emissionEvaluate(NULL, newNode->getInDirF(), ScatteringComponent::DIFFUSE | ScatteringComponent::GLOSSY | ScatteringComponent::SPECULAR, &pdfDir);
         }
 
         pdf *= pdfDir;

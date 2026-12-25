@@ -26,22 +26,27 @@ class ArrayLinkable
 private:
     /// Place of this element in the list that holds it, kept up to date by
     /// the list.
-    const void* listOwner;
+    /// BORROW: list that holds this element, or null; only compared, never deleted here.
+    const void* listOwnerRef;
     long listIndex;
 
 public:
-    ArrayLinkable() : listOwner(NULL), listIndex(-1) {}
+    ArrayLinkable() : listOwnerRef(NULL), listIndex(-1) {}
 
     /** List that last recorded this element, or null. */
-    const void* getListOwner() const { return listOwner; }
+    /// BORROW (return): list that last recorded this element, or null; only to compare it; never
+    /// deleted by the caller.
+    const void* getListOwner() const { return listOwnerRef; }
 
     /** Index recorded by `getListOwner()`; meaningless without it. */
     long getListIndex() const { return listIndex; }
 
     /** Called by the list only. */
-    void setListSlot(const void* owner, long index)
+    /// BORROW: `ownerRef`: list that holds this element, or null; only compared, never deleted
+    /// here.
+    void setListSlot(const void* ownerRef, long index)
     {
-        listOwner = owner;
+        listOwnerRef = ownerRef;
         listIndex = index;
     }
 };

@@ -53,27 +53,27 @@ newNode gets filled, others may change
                          (distScreen2 / cosScreen));  // Spherical angle measure
 
         // Determine ray type
-        thisNode.rayType = PathRayType.STARTS;
+        thisNode.setRayType(PathRayType.STARTS);
         newNode.inBsdf = thisNode.outBsdf; // The camera can be placed in a medium
 
         // Transfer
         if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir, epsilon) ) {
-            thisNode.rayType = PathRayType.STOPS;
+            thisNode.setRayType(PathRayType.STOPS);
             return false;
         }
 
         // "Bsdf" in thisNode
 
         // Potential is one for all directions through a pixel
-        thisNode.bsdfEval = new ColorRgb(1.0, 1.0, 1.0);
+        thisNode.setBsdfEval(new ColorRgb(1.0, 1.0, 1.0));
 
         // Make sure evaluation of eye components always includes the diff ref.
         thisNode.bsdfComp.Clear();
-        thisNode.bsdfComp.Fill(thisNode.bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
+        thisNode.bsdfComp.Fill(thisNode.getBsdfEval(), ScatteringComponent.REFLECTION_DIFFUSE);
 
         // Component propagation
-        thisNode.usedComponents = 0; // The eye...
-        newNode.accUsedComponents = (thisNode.accUsedComponents | thisNode.usedComponents);
+        thisNode.setUsedComponents(0); // The eye...
+        newNode.setAccUsedComponents((thisNode.getAccUsedComponents() | thisNode.getUsedComponents()));
         return true;
     }
 
@@ -102,7 +102,7 @@ newNode gets filled, others may change
         outDir = outDir.multiplyByInverse((double)dist, epsilon);
 
         // probabilityDensityFunction = 1 / A_screen transformed to area measure
-        cosA = thisNode.normal.dotProduct(outDir);
+        cosA = thisNode.getNormal().dotProduct(outDir);
 
         // probabilityDensityFunction = 1/Apix * (r^2 / cos(dir, eyeNormal) * (cos(dir, patchNormal) / d^2)
         //                 |__> to spherical angle           |__> to area on patch
@@ -112,7 +112,7 @@ newNode gets filled, others may change
         pdf = 1.0 /
             (camera.getViewPlaneHeight() * camera.getViewPlaneWidth() * cosA * cosA * cosA);
 
-        cosB = -newNode.normal.dotProduct(outDir);
+        cosB = -newNode.getNormal().dotProduct(outDir);
         pdf = PathVertex.areaDensity(pdf, cosB, dist2);
 
         if ( probabilityDensityFunction != null && probabilityDensityFunction.length > 0 ) {

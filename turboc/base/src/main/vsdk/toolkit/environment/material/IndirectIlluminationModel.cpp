@@ -24,14 +24,14 @@ const char *IndirectIlluminationModelUtil::name(IndirectIlluminationModel::Value
     }
 }
 
-BOOLEAN IndirectIlluminationModelUtil::fromName(const char *name, IndirectIlluminationModel::Value &outValue)
+BOOLEAN IndirectIlluminationModelUtil::fromName(const char *nameRef, IndirectIlluminationModel::Value &outValue)
 {
-    if ( name == 0 ) {
+    if ( nameRef == 0 ) {
         return FALSE;
     }
     for ( int i = 0; i < COUNT; i++ ) {
         IndirectIlluminationModel::Value candidate = fromCode(i);
-        if ( strcmp(name, IndirectIlluminationModelUtil::name(candidate)) == 0 ) {
+        if ( strcmp(nameRef, IndirectIlluminationModelUtil::name(candidate)) == 0 ) {
             outValue = candidate;
             return TRUE;
         }

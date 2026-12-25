@@ -27,7 +27,7 @@ luminance of L* = 50, so such a surface maps to mid gray (L* = 50).
 // C++ port note: the scalars are zeroed explicitly (the value initialization
 // of the cpp port)
 LightnessToneMap::LightnessToneMap():
-    context(NULL)
+    contextRef(NULL)
 {
 }
 
@@ -36,7 +36,7 @@ LightnessToneMap::~LightnessToneMap() {
 
 void
 LightnessToneMap::initParameters(const ToneMappingContext &toneMapOptions) {
-    context = &toneMapOptions;
+    contextRef = &toneMapOptions;
 }
 
 /**
@@ -79,13 +79,13 @@ LightnessToneMap::scaleForDisplay(const ColorRgb &radiance) const {
 
 double
 LightnessToneMap::lightness(double luminance) const {
-    if ( context == NULL || context->referenceLuminance == 0.0 ) {
+    if ( contextRef == NULL || contextRef->getReferenceLuminance() == 0.0 ) {
         return 0.0;
     }
 
     // [CIE1976] L* / 100 of Y / Y_n. The exponent is 0.33 instead of 1/3, as
     // in the original RenderPark code
-    const double relativeLuminance = luminance / (double)(context->referenceLuminance);
+    const double relativeLuminance = luminance / (double)(contextRef->getReferenceLuminance());
     if ( relativeLuminance > 0.008856 ) {
         return 1.16 * Math::pow(relativeLuminance, 0.33) - 0.16;
     } else {

@@ -17,31 +17,35 @@ template <class Visitor>
 class BinnedSahTraversal {
   public:
     /** The `visitLeaf` of the visitors with `BOOLEAN visit(int primitive, double &inOutBestT)` */
-    static BOOLEAN visitPrimitives(Visitor &visitor, const int *order, int first, int count,
+    /// BORROW: `orderRef`: valid during the call; never deleted here.
+    static BOOLEAN visitPrimitives(Visitor &visitor, const int *orderRef, int first, int count,
         double &inOutBestT, long int &entryTests);
 
     /** `Visitor` has `BOOLEAN visitLeaf(const int *order, int first, int count, double &inOutBestT,
     long int &entryTests)`; true ends the traversal */
+    /// BORROW: `boundsRef`, `linksRef`, `nodeStackRef`, `distanceStackRef`: valid during the call;
+    /// never deleted here.
+    /// BORROW: `orderRef`: primitive order array of the hierarchy; valid during the traversal.
     static BOOLEAN traverseNodes(
-        const double *bounds,
-        const int *links,
-        const int *order,
+        const double *boundsRef,
+        const int *linksRef,
+        const int *orderRef,
         const Ray &ray,
         Visitor &visitor,
         double &inOutBestT,
         long int &nodeVisits,
         long int &entryTests,
-        int *nodeStack,
-        double *distanceStack);
+        int *nodeStackRef,
+        double *distanceStackRef);
 };
 
 template <class Visitor>
 BOOLEAN
-BinnedSahTraversal<Visitor>::visitPrimitives(Visitor &visitor, const int *order, const int first, const int count,
+BinnedSahTraversal<Visitor>::visitPrimitives(Visitor &visitor, const int *orderRef, const int first, const int count,
     double &inOutBestT, long int &entryTests)
 {
     for (int i = first; i < first + count; i++) {
-        if (visitor.visit(order[i], inOutBestT)) {
+        if (visitor.visit(orderRef[i], inOutBestT)) {
             entryTests += i - first + 1;
             return TRUE;
         }
@@ -58,45 +62,45 @@ overflow. The stacks are those of one level of the workspace.
 template <class Visitor>
 BOOLEAN
 BinnedSahTraversal<Visitor>::traverseNodes(
-    const double *bounds,
-    const int *links,
-    const int *order,
+    const double *boundsRef,
+    const int *linksRef,
+    const int *orderRef,
     const Ray &ray,
     Visitor &visitor,
     double &inOutBestT,
     long int &nodeVisits,
     long int &entryTests,
-    int *nodeStack,
-    double *distanceStack)
+    int *nodeStackRef,
+    double *distanceStackRef)
 {
     const BinnedSahHierarchy::RaySlab slab(ray);
-    const double rootDistance = slab.entry(bounds, 0, inOutBestT);
+    const double rootDistance = slab.entry(boundsRef, 0, inOutBestT);
     if (rootDistance < 0.0) {
         return TRUE;
     }
     int sp = 0;
-    nodeStack[sp] = 0;
-    distanceStack[sp] = rootDistance;
+    nodeStackRef[sp] = 0;
+    distanceStackRef[sp] = rootDistance;
     sp++;
     while (sp > 0) {
         sp--;
-        if (distanceStack[sp] > inOutBestT) {
+        if (distanceStackRef[sp] > inOutBestT) {
             continue;
         }
-        const int node = nodeStack[sp];
-        const int leftOrFirst = links[2L * node];
-        const int count = links[2L * node + 1];
+        const int node = nodeStackRef[sp];
+        const int leftOrFirst = linksRef[2L * node];
+        const int count = linksRef[2L * node + 1];
         nodeVisits++;
         if (count > 0) {
-            if (visitor.visitLeaf(order, leftOrFirst, count, inOutBestT, entryTests)) {
+            if (visitor.visitLeaf(orderRef, leftOrFirst, count, inOutBestT, entryTests)) {
                 return TRUE;
             }
             continue;
         }
         int left = leftOrFirst;
         int right = left + 1;
-        double dl = slab.entry(bounds, left, inOutBestT);
-        double dr = slab.entry(bounds, right, inOutBestT);
+        double dl = slab.entry(boundsRef, left, inOutBestT);
+        double dr = slab.entry(boundsRef, right, inOutBestT);
         // Push the farther child first, so the nearer one is visited first.
         if (dl >= 0.0 && dr >= 0.0 && dl < dr) {
             const int swapNode = left;
@@ -110,13 +114,13 @@ BinnedSahTraversal<Visitor>::traverseNodes(
             return FALSE;
         }
         if (dl >= 0.0) {
-            nodeStack[sp] = left;
-            distanceStack[sp] = dl;
+            nodeStackRef[sp] = left;
+            distanceStackRef[sp] = dl;
             sp++;
         }
         if (dr >= 0.0) {
-            nodeStack[sp] = right;
-            distanceStack[sp] = dr;
+            nodeStackRef[sp] = right;
+            distanceStackRef[sp] = dr;
             sp++;
         }
     }

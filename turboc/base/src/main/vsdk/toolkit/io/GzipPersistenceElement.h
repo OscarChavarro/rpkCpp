@@ -25,8 +25,10 @@ it, `isAvailable` is false and `of` gives nullptr.
 */
 class GzipPersistenceElement : public FilePersistenceElement {
   private:
+    /// OWN: deleted in `GzipPersistenceElement::~GzipPersistenceElement`.
     InputStream *inflater;
 
+    /// OWN: `inflater`: ownership passes to this element; deleted in the destructor.
     explicit GzipPersistenceElement(InputStream *inflater);
     GzipPersistenceElement(const GzipPersistenceElement &other);
     GzipPersistenceElement &operator=(const GzipPersistenceElement &other);
@@ -44,11 +46,12 @@ class GzipPersistenceElement : public FilePersistenceElement {
     static BOOLEAN isAvailable();
 
     /**
-    @param source a seekable element, at the start of the data to check
+    @param sourceRef a seekable element, at the start of the data to check
     @return true when the next bytes are the gzip magic number (0x1f 0x8b);
     the position of the source does not change
     */
-    static BOOLEAN startsWithGzipMagic(PersistenceElement *source);
+    /// BORROW: `sourceRef`: valid during the call; never deleted here.
+    static BOOLEAN startsWithGzipMagic(PersistenceElement *sourceRef);
 
     /**
     @param compressed the element of the gzip stream, which the new element
@@ -56,6 +59,9 @@ class GzipPersistenceElement : public FilePersistenceElement {
     @return an element reading the inflated bytes, to be deleted by the
     caller; nullptr (and `compressed` deleted) when this build has no zlib
     */
+    /// OWN: `compressed`: ownership passes to the new element, which deletes it when closed;
+    /// deleted here when there is no zlib.
+    /// OWN (return): new object, or null when there is no zlib; the caller deletes it.
     static GzipPersistenceElement *of(PersistenceElement *compressed);
 };
 

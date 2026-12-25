@@ -1,19 +1,19 @@
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.h"
 
-BinnedSahTraversalWorkspace::BinnedSahTraversalWorkspace() : statistics(0)
+BinnedSahTraversalWorkspace::BinnedSahTraversalWorkspace() : statisticsRef(0)
 {
     // The stacks are written before they are read: nothing to clear.
 }
 
-BinnedSahTraversalWorkspace::BinnedSahTraversalWorkspace(RaytraceCounters *inStatistics) :
-    statistics(inStatistics)
+BinnedSahTraversalWorkspace::BinnedSahTraversalWorkspace(RaytraceCounters *inStatisticsRef) :
+    statisticsRef(inStatisticsRef)
 {
 }
 
 RaytraceCounters *
 BinnedSahTraversalWorkspace::getStatistics() const
 {
-    return statistics;
+    return statisticsRef;
 }
 
 int *

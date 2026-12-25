@@ -50,7 +50,8 @@ class ScrambledHalton {
     int getDimension() const;
 
     /** Writes the getDimension() coordinates of point index into x */
-    void getPoint(unsigned long index, double x[]) const;
+    /// BORROW: `xRef`: valid during the call; never deleted here.
+    void getPoint(unsigned long index, double xRef[]) const;
 };
 
 #endif

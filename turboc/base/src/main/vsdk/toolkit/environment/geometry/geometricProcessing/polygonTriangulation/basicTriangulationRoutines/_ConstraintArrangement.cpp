@@ -25,9 +25,11 @@ public:
         if (!arrangement.isConstrained(edge)) {
             return FALSE;
         }
-        const Arrangement::VertexHandle a = edge.first->vertex(_TriangulationCwCcw2::ccw(edge.second));
-        const Arrangement::VertexHandle b = edge.first->vertex(_TriangulationCwCcw2::cw(edge.second));
-        return arrangement.numberOfEnclosingConstraints(a, b) % 2 == 1;
+        /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+        const Arrangement::VertexHandle aRef = edge.getFirst()->vertex(_TriangulationCwCcw2::ccw(edge.getSecond()));
+        /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+        const Arrangement::VertexHandle bRef = edge.getFirst()->vertex(_TriangulationCwCcw2::cw(edge.getSecond()));
+        return arrangement.numberOfEnclosingConstraints(aRef, bRef) % 2 == 1;
     }
 
     int segmentOf(const _Triangulation2::Edge& edge) const
@@ -35,9 +37,11 @@ public:
         if (!arrangement.isConstrained(edge)) {
             return -1;
         }
-        const Arrangement::VertexHandle a = edge.first->vertex(_TriangulationCwCcw2::ccw(edge.second));
-        const Arrangement::VertexHandle b = edge.first->vertex(_TriangulationCwCcw2::cw(edge.second));
-        return arrangement.lowestEnclosingSegment(a, b);
+        /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+        const Arrangement::VertexHandle aRef = edge.getFirst()->vertex(_TriangulationCwCcw2::ccw(edge.getSecond()));
+        /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+        const Arrangement::VertexHandle bRef = edge.getFirst()->vertex(_TriangulationCwCcw2::cw(edge.getSecond()));
+        return arrangement.lowestEnclosingSegment(aRef, bRef);
     }
 
     // Borders and segments divide the interior in faces.
@@ -49,17 +53,19 @@ public:
 
 static void insertContours(const Polygon2D& polygon, Arrangement& arrangement)
 {
-    for (long i = 0; i < polygon.loops.size(); ++i) {
-        const ArrayList<Vertex2D>& loop = polygon.loops.get(i)->vertices;
+    for (long i = 0; i < polygon.getLoops().size(); ++i) {
+        const ArrayList<Vertex2D>& loop = polygon.getLoops().get(i)->getVertices();
         ArrayList<_DelaunayMeshVertexBase2*> handles;
         long j;
         for (j = 0; j < loop.size(); ++j) {
-            handles.add(arrangement.insert(Vector2Dd(loop.get(j).x, loop.get(j).y)));
+            handles.add(arrangement.insert(Vector2Dd(loop.get(j).getX(), loop.get(j).getY())));
         }
         for (j = 0; j < handles.size(); ++j) {
-            const Arrangement::VertexHandle next = handles.get((j + 1) % handles.size());
-            if (handles.get(j) != next) {
-                arrangement.insertConstraint(handles.get(j), next);
+            /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is
+            /// erased.
+            const Arrangement::VertexHandle nextRef = handles.get((j + 1) % handles.size());
+            if (handles.get(j) != nextRef) {
+                arrangement.insertConstraint(handles.get(j), nextRef);
             }
         }
     }
@@ -72,10 +78,11 @@ static void markVerticesInDomain(const Arrangement& arrangement,
     const _Triangulation2::FiniteFaceHandles faces = arrangement.finiteFaceHandles();
     const _Triangulation2::FiniteFaceHandleIterator end = faces.end();
     for (_Triangulation2::FiniteFaceHandleIterator it = faces.begin(); it != end; ++it) {
-        const Arrangement::FaceHandle face = *it;
-        if (face->isInDomain()) {
+        /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+        const Arrangement::FaceHandle faceRef = *it;
+        if (faceRef->isInDomain()) {
             for (int i = 0; i < 3; ++i) {
-                inDomain.get(face->vertex(i)) = TRUE;
+                inDomain.get(faceRef->vertex(i)) = TRUE;
             }
         }
     }
@@ -98,11 +105,13 @@ _ConstraintArrangement::_ConstraintArrangement(const Polygon2D& polygon,
     ArrayList<_DelaunayMeshVertexBase2*> segmentVertices;
     int i;
     for (i = 0; i < constraints.getSegmentCount(); ++i) {
-        const Arrangement::VertexHandle start = arrangement.insert(constraints.getSegmentStart(i));
-        const Arrangement::VertexHandle end = arrangement.insert(constraints.getSegmentEnd(i));
-        arrangement.insertSegmentConstraint(start, end, i);
-        segmentVertices.add(start);
-        segmentVertices.add(end);
+        /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+        const Arrangement::VertexHandle startRef = arrangement.insert(constraints.getSegmentStart(i));
+        /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+        const Arrangement::VertexHandle endRef = arrangement.insert(constraints.getSegmentEnd(i));
+        arrangement.insertSegmentConstraint(startRef, endRef, i);
+        segmentVertices.add(startRef);
+        segmentVertices.add(endRef);
     }
     ArrayList<_DelaunayMeshVertexBase2*> pointVertices;
     for (i = 0; i < constraints.getPointCount(); ++i) {
@@ -117,8 +126,10 @@ _ConstraintArrangement::_ConstraintArrangement(const Polygon2D& polygon,
         const _Triangulation2::AllFaceHandles allFaces = arrangement.allFaceHandles();
         const _Triangulation2::AllFaceHandleIterator allEnd = allFaces.end();
         for (_Triangulation2::AllFaceHandleIterator all = allFaces.begin(); all != allEnd; ++all) {
-            const Arrangement::FaceHandle face = *all;
-            face->setInDomain(FALSE);
+            /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is
+            /// erased.
+            const Arrangement::FaceHandle faceRef = *all;
+            faceRef->setInDomain(FALSE);
         }
     }
 
@@ -150,15 +161,16 @@ _ConstraintArrangement::_ConstraintArrangement(const Polygon2D& polygon,
     for (_Triangulation2::FiniteEdgesIterator edgeIterator = edges.begin(); edgeIterator != edgesEnd;
             ++edgeIterator) {
         const _Triangulation2::Edge& edge = *edgeIterator;
-        const Vector2Dd& a = edge.first->vertex(_TriangulationCwCcw2::ccw(edge.second))->point();
-        const Vector2Dd& b = edge.first->vertex(_TriangulationCwCcw2::cw(edge.second))->point();
+        const Vector2Dd& a = edge.getFirst()->vertex(_TriangulationCwCcw2::ccw(edge.getSecond()))->point();
+        const Vector2Dd& b = edge.getFirst()->vertex(_TriangulationCwCcw2::cw(edge.getSecond()))->point();
         const BOOLEAN isBorder = borders.isBorder(edge);
         if (isBorder) {
             boundary.add(_BoundaryEdge(a, b));
         }
         const int segment = borders.segmentOf(edge);
-        const Arrangement::FaceHandle neighbor = edge.first->neighbor(edge.second);
-        if (segment >= 0 && (edge.first->isInDomain() || neighbor->isInDomain())) {
+        /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+        const Arrangement::FaceHandle neighborRef = edge.getFirst()->neighbor(edge.getSecond());
+        if (segment >= 0 && (edge.getFirst()->isInDomain() || neighborRef->isInDomain())) {
             pieces.add(_ConstraintPiece(a, b, segment, isBorder));
             if (!isBorder) {
                 interiorEdges.add(_BoundaryEdge(a, b));
@@ -174,23 +186,28 @@ _ConstraintArrangement::_ConstraintArrangement(const Polygon2D& polygon,
     const _Triangulation2::FiniteFaceHandleIterator facesEnd = faces.end();
     for (_Triangulation2::FiniteFaceHandleIterator faceIterator = faces.begin(); faceIterator != facesEnd;
             ++faceIterator) {
-        const Arrangement::FaceHandle start = *faceIterator;
-        if (!start->isInDomain() || regions.get(start) >= 0) {
+        /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+        const Arrangement::FaceHandle startRef = *faceIterator;
+        if (!startRef->isInDomain() || regions.get(startRef) >= 0) {
             continue;
         }
         const int region = (int)regionEnds.size();
-        regions.get(start) = region;
+        regions.get(startRef) = region;
         ArrayList<_DelaunayMeshFaceBase2*> pending;
-        pending.add(start);
+        pending.add(startRef);
         while (!pending.isEmpty()) {
-            const Arrangement::FaceHandle face = pending.get(pending.size() - 1);
+            /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is
+            /// erased.
+            const Arrangement::FaceHandle faceRef = pending.get(pending.size() - 1);
             pending.remove(pending.size() - 1);
-            regionFaces.add(face);
+            regionFaces.add(faceRef);
             for (int index = 0; index < 3; ++index) {
-                const Arrangement::FaceHandle neighbor = face->neighbor(index);
-                if (!borders.isSeparator(_Triangulation2::Edge(face, index)) && regions.get(neighbor) < 0) {
-                    regions.get(neighbor) = region;
-                    pending.add(neighbor);
+                /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is
+                /// erased.
+                const Arrangement::FaceHandle neighborRef = faceRef->neighbor(index);
+                if (!borders.isSeparator(_Triangulation2::Edge(faceRef, index)) && regions.get(neighborRef) < 0) {
+                    regions.get(neighborRef) = region;
+                    pending.add(neighborRef);
                 }
             }
         }
@@ -203,31 +220,37 @@ _ConstraintArrangement::_ConstraintArrangement(const Polygon2D& polygon,
     long first = 0;
     for (long region = 0; region < regionEnds.size(); ++region) {
         for (k = first; k < regionEnds.get(region); ++k) {
-            const Arrangement::FaceHandle face = regionFaces.get(k);
+            /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is
+            /// erased.
+            const Arrangement::FaceHandle faceRef = regionFaces.get(k);
             for (int index = 0; index < 3; ++index) {
-                const BOOLEAN isLoopEdge = borders.isSeparator(_Triangulation2::Edge(face, index)) &&
-                    regions.get(face->neighbor(index)) != region;
-                if (!isLoopEdge || (visitedEdges.get(face) & (1 << index)) != 0) {
+                const BOOLEAN isLoopEdge = borders.isSeparator(_Triangulation2::Edge(faceRef, index)) &&
+                    regions.get(faceRef->neighbor(index)) != region;
+                if (!isLoopEdge || (visitedEdges.get(faceRef) & (1 << index)) != 0) {
                     continue;
                 }
-                Arrangement::FaceHandle current = face;
+                /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is
+                /// erased.
+                Arrangement::FaceHandle currentRef = faceRef;
                 int edgeIndex = index;
                 do {
-                    visitedEdges.get(current) |= 1 << edgeIndex;
-                    loopVertices.add(current->vertex(_TriangulationCwCcw2::ccw(edgeIndex))->point());
-                    const Arrangement::VertexHandle vertex = current->vertex(_TriangulationCwCcw2::cw(edgeIndex));
-                    int vertexIndex = current->index(vertex);
+                    visitedEdges.get(currentRef) |= 1 << edgeIndex;
+                    loopVertices.add(currentRef->vertex(_TriangulationCwCcw2::ccw(edgeIndex))->point());
+                    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until
+                    /// it is erased.
+                    const Arrangement::VertexHandle vertexRef = currentRef->vertex(_TriangulationCwCcw2::cw(edgeIndex));
+                    int vertexIndex = currentRef->index(vertexRef);
                     for (;;) {
                         const int next = _TriangulationCwCcw2::cw(vertexIndex);
-                        if (borders.isSeparator(_Triangulation2::Edge(current, next)) &&
-                                regions.get(current->neighbor(next)) != region) {
+                        if (borders.isSeparator(_Triangulation2::Edge(currentRef, next)) &&
+                                regions.get(currentRef->neighbor(next)) != region) {
                             edgeIndex = next;
                             break;
                         }
-                        current = current->neighbor(next);
-                        vertexIndex = current->index(vertex);
+                        currentRef = currentRef->neighbor(next);
+                        vertexIndex = currentRef->index(vertexRef);
                     }
-                } while (current != face || edgeIndex != index);
+                } while (currentRef != faceRef || edgeIndex != index);
                 loopEnds.add((int)loopVertices.size());
             }
         }
@@ -282,7 +305,7 @@ _ConstraintArrangement::buildFacePolygon(long faceIndex, Polygon2D& polygon) con
         }
         const int firstVertex = loop == 0 ? 0 : loopEnds.get(loop - 1);
         for (int i = firstVertex; i < loopEnds.get(loop); ++i) {
-            polygon.addVertex(loopVertices.get(i).x, loopVertices.get(i).y);
+            polygon.addVertex(loopVertices.get(i).x(), loopVertices.get(i).y());
         }
     }
 }

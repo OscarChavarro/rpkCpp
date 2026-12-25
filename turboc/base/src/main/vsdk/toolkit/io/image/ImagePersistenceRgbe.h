@@ -49,15 +49,22 @@ class ImagePersistenceRgbe : public FilePersistenceElement {
     ImagePersistenceRgbe() {}
 
     static void writeHeader(OutputStream &os, int width, int height);
-    static void rgbToRgbe(unsigned char *rgbe, double r, double g, double b);
+    /// BORROW: `rgbeRef`: valid during the call; never deleted here.
+    static void rgbToRgbe(unsigned char *rgbeRef, double r, double g, double b);
     static double rgbeComponentToDouble(int mantissa, int exponent);
-    static void writeScanline(OutputStream &os, const unsigned char *scanline, int width);
+    /// BORROW: `scanlineRef`: valid during the call; never deleted here.
+    static void writeScanline(OutputStream &os, const unsigned char *scanlineRef, int width);
 
-    static BOOLEAN readFully(InputStream &is, unsigned char *buffer, int length);
-    static BOOLEAN readHeaderLine(InputStream &is, char *line, int capacity);
-    static BOOLEAN readHeader(InputStream &is, int *width, int *height);
-    static BOOLEAN readOldScanline(InputStream &is, unsigned char *scanline, int width);
-    static BOOLEAN readScanline(InputStream &is, unsigned char *scanline, int width);
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    static BOOLEAN readFully(InputStream &is, unsigned char *bufferRef, int length);
+    /// BORROW: `lineRef`: valid during the call; never deleted here.
+    static BOOLEAN readHeaderLine(InputStream &is, char *lineRef, int capacity);
+    /// BORROW: `widthRef`, `heightRef`: valid during the call; never deleted here.
+    static BOOLEAN readHeader(InputStream &is, int *widthRef, int *heightRef);
+    /// BORROW: `scanlineRef`: valid during the call; never deleted here.
+    static BOOLEAN readOldScanline(InputStream &is, unsigned char *scanlineRef, int width);
+    /// BORROW: `scanlineRef`: valid during the call; never deleted here.
+    static BOOLEAN readScanline(InputStream &is, unsigned char *scanlineRef, int width);
 
   public:
     /**
@@ -65,13 +72,15 @@ class ImagePersistenceRgbe : public FilePersistenceElement {
     Components below zero are written as zero.
     @return true if the image could be written, false otherwise
     */
-    static BOOLEAN exportRgbe(OutputStream &os, const RGBImageFloatUncompressed *image);
+    /// BORROW: `imageRef`: valid during the call; never deleted here.
+    static BOOLEAN exportRgbe(OutputStream &os, const RGBImageFloatUncompressed *imageRef);
 
     /**
     Reads an RGBE image from the given stream (which is not closed).
     @return the image, to be deleted by the caller, or NULL if the stream
     does not hold an RGBE image this class can read
     */
+    /// OWN (return): new object; the caller deletes it.
     static RGBImageFloatUncompressed *importRgbe(InputStream &is);
 };
 

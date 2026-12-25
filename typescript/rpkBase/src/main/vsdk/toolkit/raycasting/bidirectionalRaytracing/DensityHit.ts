@@ -20,6 +20,6 @@ export class DensityHit {
   public init(x: number, y: number, col: ColorRgbMutable): void {
     this.x = x;
     this.y = y;
-    this.color = new ColorRgbMutable(col.red, col.green, col.blue);
+    this.color = new ColorRgbMutable(col.getRed(), col.getGreen(), col.getBlue());
   }
 }

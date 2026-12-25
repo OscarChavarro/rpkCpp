@@ -42,10 +42,16 @@ class Shaft {
     static const int MIN_MAX_DIMENSIONS = 2 * NUMBER_OF_AXES; // Bounds of a box: minimum then maximum corner
     static const int NONE = -1;
 
-    const GalerkinFaceTable *const faces; // Not owned; geometry and bounds of the culled faces
-    const GalerkinGeometryTable *const geometries; // Not owned; the nodes culled
-    AxisAlignedBoundingBox *referenceItem1; // Bounding boxes of the reference items
-    AxisAlignedBoundingBox *referenceItem2;
+    /// BORROW: table of the state; must outlive this shaft; never deleted here.
+    const GalerkinFaceTable *const facesRef; // Not owned; geometry and bounds of the culled faces
+    /// BORROW: table of the state; must outlive this shaft; never deleted here.
+    const GalerkinGeometryTable *const geometriesRef; // Not owned; the nodes culled
+    /// BORROW: box of the caller of `constructFromBoundingBoxes`; must live during the culling;
+    /// null for polygons.
+    AxisAlignedBoundingBox *referenceItem1Ref; // Bounding boxes of the reference items
+    /// BORROW: box of the caller of `constructFromBoundingBoxes`; must live during the culling;
+    /// null for polygons.
+    AxisAlignedBoundingBox *referenceItem2Ref;
     AxisAlignedBoundingBox extentBoundingBox;
     ShaftPlane planeSet[SHAFT_MAX_PLANES];
     long numberOfPlanesInSet;  // Number of planes in plane-set
@@ -66,66 +72,91 @@ class Shaft {
     // occluder in question is the first patch in the returned candidate list.
     // The candidate list does not contain all occluder!
 
-    static ShaftPlanePosition testPolygonWithRespectToPlane(const ShaftPolygon *polygon, const Vector3Dd *normal, double d, double epsilon);
-    static void fillInPlane(ShaftPlane *plane, double nx, double ny, double nz, double d);
+    /// BORROW: `polygonRef`, `normalRef`: valid during the call; never deleted here.
+    static ShaftPlanePosition testPolygonWithRespectToPlane(const ShaftPolygon *polygonRef, const Vector3Dd *normalRef, double d, double epsilon);
+    /// BORROW: `planeRef`: valid during the call; never deleted here.
+    static void fillInPlane(ShaftPlane *planeRef, double nx, double ny, double nz, double d);
 
+    /// BORROW: `polygonRef`, `normalRef`: valid during the call; never deleted here.
     static BOOLEAN
     verifyPolygonWithRespectToPlane(
-        const ShaftPolygon *polygon,
-        const Vector3Dd *normal,
+        const ShaftPolygon *polygonRef,
+        const Vector3Dd *normalRef,
         double d,
         ShaftPlanePosition side,
         double epsilon);
 
-    static ShaftPlanePosition testPointWithRespectToPlane(const Vector3Dd *p, const Vector3Dd *normal, double d, double epsilon);
-    static int compareShaftPlanes(const ShaftPlane *plane1, const ShaftPlane *plane2, double epsilon);
-    static void lowerBoundContribution(double own, double other, double epsilon, BOOLEAN *ownFlag, BOOLEAN *otherFlag);
-    static void upperBoundContribution(double own, double other, double epsilon, BOOLEAN *ownFlag, BOOLEAN *otherFlag);
+    /// BORROW: `pRef`, `normalRef`: valid during the call; never deleted here.
+    static ShaftPlanePosition testPointWithRespectToPlane(const Vector3Dd *pRef, const Vector3Dd *normalRef, double d, double epsilon);
+    /// BORROW: `plane1Ref`, `plane2Ref`: valid during the call; never deleted here.
+    static int compareShaftPlanes(const ShaftPlane *plane1Ref, const ShaftPlane *plane2Ref, double epsilon);
+    /// BORROW: `ownFlagRef`, `otherFlagRef`: valid during the call; never deleted here.
+    static void lowerBoundContribution(double own, double other, double epsilon, BOOLEAN *ownFlagRef, BOOLEAN *otherFlagRef);
+    /// BORROW: `ownFlagRef`, `otherFlagRef`: valid during the call; never deleted here.
+    static void upperBoundContribution(double own, double other, double epsilon, BOOLEAN *ownFlagRef, BOOLEAN *otherFlagRef);
     static double boundValue(const AxisAlignedBoundingBox &box, int bound);
     static double nearestCornerValue(const ShaftPlane &plane, const AxisAlignedBoundingBox &box);
     static double farthestCornerValue(const ShaftPlane &plane, const AxisAlignedBoundingBox &box);
+    /// BORROW: `hasMinMax1Ref`, `hasMinMax2Ref`: valid during the call; never deleted here.
     static void computeContributionFlags(
         const AxisAlignedBoundingBox &box1,
         const AxisAlignedBoundingBox &box2,
-        BOOLEAN *hasMinMax1,
-        BOOLEAN *hasMinMax2,
+        BOOLEAN *hasMinMax1Ref,
+        BOOLEAN *hasMinMax2Ref,
         double epsilon);
 
-    void constructPolygonToPolygonPlanes(const ShaftPolygon *p1, const ShaftPolygon *p2, double epsilon);
+    /// BORROW: `p1Ref`, `p2Ref`: valid during the call; never deleted here.
+    void constructPolygonToPolygonPlanes(const ShaftPolygon *p1Ref, const ShaftPolygon *p2Ref, double epsilon);
     ShaftPlanePosition shaftFaceTest(int face, double epsilon);
     BOOLEAN closedNode(int node) const;
-    int uniqueShaftPlane(const ShaftPlane *parameterPlane, double epsilon) const;
-    ShaftPlanePosition boundingBoxTest(const AxisAlignedBoundingBox *parameterBoundingBox, double epsilon) const;
-    void cullFace(int face, ArrayList<int> *culledFaces, double epsilon);
+    /// BORROW: `parameterPlaneRef`: valid during the call; never deleted here.
+    int uniqueShaftPlane(const ShaftPlane *parameterPlaneRef, double epsilon) const;
+    /// BORROW: `parameterBoundingBoxRef`: valid during the call; never deleted here.
+    ShaftPlanePosition boundingBoxTest(const AxisAlignedBoundingBox *parameterBoundingBoxRef, double epsilon) const;
+    /// BORROW: `culledFacesRef`: valid during the call; never deleted here.
+    void cullFace(int face, ArrayList<int> *culledFacesRef, double epsilon);
     BOOLEAN faceIsOnOmitSet(int face) const;
-    void addFaceSet(const ArrayList<int> &culledFaces, GalerkinCandidateList *candidateList, double epsilon) const;
-    void shaftCullOpenNode(int node, GalerkinCandidateList *candidateList, ShaftCullStrategy strategy, double epsilon);
-    void cullFaceSet(const GalerkinCandidateList &world, int entry, GalerkinCandidateList *candidateList, ShaftCullStrategy strategy, double epsilon);
+    /// BORROW: `candidateListRef`: valid during the call; never deleted here.
+    void addFaceSet(const ArrayList<int> &culledFaces, GalerkinCandidateList *candidateListRef, double epsilon) const;
+    /// BORROW: `candidateListRef`: valid during the call; never deleted here.
+    void shaftCullOpenNode(int node, GalerkinCandidateList *candidateListRef, ShaftCullStrategy strategy, double epsilon);
+    /// BORROW: `candidateListRef`: valid during the call; never deleted here.
+    void cullFaceSet(const GalerkinCandidateList &world, int entry, GalerkinCandidateList *candidateListRef, ShaftCullStrategy strategy, double epsilon);
 
   public:
-    Shaft(const GalerkinFaceTable *inFaces, const GalerkinGeometryTable *inGeometries);
+    /// BORROW: `inFacesRef`: kept in attribute `facesRef` (see its owner); never deleted here.
+    /// BORROW: `inGeometriesRef`: kept in attribute `geometriesRef` (see its owner); never deleted
+    /// here.
+    Shaft(const GalerkinFaceTable *inFacesRef, const GalerkinGeometryTable *inGeometriesRef);
 
     BOOLEAN isCut() const;
-    void constructFromBoundingBoxes(AxisAlignedBoundingBox *boundingBox1, AxisAlignedBoundingBox *boundingBox2, double epsilon);
-    void constructFromPolygonToPolygon(const ShaftPolygon *polygon1, const ShaftPolygon *polygon2, double epsilon);
+    /// BORROW: `boundingBox1Ref`: kept in attribute `referenceItem1Ref` (see its owner); never
+    /// deleted here.
+    /// BORROW: `boundingBox2Ref`: kept in attribute `referenceItem2Ref` (see its owner); never
+    /// deleted here.
+    void constructFromBoundingBoxes(AxisAlignedBoundingBox *boundingBox1Ref, AxisAlignedBoundingBox *boundingBox2Ref, double epsilon);
+    /// BORROW: `polygon1Ref`, `polygon2Ref`: valid during the call; never deleted here.
+    void constructFromPolygonToPolygon(const ShaftPolygon *polygon1Ref, const ShaftPolygon *polygon2Ref, double epsilon);
     /** Marks a face (the source or receiver of the interaction) as one not to keep */
     void setShaftOmit(int face);
     /** Marks a node (a cluster source or receiver) as one not to open */
     void setShaftDontOpen(int node);
 
     /** Appends to candidateList the entries of world that overlap or lie inside the shaft */
+    /// BORROW: `worldRef`, `candidateListRef`: valid during the call; never deleted here.
     void
     doCulling(
-        const GalerkinCandidateList *world,
-        GalerkinCandidateList *candidateList,
+        const GalerkinCandidateList *worldRef,
+        GalerkinCandidateList *candidateListRef,
         ShaftCullStrategy strategy,
         double epsilon);
 
     /** Appends to candidateList the node, or its parts, when it overlaps or lies inside the shaft */
+    /// BORROW: `candidateListRef`: valid during the call; never deleted here.
     void
     cullNode(
         int node,
-        GalerkinCandidateList *candidateList,
+        GalerkinCandidateList *candidateListRef,
         ShaftCullStrategy strategy,
         double epsilon);
 };

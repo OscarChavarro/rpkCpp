@@ -3,19 +3,22 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/StringTokenizer.h"
 
-StringTokenizer::StringTokenizer(const String &text, const char *delimiters):
+StringTokenizer::StringTokenizer(const String &text, const char *delimitersRef):
     text(NULL),
     delimiters(NULL),
     cursor(0)
 {
-    const char *sourceText = text.c_str();
-    const char *sourceDelimiters = delimiters == NULL ? " \t\n\r\f" : delimiters;
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceTextRef = text.c_str();
+    /// BORROW: parameter `delimitersRef`, string constant; valid in this function; never deleted
+    /// here.
+    const char *sourceDelimitersRef = delimitersRef == NULL ? " \t\n\r\f" : delimitersRef;
 
-    this->text = new char[strlen(sourceText) + 1];
-    strcpy(this->text, sourceText);
+    this->text = new char[strlen(sourceTextRef) + 1];
+    strcpy(this->text, sourceTextRef);
 
-    this->delimiters = new char[strlen(sourceDelimiters) + 1];
-    strcpy(this->delimiters, sourceDelimiters);
+    this->delimiters = new char[strlen(sourceDelimitersRef) + 1];
+    strcpy(this->delimiters, sourceDelimitersRef);
 }
 
 StringTokenizer::~StringTokenizer() {
@@ -87,6 +90,7 @@ StringTokenizer::nextToken() {
     const int sourceLength = ((int)(strlen(text)));
     const int effectiveTokenEnd = (tokenEnd < 0) ? sourceLength : tokenEnd;
     const int tokenLength = effectiveTokenEnd - tokenStart;
+    /// OWN: deleted in this function.
     char *token = new char[((size_t)(tokenLength)) + 1];
     for ( int i = 0; i < tokenLength; i++ ) {
         token[i] = text[tokenStart + i];

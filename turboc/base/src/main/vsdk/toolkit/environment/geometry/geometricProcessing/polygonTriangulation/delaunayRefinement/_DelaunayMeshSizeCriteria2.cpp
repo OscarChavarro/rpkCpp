@@ -51,12 +51,12 @@ operator()(const Quality q) const
 
 _TriangleBadness
 _DelaunayMeshSizeCriteria2::IsBad::
-operator()(_DelaunayMeshFaceBase2* fh,
+operator()(_DelaunayMeshFaceBase2* fhRef,
            Quality& q) const
 {
-  const Point2& pa = fh->vertex(0)->point();
-  const Point2& pb = fh->vertex(1)->point();
-  const Point2& pc = fh->vertex(2)->point();
+  const Point2& pa = fhRef->vertex(0)->point();
+  const Point2& pb = fhRef->vertex(1)->point();
+  const Point2& pc = fhRef->vertex(2)->point();
 
   double
     a = _PlanarConstructions::squaredDistance(pb, pc),
@@ -89,22 +89,22 @@ operator()(_DelaunayMeshFaceBase2* fh,
       }
     }
 
-  q.relativeSize = 0;
+  q.setRelativeSize(0);
   if( squaredSizeBound != 0 )
     {
-      q.relativeSize = maximumSquaredLength / squaredSizeBound;
+      q.setRelativeSize(maximumSquaredLength / squaredSizeBound);
         // normalized by size bound to deal
         // with size field
       if( q.size() > 1 )
         {
-          q.squaredSine = 1; // (do not compute sine)
+          q.setSquaredSine(1); // (do not compute sine)
           return OVERSIZED;
         }
     }
 
   double area = 2*_PlanarConstructions::signedArea(pa, pb, pc);
 
-  q.squaredSine = (area * area) / (maximumSquaredLength * secondMaximumSquaredLength); // (sine)
+  q.setSquaredSine((area * area) / (maximumSquaredLength * secondMaximumSquaredLength)); // (sine)
 
   if( q.sine() < minimumSquaredSine )
     return SKINNY;

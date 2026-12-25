@@ -77,32 +77,47 @@ class GalerkinLinkListTable {
         ArrayList<int> segment;
         ArrayList<int> size;
         // The cells of the columns (data() of the lists, which never grow)
-        char *segmentClassCells;
-        int *segmentCells;
-        int *sizeCells;
+        /// BORROW: cells of the column list `segmentClass` of this chunk, which owns them; never
+        /// deleted here.
+        char *segmentClassCellsRef;
+        /// BORROW: cells of the column list `segment` of this chunk, which owns them; never deleted
+        /// here.
+        int *segmentCellsRef;
+        /// BORROW: cells of the column list `size` of this chunk, which owns them; never deleted
+        /// here.
+        int *sizeCellsRef;
 };
 
     class SegmentChunk {
   public:
         ArrayList<int> rows;
-        int *rowCells;
+        /// BORROW: cells of the column list `rows` of this chunk, which owns them; never deleted
+        /// here.
+        int *rowCellsRef;
 };
 
     static const int NUMBER_OF_CLASSES = MAXIMUM_CLASS + 1;
 
+    /// BORROW (return): element of `chunks`; never deleted by the caller.
     Chunk *chunk(int element) const;
 
     static int segmentsPerChunk(int segmentClass);
 
+    /// BORROW (return): attribute `rowCellsRef`; never deleted by the caller.
     int *cellsOf(int segmentClass, int segment) const;
 
+    /// BORROW (return): result of `GalerkinLinkListTable::cellsOf`; never deleted by the caller.
     int *segmentCells(int element) const;
 
     int allocateSegment(int segmentClass);
     void freeSegment(int segmentClass, int segment);
 
-    ArrayAllocator *allocator;
+    /// BORROW: shared allocator (`HeapArrayAllocator::getInstance`); outlives this table; never
+    /// deleted here.
+    ArrayAllocator *allocatorRef;
+    /// OWN: deleted in `GalerkinLinkListTable::~GalerkinLinkListTable`.
     Chunk **chunks;
+    /// OWN: directories and their chunks; deleted in the destructor.
     SegmentChunk **segmentChunks[NUMBER_OF_CLASSES]; // Directories, MAXIMUM_SEGMENT_CHUNKS entries
     int segmentCount[NUMBER_OF_CLASSES]; // Segments given per class
     ArrayList<int> freeSegments[NUMBER_OF_CLASSES];
@@ -135,7 +150,9 @@ class GalerkinLinkListTable {
     static const int MAXIMUM_SEGMENT_CHUNKS = 1 << 14;
 #endif
 
-    explicit GalerkinLinkListTable(ArrayAllocator *inAllocator);
+    /// BORROW: `inAllocatorRef`: kept in attribute `allocatorRef` (see its owner); never deleted
+    /// here.
+    explicit GalerkinLinkListTable(ArrayAllocator *inAllocatorRef);
     ~GalerkinLinkListTable();
 
     /**
@@ -165,7 +182,7 @@ class GalerkinLinkListTable {
 
 inline int
 GalerkinLinkListTable::getSize(int element) const {
-    return chunk(element)->sizeCells[element & CHUNK_MASK];
+    return chunk(element)->sizeCellsRef[element & CHUNK_MASK];
 }
 
 inline int
@@ -192,15 +209,17 @@ GalerkinLinkListTable::segmentsPerChunk(int segmentClass) {
 inline int *
 GalerkinLinkListTable::cellsOf(int segmentClass, int segment) const {
     const int perChunk = segmentsPerChunk(segmentClass);
-    return segmentChunks[segmentClass][segment / perChunk]->rowCells
+    return segmentChunks[segmentClass][segment / perChunk]->rowCellsRef
         + (((long int)(segment % perChunk)) << segmentClass);
 }
 
 inline int *
 GalerkinLinkListTable::segmentCells(int element) const {
-    const Chunk *elementChunk = chunk(element);
+    /// BORROW: result of `GalerkinLinkListTable::chunk`; valid in this function; never deleted
+    /// here.
+    const Chunk *elementChunkRef = chunk(element);
     const int index = element & CHUNK_MASK;
-    return cellsOf(((unsigned char)(elementChunk->segmentClassCells[index])), elementChunk->segmentCells[index]);
+    return cellsOf(((unsigned char)(elementChunkRef->segmentClassCellsRef[index])), elementChunkRef->segmentCellsRef[index]);
 }
 
 #endif

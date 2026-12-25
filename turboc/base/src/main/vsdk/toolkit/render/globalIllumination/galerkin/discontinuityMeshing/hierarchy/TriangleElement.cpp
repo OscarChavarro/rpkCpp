@@ -7,14 +7,14 @@
 
 TriangleElement::TriangleElement(
     int inId,
-    PatchMesh *inMesh,
-    TriangleElement *inParent,
+    PatchMesh *inMeshRef,
+    TriangleElement *inParentRef,
     const Vector2Dd &a,
     const Vector2Dd &b,
     const Vector2Dd &c):
     id(inId),
-    mesh(inMesh),
-    parent(inParent),
+    meshRef(inMeshRef),
+    parentRef(inParentRef),
     children(),
     numberOfChildren(0),
     planeVertex(),
@@ -32,11 +32,11 @@ TriangleElement::TriangleElement(
     planeVertex[2] = c;
     int i;
     for ( i = 0; i < 3; i++ ) {
-        spaceVertex[i] = mesh->getFrame().toSpace(planeVertex[i]);
+        spaceVertex[i] = meshRef->getFrame().toSpace(planeVertex[i]);
     }
     const Vector2Dd ab = b.subtract(a);
     const Vector2Dd ac = c.subtract(a);
-    area = 0.5 * Math::abs(ab.x * ac.y - ab.y * ac.x);
+    area = 0.5 * Math::abs(ab.x() * ac.y() - ab.y() * ac.x());
     for ( i = 0; i < MAXIMUM_CHILDREN; i++ ) {
         children[i] = NULL;
     }
@@ -59,12 +59,12 @@ TriangleElement::getId() const {
 
 PatchMesh *
 TriangleElement::getMesh() const {
-    return mesh;
+    return meshRef;
 }
 
 TriangleElement *
 TriangleElement::getParent() const {
-    return parent;
+    return parentRef;
 }
 
 BOOLEAN
@@ -83,9 +83,9 @@ TriangleElement::getChild(int index) const {
 }
 
 void
-TriangleElement::setChildren(TriangleElement *const newChildren[], int count) {
+TriangleElement::setChildren(TriangleElement *const newChildrenRef[], int count) {
     for ( int i = 0; i < count && i < MAXIMUM_CHILDREN; i++ ) {
-        children[i] = newChildren[i];
+        children[i] = newChildrenRef[i];
     }
     numberOfChildren = count < MAXIMUM_CHILDREN ? count : MAXIMUM_CHILDREN;
 }
@@ -120,7 +120,7 @@ TriangleElement::contains(const Vector2Dd &point, double tolerance) const {
         const Vector2Dd &q = planeVertex[(i + 1) % 3];
         const Vector2Dd edge = q.subtract(p);
         const Vector2Dd toPoint = point.subtract(p);
-        const double cross = edge.x * toPoint.y - edge.y * toPoint.x;
+        const double cross = edge.x() * toPoint.y() - edge.y() * toPoint.x();
         if ( cross < -tolerance * edge.length() ) {
             return FALSE;
         }
@@ -133,21 +133,23 @@ TriangleElement::leafAt(const Vector2Dd &point, double tolerance) const {
     if ( !contains(point, tolerance) ) {
         return NULL;
     }
-    const TriangleElement *element = this;
-    while ( !element->isLeaf() ) {
-        const TriangleElement *next = NULL;
-        for ( int i = 0; i < element->numberOfChildren && next == NULL; i++ ) {
-            if ( element->children[i]->contains(point, tolerance) ) {
-                next = element->children[i];
+    /// BORROW: `nextRef`, this object; valid in this function; never deleted here.
+    const TriangleElement *elementRef = this;
+    while ( !elementRef->isLeaf() ) {
+        /// BORROW: element of `children`; valid in this function; never deleted here.
+        const TriangleElement *nextRef = NULL;
+        for ( int i = 0; i < elementRef->numberOfChildren && nextRef == NULL; i++ ) {
+            if ( elementRef->children[i]->contains(point, tolerance) ) {
+                nextRef = elementRef->children[i];
             }
         }
-        if ( next == NULL ) {
+        if ( nextRef == NULL ) {
             // On a shared edge, out by rounding: the first child is as good as any
-            next = element->children[0];
+            nextRef = elementRef->children[0];
         }
-        element = next;
+        elementRef = nextRef;
     }
-    return element;
+    return elementRef;
 }
 
 const ColorRgb &
@@ -257,9 +259,9 @@ TriangleElement::addLink(TriangleLink *link) {
 }
 
 void
-TriangleElement::releaseLinks(ArrayList<TriangleLink *> *taken) {
+TriangleElement::releaseLinks(ArrayList<TriangleLink *> *takenRef) {
     for ( int i = 0; i < links.size(); i++ ) {
-        taken->add(links.get(i));
+        takenRef->add(links.get(i));
     }
     links.clear();
 }

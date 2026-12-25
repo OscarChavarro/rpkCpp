@@ -30,6 +30,7 @@ class GalerkinVisibilityQuery {
     virtual ~GalerkinVisibilityQuery();
 
     /** A new workspace for one thread; the caller owns it */
+    /// OWN (return): new workspace; the caller deletes it.
     virtual GalerkinVisibilityWorkspace *newWorkspace() const = 0;
 
     /**
@@ -39,13 +40,15 @@ class GalerkinVisibilityQuery {
     *maximumDistance unchanged when there is none. Which blocker is returned
     when several are hit is up to the host; the visibility answer is the same
     */
+    /// BORROW: `rayRef`, `maximumDistanceRef`, `workspaceRef`: valid during the call; never deleted
+    /// here.
     virtual int
     anyFrontFaceHit(
-        Ray *ray,
+        Ray *rayRef,
         double minimumDistance,
-        double *maximumDistance,
+        double *maximumDistanceRef,
         const GalerkinRayExclusions &exclusions,
-        GalerkinVisibilityWorkspace *workspace) const = 0;
+        GalerkinVisibilityWorkspace *workspaceRef) const = 0;
 };
 
 #endif

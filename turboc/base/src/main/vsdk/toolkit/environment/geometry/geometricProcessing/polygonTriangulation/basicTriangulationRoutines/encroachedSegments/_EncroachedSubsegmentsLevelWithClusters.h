@@ -88,7 +88,9 @@ public:
    * Adds to the one of the base class the update of the clusters of the edge: the half that is
    * incident to the apex takes the place of the whole edge.
    */
-  virtual void afterInsertionImpl(const VertexHandle& v);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  virtual void afterInsertionImpl(const VertexHandle& vRef);
 
   /**
    * Tests if `p` encroaches upon the edges of the boundary of its zone, and pushes the encroached
@@ -138,11 +140,12 @@ private:
   BOOLEAN isSplitPermitted(BOOLEAN v1HasACluster, BOOLEAN v2HasACluster,
                         const Cluster& cluster, double squaredRg) const;
 
-  double shortestEdgeSquaredLength(FaceHandle f);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  double shortestEdgeSquaredLength(FaceHandle fRef);
 
   /**
-   * Point of the edge `va` `vb` that is on one of the concentric circular shells around the apex
-   * `va`. From section [RUPP1995].6, the radius of each shell doubles the one of the previous
+   * Point of the edge `vaRef` `vbRef` that is on one of the concentric circular shells around the apex
+   * `vaRef`. From section [RUPP1995].6, the radius of each shell doubles the one of the previous
    * shell, and the edge is split at the one that is the nearest to its midpoint (figure
    * [RUPP1995].25).
    *
@@ -154,7 +157,9 @@ private:
    * depend on the unit of the coordinates. All the edges of the cluster get the same lengths, which
    * is what the method needs. Once the cluster is reduced, its edges are split in half.
    */
-  Point splitAtConcentricShell(VertexHandle va, VertexHandle vb, const Cluster& c) const;
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  Point splitAtConcentricShell(VertexHandle vaRef, VertexHandle vbRef, const Cluster& c) const;
 }; // end class _EncroachedSubsegmentsLevelBaseWithClusters
 
 /**

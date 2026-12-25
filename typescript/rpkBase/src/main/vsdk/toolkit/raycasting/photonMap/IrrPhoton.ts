@@ -22,12 +22,12 @@ export class IrrPhoton extends Photon {
   }
 
   public SetIrradiance(irr: ColorRgbMutable): void {
-    this.irradiance = new ColorRgbMutable(irr.red, irr.green, irr.blue);
+    this.irradiance = new ColorRgbMutable(irr.getRed(), irr.getGreen(), irr.getBlue());
   }
 
   public copy(photon: Photon): void {
     this.position = new Vector3Dd(photon.pos().x(), photon.pos().y(), photon.pos().z());
-    this.photonPower = new ColorRgbMutable(photon.power().red, photon.power().green, photon.power().blue);
+    this.photonPower = new ColorRgbMutable(photon.power().getRed(), photon.power().getGreen(), photon.power().getBlue());
     this.photonDirection = new Vector3Dd(photon.dir().x(), photon.dir().y(), photon.dir().z());
   }
 }

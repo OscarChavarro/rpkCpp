@@ -55,6 +55,7 @@ public:
   }
 
   T& operator*() const { return *position; }
+  /// BORROW (return): element at `position`; never deleted by the caller.
   T* operator->() const { return &*position; }
 
   BOOLEAN operator==(const _FilterIterator& other) const { return position == other.position; }

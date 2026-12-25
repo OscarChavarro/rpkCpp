@@ -50,113 +50,144 @@ class DiscontinuityLocator {
     static const long MAXIMUM_OCCLUDERS_PER_PAIR = 128;
     static const long MAXIMUM_EVENT_SEGMENTS_PER_PAIR = 2048;
 
+    /// OWN: `polygon`: deleted by the callee.
+    /// OWN (return): new object; the caller deletes it.
     static Polygon2D *sanitized(Polygon2D *polygon);
 
     static BOOLEAN isTooThin(const ArrayList<Vector2Dd> &polygon);
 
     static double planeDistance(const Vector3Dd &normal, double constant, const Vector3Dd &point);
-    static void patchPolygon(const PatchMesh *mesh, ArrayList<Vector3Dd> *polygon);
-    static void patchBox(const PatchMesh *mesh, Vector3Dd *minimum, Vector3Dd *maximum);
+    /// BORROW: `meshRef`, `polygonRef`: valid during the call; never deleted here.
+    static void patchPolygon(const PatchMesh *meshRef, ArrayList<Vector3Dd> *polygonRef);
+    /// BORROW: `meshRef`, `minimumRef`, `maximumRef`: valid during the call; never deleted here.
+    static void patchBox(const PatchMesh *meshRef, Vector3Dd *minimumRef, Vector3Dd *maximumRef);
+    /// BORROW: `receiverRef`, `segmentsRef`: valid during the call; never deleted here.
     static void addSegment(
-        const PatchMesh *receiver,
+        const PatchMesh *receiverRef,
         const Vector2Dd &a,
         const Vector2Dd &b,
         const DiscontinuitySegment &model,
         double tolerance,
-        ArrayList<DiscontinuitySegment> *segments);
+        ArrayList<DiscontinuitySegment> *segmentsRef);
+    /// BORROW: `receiverRef`, `meshesRef`, `indexRef`, `candidatesRef`, `bufferRef`, `segmentsRef`:
+    /// valid during the call; never deleted here.
     static void addContactSegments(
-        const PatchMesh *receiver,
-        const ArrayList<PatchMesh *> *meshes,
-        const OccluderIndex *index,
+        const PatchMesh *receiverRef,
+        const ArrayList<PatchMesh *> *meshesRef,
+        const OccluderIndex *indexRef,
         double tolerance,
-        ArrayList<int> *candidates,
-        ArrayList<int> *buffer,
-        ArrayList<DiscontinuitySegment> *segments);
+        ArrayList<int> *candidatesRef,
+        ArrayList<int> *bufferRef,
+        ArrayList<DiscontinuitySegment> *segmentsRef);
+    /// BORROW: `receiverRef`, `sourceRef`, `candidateRef`: valid during the call; never deleted
+    /// here.
     static BOOLEAN isOccluder(
-        const PatchMesh *receiver,
-        const SourcePolygon *source,
-        const PatchMesh *candidate,
+        const PatchMesh *receiverRef,
+        const SourcePolygon *sourceRef,
+        const PatchMesh *candidateRef,
         const Vector3Dd &boxMinimum,
         const Vector3Dd &boxMaximum,
         double tolerance);
+    /// BORROW: `receiverRef`, `sourceRef`, `normalsRef`, `constantsRef`: valid during the call;
+    /// never deleted here.
     static void shaftPlanes(
-        const PatchMesh *receiver,
-        const SourcePolygon *source,
+        const PatchMesh *receiverRef,
+        const SourcePolygon *sourceRef,
         double tolerance,
-        ArrayList<Vector3Dd> *normals,
-        ArrayList<double> *constants);
+        ArrayList<Vector3Dd> *normalsRef,
+        ArrayList<double> *constantsRef);
+    /// BORROW: `candidateRef`: valid during the call; never deleted here.
     static BOOLEAN insideShaft(
-        const PatchMesh *candidate,
+        const PatchMesh *candidateRef,
         const ArrayList<Vector3Dd> &normals,
         const ArrayList<double> &constants,
         double tolerance);
+    /// OWN: `accumulated`, `added`: taken by the callee: deleted there, or returned as the result.
+    /// BORROW: `clipperRef`, `abandonedRef`: valid during the call; never deleted here.
+    /// OWN (return): new polygon, or one of the two given, or null; the caller deletes it.
     static Polygon2D *unionInto(
         Polygon2D *accumulated,
         Polygon2D *added,
-        WeilerAthertonPolygonClipper *clipper,
-        BOOLEAN *abandoned);
+        WeilerAthertonPolygonClipper *clipperRef,
+        BOOLEAN *abandonedRef);
+    /// BORROW: `receiverRef`, `occluderRef`, `pieceRef`: valid during the call; never deleted here.
     static BOOLEAN occluderPiece(
-        const PatchMesh *receiver,
+        const PatchMesh *receiverRef,
         const Vector3Dd &vertex,
-        const PatchMesh *occluder,
+        const PatchMesh *occluderRef,
         BOOLEAN requireFacing,
         double tolerance,
-        ArrayList<Vector2Dd> *piece);
+        ArrayList<Vector2Dd> *pieceRef);
+    /// BORROW: `receiverRef`, `sourceRef`, `clipperRef`, `abandonedRef`: valid during the call;
+    /// never deleted here.
+    /// OWN (return): new polygon, or null; the caller deletes it.
     static Polygon2D *penumbraOuterBound(
-        const PatchMesh *receiver,
-        const SourcePolygon *source,
+        const PatchMesh *receiverRef,
+        const SourcePolygon *sourceRef,
         const ArrayList<const PatchMesh *> &occluders,
-        WeilerAthertonPolygonClipper *clipper,
+        WeilerAthertonPolygonClipper *clipperRef,
         double tolerance,
-        BOOLEAN *abandoned);
+        BOOLEAN *abandonedRef);
+    /// BORROW: `receiverRef`, `clipperRef`, `abandonedRef`: valid during the call; never deleted
+    /// here.
+    /// OWN (return): new polygon, or null; the caller deletes it.
     static Polygon2D *shadowFromVertex(
-        const PatchMesh *receiver,
+        const PatchMesh *receiverRef,
         const Vector3Dd &vertex,
         const ArrayList<const PatchMesh *> &occluders,
-        WeilerAthertonPolygonClipper *clipper,
+        WeilerAthertonPolygonClipper *clipperRef,
         double tolerance,
-        BOOLEAN *abandoned);
+        BOOLEAN *abandonedRef);
+    /// BORROW: `segmentsRef`: valid during the call; never deleted here.
     static void addEdgeSegments(
         const Polygon2D &polygon,
         const Polygon2D &penumbra,
         const DiscontinuitySegment &model,
         double tolerance,
-        ArrayList<DiscontinuitySegment> *segments);
+        ArrayList<DiscontinuitySegment> *segmentsRef);
+    /// BORROW: `receiverRef`, `sourceRef`, `segmentsRef`: valid during the call; never deleted
+    /// here.
     static void abandonPair(
-        PatchMesh *receiver,
-        const SourcePolygon *source,
+        PatchMesh *receiverRef,
+        const SourcePolygon *sourceRef,
         long firstSegment,
         DiscontinuityTable::UnclassifiedCause cause,
-        ArrayList<DiscontinuitySegment> *segments);
+        ArrayList<DiscontinuitySegment> *segmentsRef);
+    /// BORROW: `receiverRef`, `sourceRef`, `meshesRef`, `indexRef`, `clipperRef`, `candidatesRef`,
+    /// `bufferRef`, `segmentsRef`: valid during the call; never deleted here.
     static void locateSource(
-        PatchMesh *receiver,
-        const SourcePolygon *source,
-        const ArrayList<PatchMesh *> *meshes,
-        const OccluderIndex *index,
-        WeilerAthertonPolygonClipper *clipper,
+        PatchMesh *receiverRef,
+        const SourcePolygon *sourceRef,
+        const ArrayList<PatchMesh *> *meshesRef,
+        const OccluderIndex *indexRef,
+        WeilerAthertonPolygonClipper *clipperRef,
         double tolerance,
-        ArrayList<int> *candidates,
-        ArrayList<int> *buffer,
-        ArrayList<DiscontinuitySegment> *segments);
+        ArrayList<int> *candidatesRef,
+        ArrayList<int> *bufferRef,
+        ArrayList<DiscontinuitySegment> *segmentsRef);
     static BOOLEAN precedes(const DiscontinuitySegment &a, const DiscontinuitySegment &b, BOOLEAN byStartX);
-    static void sortSegments(ArrayList<DiscontinuitySegment> *segments, BOOLEAN byStartX);
+    /// BORROW: `segmentsRef`: valid during the call; never deleted here.
+    static void sortSegments(ArrayList<DiscontinuitySegment> *segmentsRef, BOOLEAN byStartX);
+    /// BORROW: `receiverRef`, `segmentsRef`: valid during the call; never deleted here.
     static void finish(
-        const PatchMesh *receiver,
+        const PatchMesh *receiverRef,
         double tolerance,
-        ArrayList<DiscontinuitySegment> *segments);
+        ArrayList<DiscontinuitySegment> *segmentsRef);
 
   public:
     /**
-    @param index the boxes of the meshes, in their order
+    @param indexRef the boxes of the meshes, in their order
     @param withEvents false: the contact lines only
     */
+    /// BORROW: `receiverRef`, `meshesRef`, `sourcesRef`, `indexRef`, `clipperRef`: valid during the
+    /// call; never deleted here.
     static void locate(
-        PatchMesh *receiver,
-        const ArrayList<PatchMesh *> *meshes,
-        const ArrayList<SourcePolygon *> *sources,
-        const OccluderIndex *index,
+        PatchMesh *receiverRef,
+        const ArrayList<PatchMesh *> *meshesRef,
+        const ArrayList<SourcePolygon *> *sourcesRef,
+        const OccluderIndex *indexRef,
         BOOLEAN withEvents,
-        WeilerAthertonPolygonClipper *clipper);
+        WeilerAthertonPolygonClipper *clipperRef);
 };
 
 #endif

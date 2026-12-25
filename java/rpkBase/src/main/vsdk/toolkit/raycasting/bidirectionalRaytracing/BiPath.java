@@ -58,16 +58,16 @@ public class BiPath {
         node = eyePath;
 
         for ( int i = 0; i < eyeSize; i++ ) {
-            col = col.multiply(new ColorRgb(node.bsdfEval));
-            factor *= node.geometricFactor;
+            col = col.multiply(new ColorRgb(node.getBsdfEval()));
+            factor *= node.getGeometricFactor();
             node = node.next();
         }
 
         node = lightPath;
 
         for ( int i = 0; i < lightSize; i++ ) {
-            col = col.multiply(new ColorRgb(node.bsdfEval));
-            factor *= node.geometricFactor;
+            col = col.multiply(new ColorRgb(node.getBsdfEval()));
+            factor *= node.getGeometricFactor();
             node = node.next();
         }
 
@@ -86,14 +86,14 @@ public class BiPath {
         SimpleRaytracingPathNode node = eyePath;
 
         for ( int i = 0; i < eyeSize; i++ ) {
-            factor *= node.geometricFactor;
+            factor *= node.getGeometricFactor();
             node = node.next();
         }
 
         node = lightPath;
 
         for ( int i = 0; i < lightSize; i++ ) {
-            factor *= node.geometricFactor;
+            factor *= node.getGeometricFactor();
             node = node.next();
         }
 
@@ -112,14 +112,14 @@ public class BiPath {
         node = eyePath;
 
         for ( int i = 0; i < eyeSize; i++ ) {
-            pdfAcc *= node.pdfFromPrev;
+            pdfAcc *= node.getPdfFromPrev();
             node = node.next();
         }
 
         node = lightPath;
 
         for ( int i = 0; i < lightSize; i++ ) {
-            pdfAcc *= node.pdfFromPrev;
+            pdfAcc *= node.getPdfFromPrev();
             node = node.next();
         }
 
@@ -166,7 +166,7 @@ public class BiPath {
 
         if ( lightSize == 1 ) {
             // Account for the importance sampling of the light point
-            realPdf = pdfAcc * pdfLNE / lightEndNode.pdfFromPrev;
+            realPdf = pdfAcc * pdfLNE / lightEndNode.getPdfFromPrev();
         } else {
             realPdf = pdfAcc;
         }
@@ -183,11 +183,11 @@ public class BiPath {
         {
             currentConnect++; // Handle next N.E.E.
 
-            newPdf = currentPdf * nextNode.pdfFromNext / nextNode.pdfFromPrev;
+            newPdf = currentPdf * nextNode.getPdfFromNext() / nextNode.getPdfFromPrev();
 
             if ( currentConnect - 1 >= baseConfig.minimumPathDepth ) {
                 // At this light depth, RR is applied
-                newPdf *= nextNode.rrPdfFromNext;
+                newPdf *= nextNode.getRrPdfFromNext();
             }
 
             if ( currentConnect == 1 ) {
@@ -198,7 +198,7 @@ public class BiPath {
 
             if ( currentConnect == eyeSize + lightSize - 1 ) {
                 // Account for light importance sampling pdf
-                tmpPdf = newPdf * pdfLNE / nextNode.previous().pdfFromPrev;
+                tmpPdf = newPdf * pdfLNE / nextNode.previous().getPdfFromPrev();
             } else {
                 tmpPdf = newPdf;
             }
@@ -219,11 +219,11 @@ public class BiPath {
         {
             currentConnect--; // Handle next N.E.E.
 
-            newPdf = currentPdf * nextNode.pdfFromNext / nextNode.pdfFromPrev;
+            newPdf = currentPdf * nextNode.getPdfFromNext() / nextNode.getPdfFromPrev();
 
             if ( eyeSize + lightSize - 2 - currentConnect >= baseConfig.minimumPathDepth ) {
                 // At this light depth, RR is applied
-                newPdf *= nextNode.rrPdfFromNext;
+                newPdf *= nextNode.getRrPdfFromNext();
             }
 
             if ( currentConnect == 1 ) {
@@ -237,7 +237,7 @@ public class BiPath {
                 // This code is only reached for X_0 paths !
                 // A path that ends in the background can not be generated from
                 // a light: its pdfFromNext is 0
-                tmpPdf = nextNode.pdfFromNext > 0.0 ? newPdf * pdfLNE / nextNode.pdfFromNext : 0.0;
+                tmpPdf = nextNode.getPdfFromNext() > 0.0 ? newPdf * pdfLNE / nextNode.getPdfFromNext() : 0.0;
             } else {
                 tmpPdf = newPdf;
             }

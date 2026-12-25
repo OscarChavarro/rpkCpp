@@ -18,13 +18,14 @@ class PointFormFactor {
     /**
     @param point the receiving point
     @param normal its unit normal
-    @param vertices the triangle
+    @param verticesRef the triangle
     @param sourceNormal the unit normal of the triangle, the side it emits to
     */
+    /// BORROW: `verticesRef`: valid during the call; never deleted here.
     static double toTriangle(
         const Vector3Dd &point,
         const Vector3Dd &normal,
-        const Vector3Dd vertices[3],
+        const Vector3Dd verticesRef[3],
         const Vector3Dd &sourceNormal);
 };
 

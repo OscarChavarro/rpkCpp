@@ -49,9 +49,11 @@ class TriangleMeshAccelerationMethodUtil {
 
     static TriangleMeshAccelerationMethod::Value fromCode(int code);
     /** Short name used by command lines: "bruteforce", "wald2007", "voxel" */
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *name(TriangleMeshAccelerationMethod::Value value);
-    /** Inverse of `name`; false when the name is unknown */
-    static BOOLEAN fromName(const char *name,
+    /** Inverse of `nameRef`; false when the name is unknown */
+    /// BORROW: `nameRef`: valid during the call; never deleted here.
+    static BOOLEAN fromName(const char *nameRef,
         TriangleMeshAccelerationMethod::Value &outValue);
 };
 

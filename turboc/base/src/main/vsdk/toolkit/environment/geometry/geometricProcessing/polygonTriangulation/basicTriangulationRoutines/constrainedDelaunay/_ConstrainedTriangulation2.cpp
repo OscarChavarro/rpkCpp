@@ -74,46 +74,50 @@ limitIntersection(const Vector2Dd& pa,
 
 _ConstrainedTriangulation2::VertexHandle
 _ConstrainedTriangulation2::
-virtualInsert(const Point& a, FaceHandle start)
+virtualInsert(const Point& a, FaceHandle startRef)
 // virtual version of insert
 {
-  return insert(a,start);
+  return insert(a,startRef);
 }
 
 _ConstrainedTriangulation2::VertexHandle
 _ConstrainedTriangulation2::
 virtualInsert(const Point& a,
               LocateType lt,
-              FaceHandle loc,
+              FaceHandle locRef,
               int li )
 // virtual version of insert
 {
-  return insert(a,lt,loc,li);
+  return insert(a,lt,locRef,li);
 }
 
 _ConstrainedTriangulation2::VertexHandle
 _ConstrainedTriangulation2::
-insert(const Point& a, FaceHandle start)
+insert(const Point& a, FaceHandle startRef)
 // inserts point a
 // in addition to what is done for non constrained triangulations
 // constrained edges are updated
 {
-  FaceHandle loc = NULL;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle locRef = NULL;
   int li;
   LocateType lt;
-  loc = locate(a, lt, li, start);
-  return _ConstrainedTriangulation2::insert(a,lt,loc,li);
+  locRef = locate(a, lt, li, startRef);
+  return _ConstrainedTriangulation2::insert(a,lt,locRef,li);
 }
 
 _ConstrainedTriangulation2::VertexHandle
 _ConstrainedTriangulation2::
-insert(const Point& a, LocateType lt, FaceHandle loc, int li)
+insert(const Point& a, LocateType lt, FaceHandle locRef, int li)
 // insert a point p, whose localization is known (lt, f, i)
 // in addition to what is done for non constrained triangulations
 // constrained edges are updated
 {
-  VertexHandle va = NULL;
-  VertexHandle v1 = NULL, v2 = NULL;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vaRef = NULL;
+  /// ARENA: `v1Ref`, `v2Ref`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  VertexHandle v1Ref = NULL, v2Ref = NULL;
   BOOLEAN insertInConstrainedEdge = FALSE;
 
   ArrayList<VertexPair> constrainedEdges;
@@ -124,42 +128,43 @@ insert(const Point& a, LocateType lt, FaceHandle loc, int li)
         it != finiteEdgesEnd();
         ++it){
       if(isConstrained(*it)){
-        constrainedEdges.add(VertexPair((*it).first->vertex(cw((*it).second)),
-                                         (*it).first->vertex(ccw((*it).second))));
+        constrainedEdges.add(VertexPair((*it).getFirst()->vertex(cw((*it).getSecond())),
+                                         (*it).getFirst()->vertex(ccw((*it).getSecond()))));
       }
     }
   }
-  if ( lt == _Triangulation2::EDGE && loc->isConstrained(li) )
+  if ( lt == _Triangulation2::EDGE && locRef->isConstrained(li) )
   {
     insertInConstrainedEdge = TRUE;
-    v1=loc->vertex(ccw(li)); //endpoint of the constraint
-    v2=loc->vertex(cw(li)); // endpoint of the constraint
+    v1Ref=locRef->vertex(ccw(li)); //endpoint of the constraint
+    v2Ref=locRef->vertex(cw(li)); // endpoint of the constraint
   }
 
-  va = _Triangulation2::insert(a,lt,loc,li);
+  vaRef = _Triangulation2::insert(a,lt,locRef,li);
 
   if(oneDimensional && (dimension() == 2)){
     for(long k = 0; k < constrainedEdges.size(); ++k){
       const VertexPair& vp = constrainedEdges.get(k);
-      FaceHandle fh = NULL;
+      /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+      FaceHandle fhRef = NULL;
       int i;
-      if(isEdge(vp.first, vp.second, fh,i)){
-        fh->setConstraint(i,TRUE);
-        const Edge mirrored = mirrorEdge(Edge(fh,i));
-        mirrored.first->setConstraint(mirrored.second,TRUE);
+      if(isEdge(vp.getFirst(), vp.getSecond(), fhRef,i)){
+        fhRef->setConstraint(i,TRUE);
+        const Edge mirrored = mirrorEdge(Edge(fhRef,i));
+        mirrored.getFirst()->setConstraint(mirrored.getSecond(),TRUE);
       }
     }
   }
 
   if (insertInConstrainedEdge)
-    updateConstraintsIncident(va, v1,v2);
+    updateConstraintsIncident(vaRef, v1Ref,v2Ref);
   else if(lt != _Triangulation2::VERTEX)
-    clearConstraintsIncident(va);
+    clearConstraintsIncident(vaRef);
 
   if (dimension() == 2)
-    updateConstraintsOpposite(va);
+    updateConstraintsOpposite(vaRef);
 
-  return va;
+  return vaRef;
 }
 
 /**
@@ -176,49 +181,51 @@ insert(const Point& a, LocateType lt, FaceHandle loc, int li)
  */
 void
 _ConstrainedTriangulation2::
-insertConstraint(VertexHandle  vaa, VertexHandle vbb)
+insertConstraint(VertexHandle  vaaRef, VertexHandle vbbRef)
 // forces the constraint [va,vb]
 // [va,vb] will eventually be split into several edges
 // if a vertex vc of t lies on segment ab
 // or if ab intersect some constrained edges
 {
-  if(vaa == vbb){
+  if(vaaRef == vbbRef){
     return;
   }
   ArrayDeque<VertexPair> stack;
-  stack.push(VertexPair(vaa,vbb));
+  stack.push(VertexPair(vaaRef,vbbRef));
 
   while(! stack.isEmpty()){
     const VertexPair constraint = stack.pop();
-    vaa = constraint.first;
-    vbb = constraint.second;
-    VertexHandle vi = NULL;
+    vaaRef = constraint.getFirst();
+    vbbRef = constraint.getSecond();
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle viRef = NULL;
 
-    FaceHandle fr = NULL;
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    FaceHandle frRef = NULL;
     int i;
-    if(includesEdge(vaa,vbb,vi,fr,i))
+    if(includesEdge(vaaRef,vbbRef,viRef,frRef,i))
     {
-      markConstraint(fr,i);
-      if (vi != vbb)  {
-        stack.push(VertexPair(vi,vbb));
+      markConstraint(frRef,i);
+      if (viRef != vbbRef)  {
+        stack.push(VertexPair(viRef,vbbRef));
       }
       continue;
     }
 
     ListFaces intersectedFaces;
     ListEdges conflictBoundaryAb, conflictBoundaryBa;
-    BOOLEAN intersection  = findIntersectedFaces( vaa, vbb,
+    BOOLEAN intersection  = findIntersectedFaces( vaaRef, vbbRef,
                                                  intersectedFaces,
                                                  conflictBoundaryAb,
                                                  conflictBoundaryBa,
-                                                 vi);
+                                                 viRef);
     if ( intersection) {
-      if (vi != vaa && vi != vbb) {
-        stack.push(VertexPair(vaa,vi));
-        stack.push(VertexPair(vi,vbb));
+      if (viRef != vaaRef && viRef != vbbRef) {
+        stack.push(VertexPair(vaaRef,viRef));
+        stack.push(VertexPair(viRef,vbbRef));
       }
       else{
-        stack.push(VertexPair(vaa,vbb));
+        stack.push(VertexPair(vaaRef,vbbRef));
       }
       continue;
     }
@@ -228,8 +235,8 @@ insertConstraint(VertexHandle  vaa, VertexHandle vbb)
                     conflictBoundaryAb,
                     conflictBoundaryBa);
 
-    if (vi != vbb) {
-      stack.push(VertexPair(vi,vbb));
+    if (viRef != vbbRef) {
+      stack.push(VertexPair(viRef,vbbRef));
     }
   }
 }
@@ -243,17 +250,17 @@ insertConstraint(VertexHandle  vaa, VertexHandle vbb)
  * the two cavities P and P̂ (figure [SHEW2015].3) without the segment.
  *
  * With respect to the article, that turns around the end with the lesser degree (section
- * [SHEW2015].8), here it is always done around `vaa`, in the constructor of
+ * [SHEW2015].8), here it is always done around `vaaRef`, in the constructor of
  * `_TriangulationLineFaceCirculator2`. The walk also stops at the first constraint that it finds.
  */
 BOOLEAN
 _ConstrainedTriangulation2::
-findIntersectedFaces(VertexHandle vaa,
-                     VertexHandle vbb,
+findIntersectedFaces(VertexHandle vaaRef,
+                     VertexHandle vbbRef,
                      ListFaces & intersectedFaces,
                      ListEdges & listAb,
                      ListEdges & listBa,
-                     VertexHandle & vi)
+                     VertexHandle & viRef)
   // vi is set to the first vertex of the triangulation on [vaa,vbb].
   // Return true if an intersection with a constrained edge is
   // encountered, false otherwise
@@ -264,39 +271,43 @@ findIntersectedFaces(VertexHandle vaa,
   // listAb consists of the edges from vaa to vi (i.e. on the left of a->b)
   // listBa    "         "        from vi to vaa (i.e. on the right of a->b)
 {
-  const Point& aa = vaa->point();
-  const Point& bb = vbb->point();
-  LineFaceCirculator currentFace(vaa, this, bb);
-  int ind=currentFace->index(vaa);
+  const Point& aa = vaaRef->point();
+  const Point& bb = vbbRef->point();
+  LineFaceCirculator currentFace(vaaRef, this, bb);
+  int ind=currentFace->index(vaaRef);
 
   // to deal with the case where the first crossed edge
   // is constrained
 
   if(currentFace->isConstrained(ind)) {
-    vi=intersect(currentFace, ind, vaa, vbb);
+    viRef=intersect(currentFace, ind, vaaRef, vbbRef);
     return TRUE;
   }
 
-  FaceHandle lf= currentFace->neighbor(ccw(ind));
-  FaceHandle rf= currentFace->neighbor(cw(ind));
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle lfRef= currentFace->neighbor(ccw(ind));
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle rfRef= currentFace->neighbor(cw(ind));
   _Orientation orient;
-  FaceHandle previousFace = NULL;
-  VertexHandle currentVertex = NULL;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle previousFaceRef = NULL;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle currentVertexRef = NULL;
 
-  listAb.add(Edge(lf, lf->index(currentFace)));
-  listBa.add(Edge(rf, rf->index(currentFace)));
+  listAb.add(Edge(lfRef, lfRef->index(currentFace)));
+  listBa.add(Edge(rfRef, rfRef->index(currentFace)));
   intersectedFaces.add(currentFace);
 
   // initcd
-  previousFace=currentFace;
+  previousFaceRef=currentFace;
   ++currentFace;
-  ind=currentFace->index(previousFace);
-  currentVertex=currentFace->vertex(ind);
+  ind=currentFace->index(previousFaceRef);
+  currentVertexRef=currentFace->vertex(ind);
 
   // loop over triangles intersected by ab
   BOOLEAN done = FALSE;
-  while (currentVertex != vbb && !done)  {
-    orient = orientation(aa,bb,currentVertex->point());
+  while (currentVertexRef != vbbRef && !done)  {
+    orient = orientation(aa,bb,currentVertexRef->point());
     int i1, i2;
     switch (orient) {
     case COLLINEAR :
@@ -313,32 +324,32 @@ findIntersectedFaces(VertexHandle vaa,
         i2 = ccw(ind); //index of non intersected edge of currentFace
       }
       if(currentFace->isConstrained(i1)) {
-        vi = intersect(currentFace, i1, vaa,vbb);
+        viRef = intersect(currentFace, i1, vaaRef,vbbRef);
         return TRUE;
       }
       else {
-        lf= currentFace->neighbor(i2);
+        lfRef= currentFace->neighbor(i2);
         intersectedFaces.add(currentFace);
         if (orient == LEFT_TURN)
-          listAb.add(Edge(lf, lf->index(currentFace)));
+          listAb.add(Edge(lfRef, lfRef->index(currentFace)));
         else // orient == RIGHT_TURN
-          listBa.add(Edge(lf, lf->index(currentFace)));
-        previousFace=currentFace;
+          listBa.add(Edge(lfRef, lfRef->index(currentFace)));
+        previousFaceRef=currentFace;
         ++currentFace;
-        ind=currentFace->index(previousFace);
-        currentVertex=currentFace->vertex(ind);
+        ind=currentFace->index(previousFaceRef);
+        currentVertexRef=currentFace->vertex(ind);
       }
       break;
     }
   }
 
   // last triangle
-  vi = currentVertex;
+  viRef = currentVertexRef;
   intersectedFaces.add(currentFace);
-  lf= currentFace->neighbor(cw(ind));
-  listAb.add(Edge(lf, lf->index(currentFace)));
-  rf= currentFace->neighbor(ccw(ind));
-  listBa.add(Edge(rf, rf->index(currentFace)));
+  lfRef= currentFace->neighbor(cw(ind));
+  listAb.add(Edge(lfRef, lfRef->index(currentFace)));
+  rfRef= currentFace->neighbor(ccw(ind));
+  listBa.add(Edge(rfRef, rfRef->index(currentFace)));
 
   // from vi to vaa
   for (long first = 0, last = listBa.size() - 1; first < last; ++first, --last) {
@@ -360,11 +371,11 @@ findIntersectedFaces(VertexHandle vaa,
  */
 _ConstrainedTriangulation2::VertexHandle
 _ConstrainedTriangulation2::
-insertIntersection(FaceHandle f, int i,
-                   VertexHandle vaa,
-                   VertexHandle vbb,
-                   VertexHandle vcc,
-                   VertexHandle vdd,
+insertIntersection(FaceHandle fRef, int i,
+                   VertexHandle vaaRef,
+                   VertexHandle vbbRef,
+                   VertexHandle vccRef,
+                   VertexHandle vddRef,
                    const Point& pa,
                    const Point& pb,
                    const Point& pc,
@@ -373,41 +384,42 @@ insertIntersection(FaceHandle f, int i,
   Point pi;
   BOOLEAN ok = intersection(pa, pb, pc, pd, pi);
 
-  VertexHandle vi = NULL;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle viRef = NULL;
   if ( !ok ) {  //intersection detected but not computed
     int intIndex = limitIntersection(pa, pb, pc, pd);
     switch(intIndex){
-    case 0 : vi = vaa; break;
-    case 1 : vi = vbb; break;
-    case 2 : vi = vcc; break;
-    case 3 : vi = vdd; break;
+    case 0 : viRef = vaaRef; break;
+    case 1 : viRef = vbbRef; break;
+    case 2 : viRef = vccRef; break;
+    case 3 : viRef = vddRef; break;
     }
-    if(vi == vaa || vi == vbb) {
-      removeConstrainedEdge(f, i);
+    if(viRef == vaaRef || viRef == vbbRef) {
+      removeConstrainedEdge(fRef, i);
     }
   }
   else{ //intersection computed
-    if(intersectionNotInTheTwoTriangles(f, i, pc, pd, pi))
+    if(intersectionNotInTheTwoTriangles(fRef, i, pc, pd, pi))
     {
       // now compute the exact intersection point
       pi = _PlanarConstructions::closestToCrossing(_PlanarSegment(pa, pb),
                                                   _PlanarSegment(pc, pd));
-      if (intersectionNotInTheTwoTriangles(f, i, pc, pd, pi)) {
+      if (intersectionNotInTheTwoTriangles(fRef, i, pc, pd, pi)) {
         // If the most-exact intersection point is not in the union of the two
         // triangles, then snap to `pc` or `pd`...
         if(_PlanarPredicates::compareDistance(pi, pc, pd) < 0) {
-          vi = vcc;
+          viRef = vccRef;
         } else {
-          vi = vdd;
+          viRef = vddRef;
         }
       }
     }
-    if(vi != vcc && vi != vdd) {
-      removeConstrainedEdge(f, i);
-      vi = virtualInsert(pi, f);
+    if(viRef != vccRef && viRef != vddRef) {
+      removeConstrainedEdge(fRef, i);
+      viRef = virtualInsert(pi, fRef);
     }
   }
-  return vi;
+  return viRef;
 }
 
 /**
@@ -417,22 +429,22 @@ insertIntersection(FaceHandle f, int i,
  */
 BOOLEAN
 _ConstrainedTriangulation2::
-intersectionNotInTheTwoTriangles(FaceHandle f, int i,
+intersectionNotInTheTwoTriangles(FaceHandle fRef, int i,
                                  const Point& pc,
                                  const Point& pd,
                                  const Point& pi) const
 {
   if(orientation(pc,pd,pi) == RIGHT_TURN) {
     // check if `pi` is in the triangle (pc, pd, p0)
-    const Point& p0 = f->vertex(i)->point();
+    const Point& p0 = fRef->vertex(i)->point();
     if(orientation(p0, pc, pi) == LEFT_TURN || orientation(pd, p0, pi) == LEFT_TURN) {
       return TRUE;
     }
   } else {
     // orientation(pd, pc, pi) != LEFT_TURN
-    const Edge edge = mirrorEdge(Edge(f, i));
+    const Edge edge = mirrorEdge(Edge(fRef, i));
     // check if `pi` is in the triangle (pd, pc, p1)
-    const Point& p1 = edge.first->vertex(edge.second)->point();
+    const Point& p1 = edge.getFirst()->vertex(edge.getSecond())->point();
     if(orientation(pc, p1, pi) == LEFT_TURN || orientation(p1, pd, pi) == LEFT_TURN) {
       return TRUE;
     }
@@ -443,57 +455,60 @@ intersectionNotInTheTwoTriangles(FaceHandle f, int i,
 /** Replaces a constraint by its two parts, at each side of the segment that crosses it. */
 _ConstrainedTriangulation2::VertexHandle
 _ConstrainedTriangulation2::
-intersect(FaceHandle f, int i,
-          VertexHandle vaa,
-          VertexHandle vbb)
+intersect(FaceHandle fRef, int i,
+          VertexHandle vaaRef,
+          VertexHandle vbbRef)
 {
-  VertexHandle  vcc = NULL, vdd = NULL;
-  vcc = f->vertex(cw(i));
-  vdd = f->vertex(ccw(i));
+  /// ARENA: `vccRef`, `vddRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  VertexHandle  vccRef = NULL, vddRef = NULL;
+  vccRef = fRef->vertex(cw(i));
+  vddRef = fRef->vertex(ccw(i));
 
-  const Point& pa = vaa->point();
-  const Point& pb = vbb->point();
-  const Point& pc = vcc->point();
-  const Point& pd = vdd->point();
+  const Point& pa = vaaRef->point();
+  const Point& pb = vbbRef->point();
+  const Point& pc = vccRef->point();
+  const Point& pd = vddRef->point();
 
-  VertexHandle vi = insertIntersection(f, i, vaa, vbb, vcc, vdd, pa, pb, pc, pd);
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle viRef = insertIntersection(fRef, i, vaaRef, vbbRef, vccRef, vddRef, pa, pb, pc, pd);
 
   // vi == vc or vi == vd may happen even if intersection==true
   // due to approximate construction of the intersection
-  if (vi != vcc && vi != vdd) {
-    insertConstraint(vcc,vi);
-    insertConstraint(vi, vdd);
+  if (viRef != vccRef && viRef != vddRef) {
+    insertConstraint(vccRef,viRef);
+    insertConstraint(viRef, vddRef);
   }
   else {
-    insertConstraint(vcc,vdd);
+    insertConstraint(vccRef,vddRef);
   }
-  return vi;
+  return viRef;
 }
 
 void
 _ConstrainedTriangulation2::
-updateConstraintsIncident(VertexHandle va,
-                          VertexHandle c1,
-                          VertexHandle c2)
+updateConstraintsIncident(VertexHandle vaRef,
+                          VertexHandle c1Ref,
+                          VertexHandle c2Ref)
   // update status of edges incident to a
   // after insertion in the  constrained edge c1c2
 {
   if (dimension() == 0) return;
   if (dimension()== 1) {
-    EdgeCirculator ec=incidentEdges(va), done(ec);
+    EdgeCirculator ec=incidentEdges(vaRef), done(ec);
     do {
-      ((*ec).first)->setConstraint(2,TRUE);
+      ((*ec).getFirst())->setConstraint(2,TRUE);
     }while (++ec != done);
   }
   else{
     //dimension() ==2
     int cwi, ccwi, indf;
-    FaceCirculator fc=incidentFaces(va), done(fc);
+    FaceCirculator fc=incidentFaces(vaRef), done(fc);
     do {
-      indf = fc->index(va);
+      indf = fc->index(vaRef);
       cwi=cw(indf);
       ccwi=ccw(indf);
-      if ((fc->vertex(cwi) == c1)||(fc->vertex(cwi) == c2)) {
+      if ((fc->vertex(cwi) == c1Ref)||(fc->vertex(cwi) == c2Ref)) {
           fc->setConstraint(ccwi,TRUE);
           fc->setConstraint(cwi,FALSE);
         }
@@ -508,19 +523,20 @@ updateConstraintsIncident(VertexHandle va,
 
 void
 _ConstrainedTriangulation2::
-clearConstraintsIncident(VertexHandle va)
+clearConstraintsIncident(VertexHandle vaRef)
 // make the edges incident to a newly created vertex unconstrained
 {
- EdgeCirculator ec=incidentEdges(va), done(ec);
- FaceHandle f = NULL;
+ EdgeCirculator ec=incidentEdges(vaRef), done(ec);
+ /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+ FaceHandle fRef = NULL;
  int indf;
   if ( !ec.isEmpty()){
     do {
-      f = (*ec).first ;
-      indf = (*ec).second;
-      f->setConstraint(indf,FALSE);
+      fRef = (*ec).getFirst() ;
+      indf = (*ec).getSecond();
+      fRef->setConstraint(indf,FALSE);
       if (dimension() == 2) {
-        f->neighbor(indf)->setConstraint(mirrorIndex(f,indf),FALSE);
+        fRef->neighbor(indf)->setConstraint(mirrorIndex(fRef,indf),FALSE);
       }
     } while (++ec != done);
   }
@@ -529,22 +545,24 @@ clearConstraintsIncident(VertexHandle va)
 
 void
 _ConstrainedTriangulation2::
-updateConstraintsOpposite(VertexHandle va)
+updateConstraintsOpposite(VertexHandle vaRef)
   // update status of edges opposite to a
   // after insertion of a
 {
-  FaceHandle f=va->face(), start=f;
+  /// ARENA: `fRef`, `startRef`: face of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  FaceHandle fRef=vaRef->face(), startRef=fRef;
   int indf;
   do {
-    indf = f->index(va);
-    if (f->neighbor(indf)->isConstrained(mirrorIndex(f,indf)) ) {
-      f->setConstraint(indf,TRUE);
+    indf = fRef->index(vaRef);
+    if (fRef->neighbor(indf)->isConstrained(mirrorIndex(fRef,indf)) ) {
+      fRef->setConstraint(indf,TRUE);
     }
     else {
-      f->setConstraint(indf,FALSE);
+      fRef->setConstraint(indf,FALSE);
     }
-    f= f->neighbor(ccw(indf)); // turns ccw around va
-  } while (f != start);
+    fRef= fRef->neighbor(ccw(indf)); // turns ccw around va
+  } while (fRef != startRef);
   return;
 }
 
@@ -553,22 +571,23 @@ _ConstrainedTriangulation2::
 updateConstraints( const ListEdges &hole)
 {
   for (long k = 0; k < hole.size(); ++k) {
-    const FaceHandle f = hole.get(k).first;
-    const int i = hole.get(k).second;
-    if ( f->isConstrained(i) )
-      (f->neighbor(i))->setConstraint(mirrorIndex(f,i),TRUE);
-    else (f->neighbor(i))->setConstraint(mirrorIndex(f,i),FALSE);
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    const FaceHandle fRef = hole.get(k).getFirst();
+    const int i = hole.get(k).getSecond();
+    if ( fRef->isConstrained(i) )
+      (fRef->neighbor(i))->setConstraint(mirrorIndex(fRef,i),TRUE);
+    else (fRef->neighbor(i))->setConstraint(mirrorIndex(fRef,i),FALSE);
   }
 }
 
 void
 _ConstrainedTriangulation2::
-markConstraint(FaceHandle fr, int i)
+markConstraint(FaceHandle frRef, int i)
 {
-  if (dimension()==1) fr->setConstraint(2, TRUE);
+  if (dimension()==1) frRef->setConstraint(2, TRUE);
   else{
-    fr->setConstraint(i,TRUE);
-    fr->neighbor(i)->setConstraint(mirrorIndex(fr,i),TRUE);
+    frRef->setConstraint(i,TRUE);
+    frRef->neighbor(i)->setConstraint(mirrorIndex(frRef,i),TRUE);
   }
   return;
 }
@@ -607,13 +626,15 @@ triangulateHole(ListFaces& intersectedFaces,
 
     // the two faces that share edge ab are neighbors
     // their common edge ab is a constraint
-    FaceHandle fr = NULL, fl = NULL;
-    fl=conflictBoundaryAb.get(0).first;
-    fr=conflictBoundaryBa.get(0).first;
-    fl->setNeighbor(2, fr);
-    fr->setNeighbor(2, fl);
-    fl->setConstraint(2, TRUE);
-    fr->setConstraint(2, TRUE);
+    /// ARENA: `frRef`, `flRef`: face of the `_CompactContainer` of the triangulation; valid until
+    /// it is erased.
+    FaceHandle frRef = NULL, flRef = NULL;
+    flRef=conflictBoundaryAb.get(0).getFirst();
+    frRef=conflictBoundaryBa.get(0).getFirst();
+    flRef->setNeighbor(2, frRef);
+    frRef->setNeighbor(2, flRef);
+    flRef->setConstraint(2, TRUE);
+    frRef->setConstraint(2, TRUE);
 
     // delete intersected faces, the last one first
     for (long k = intersectedFaces.size() - 1; k >= 0; --k) {
@@ -625,42 +646,42 @@ triangulateHole(ListFaces& intersectedFaces,
 
 void
 _ConstrainedTriangulation2::
-remove(VertexHandle  v)
+remove(VertexHandle  vRef)
   // remove a vertex and updates the constrained edges of the new faces
   // precondition : there is no incident constraints, and the dimension is at most 1
 {
-  if  (numberOfVertices() == 1)     removeFirst(v);
-  else if (numberOfVertices() == 2) removeSecond(v);
-  else remove1D(v);
+  if  (numberOfVertices() == 1)     removeFirst(vRef);
+  else if (numberOfVertices() == 2) removeSecond(vRef);
+  else remove1D(vRef);
   return;
 }
 
 void
 _ConstrainedTriangulation2::
-remove1D(VertexHandle  v)
+remove1D(VertexHandle  vRef)
 {
-  EdgeCirculator ec = incidentEdges(v), done(ec);
+  EdgeCirculator ec = incidentEdges(vRef), done(ec);
   do {
-    (*ec).first->setConstraint(2,FALSE);
+    (*ec).getFirst()->setConstraint(2,FALSE);
   } while (++ec != done);
-  _Triangulation2::remove1D(v);
+  _Triangulation2::remove1D(vRef);
 }
 
 void
 _ConstrainedTriangulation2::
-removeConstrainedEdge(FaceHandle f, int i)
+removeConstrainedEdge(FaceHandle fRef, int i)
 {
-  f->setConstraint(i, FALSE);
+  fRef->setConstraint(i, FALSE);
   if (dimension() == 2)
-    (f->neighbor(i))->setConstraint(mirrorIndex(f,i), FALSE);
+    (fRef->neighbor(i))->setConstraint(mirrorIndex(fRef,i), FALSE);
   return;
 }
 
 BOOLEAN
 _ConstrainedTriangulation2::
-areThereIncidentConstraints(VertexHandle v) const
+areThereIncidentConstraints(VertexHandle vRef) const
 {
-  EdgeCirculator ec=incidentEdges(v), done(ec);
+  EdgeCirculator ec=incidentEdges(vRef), done(ec);
   if (ec.isEmpty()) return FALSE;
   do {
     if(isConstrained(*ec)) return TRUE;
@@ -673,7 +694,7 @@ BOOLEAN
 _ConstrainedTriangulation2::
 isConstrained(Edge e) const
 {
-  return (e.first)->isConstrained(e.second);
+  return (e.getFirst())->isConstrained(e.getSecond());
 }
 
 /**
@@ -699,9 +720,13 @@ triangulateHalfHole(ListEdges & listEdges,  ListEdges & newEdges)
   // the edges that are created are put in list newEdges
   // takes linear time
 {
-  VertexHandle va = NULL; // first vertex of listEdges
-  FaceHandle newlf = NULL;
-  FaceHandle n1 = NULL, n2 = NULL, n = NULL;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vaRef = NULL; // first vertex of listEdges
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle newlfRef = NULL;
+  /// ARENA: `n1Ref`, `n2Ref`, `nRef`: face of the `_CompactContainer` of the triangulation; valid
+  /// until it is erased.
+  FaceHandle n1Ref = NULL, n2Ref = NULL, nRef = NULL;
   int ind1, ind2,ind;
   _Orientation orient;
 
@@ -710,62 +735,65 @@ triangulateHalfHole(ListEdges & listEdges,  ListEdges & newEdges)
   long current = 0;
   long next = 1;
 
-  va=(listEdges.get(0).first)->vertex(ccw(listEdges.get(0).second));
+  vaRef=(listEdges.get(0).getFirst())->vertex(ccw(listEdges.get(0).getSecond()));
 
   do
     {
-      n1=listEdges.get(current).first;
-      ind1=listEdges.get(current).second;
+      n1Ref=listEdges.get(current).getFirst();
+      ind1=listEdges.get(current).getSecond();
       // in case n1 is no longer a triangle of the new triangulation
-      if ( n1->neighbor(ind1) != NULL ) {
-        n=n1->neighbor(ind1);
+      if ( n1Ref->neighbor(ind1) != NULL ) {
+        nRef=n1Ref->neighbor(ind1);
         //ind=mirrorIndex(n1,ind1);
         // mirrorIndex does not work in this case
-        ind = cw(n->index(n1->vertex(cw(ind1))));
-        n1=n->neighbor(ind);
-        ind1= mirrorIndex(n,ind);
+        ind = cw(nRef->index(n1Ref->vertex(cw(ind1))));
+        n1Ref=nRef->neighbor(ind);
+        ind1= mirrorIndex(nRef,ind);
       }
-      n2=listEdges.get(next).first;
-      ind2=listEdges.get(next).second;
+      n2Ref=listEdges.get(next).getFirst();
+      ind2=listEdges.get(next).getSecond();
       // in case n2 is no longer a triangle of the new triangulation
-      if (n2->neighbor(ind2) != NULL ) {
-        n=n2->neighbor(ind2);
+      if (n2Ref->neighbor(ind2) != NULL ) {
+        nRef=n2Ref->neighbor(ind2);
         // ind=mirrorIndex(n2,ind2);
         // mirrorIndex does not work in this case
-        ind = cw(n->index(n2->vertex(cw(ind2))));
-        n2=n->neighbor(ind);
-        ind2= mirrorIndex(n,ind);
+        ind = cw(nRef->index(n2Ref->vertex(cw(ind2))));
+        n2Ref=nRef->neighbor(ind);
+        ind2= mirrorIndex(nRef,ind);
       }
 
-      VertexHandle v0=n1->vertex(ccw(ind1));
-      VertexHandle v1=n1->vertex(cw(ind1));
-      VertexHandle v2=n2->vertex(cw(ind2));
-      orient = orientation(v0->point(),v1->point(),v2->point());
+      /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+      VertexHandle v0Ref=n1Ref->vertex(ccw(ind1));
+      /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+      VertexHandle v1Ref=n1Ref->vertex(cw(ind1));
+      /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+      VertexHandle v2Ref=n2Ref->vertex(cw(ind2));
+      orient = orientation(v0Ref->point(),v1Ref->point(),v2Ref->point());
       switch (orient) {
       case RIGHT_TURN :
         // creates the new triangle v0v1v2
         // updates the neighbors, the constraints
         //and the list of new edges
-        newlf = createFace(v0,v2,v1);
-        newEdges.add(Edge(newlf,2));
-        newlf->setNeighbor(1, n1);
-        newlf->setNeighbor(0, n2);
-        n1->setNeighbor(ind1, newlf);
-        n2->setNeighbor(ind2, newlf);
-        if (n1->isConstrained(ind1)) {
-          newlf->setConstraint(1,TRUE);
+        newlfRef = createFace(v0Ref,v2Ref,v1Ref);
+        newEdges.add(Edge(newlfRef,2));
+        newlfRef->setNeighbor(1, n1Ref);
+        newlfRef->setNeighbor(0, n2Ref);
+        n1Ref->setNeighbor(ind1, newlfRef);
+        n2Ref->setNeighbor(ind2, newlfRef);
+        if (n1Ref->isConstrained(ind1)) {
+          newlfRef->setConstraint(1,TRUE);
         }
-        if (n2->isConstrained(ind2)) {
-          newlf->setConstraint(0,TRUE);
+        if (n2Ref->isConstrained(ind2)) {
+          newlfRef->setConstraint(0,TRUE);
         }
         // v0, v1 or v2.face() may have been removed
-        v0->setFace(newlf);
-        v1->setFace(newlf);
-        v2->setFace(newlf);
+        v0Ref->setFace(newlfRef);
+        v1Ref->setFace(newlfRef);
+        v2Ref->setFace(newlfRef);
         // update listEdges
-        listEdges.set(current, Edge(newlf,2));
+        listEdges.set(current, Edge(newlfRef,2));
         ++next;
-        if (v0 != va) {
+        if (v0Ref != vaRef) {
           --next;
           listEdges.set(next, listEdges.get(current));
           --current;
@@ -787,19 +815,21 @@ starHole(const Point& p,
          const ListEdges& boundary,
          const ListFaces& reusable)
 {
-  VertexHandle v = _Triangulation2::starHole(p, boundary, reusable);
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vRef = _Triangulation2::starHole(p, boundary, reusable);
   // restore constraint status for new faces.
   int vindex;
-  FaceHandle fh = NULL;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fhRef = NULL;
   int ih;
-  FaceCirculator fc = incidentFaces(v), done(fc);
+  FaceCirculator fc = incidentFaces(vRef), done(fc);
   do {
-    vindex = fc->index(v);
+    vindex = fc->index(vRef);
     fc->setConstraint(cw(vindex), FALSE);
     fc->setConstraint(ccw(vindex), FALSE);
-    fh = fc->neighbor(vindex);
+    fhRef = fc->neighbor(vindex);
     ih = mirrorIndex(fc,vindex);
-    fc->setConstraint(vindex, fh->isConstrained(ih));
+    fc->setConstraint(vindex, fhRef->isConstrained(ih));
   } while (++fc != done);
-  return v;
+  return vRef;
 }

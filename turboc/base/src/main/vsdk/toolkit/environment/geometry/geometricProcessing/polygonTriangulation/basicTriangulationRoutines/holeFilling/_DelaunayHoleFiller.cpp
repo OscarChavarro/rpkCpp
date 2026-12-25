@@ -22,28 +22,31 @@
  */
 void
 _DelaunayHoleFiller::
-makeHole(VertexHandle v, ArrayList<Edge>& hole)
+makeHole(VertexHandle vRef, ArrayList<Edge>& hole)
 {
   ArrayList<FaceHandle> toDelete;
 
-  FaceHandle f = NULL, fn = NULL;
+  /// ARENA: `fRef`, `fnRef`: face of the `_CompactContainer` of the triangulation; valid until it
+  /// is erased.
+  FaceHandle fRef = NULL, fnRef = NULL;
   int i, in ;
-  VertexHandle vv = NULL;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vvRef = NULL;
 
-  FaceCirculator fc = triangulation.incidentFaces(v);
+  FaceCirculator fc = triangulation.incidentFaces(vRef);
   FaceCirculator done(fc);
   do {
-    f = fc; fc++;
-    i = f->index(v);
-    fn = f->neighbor(i);
-    in = fn->index(f);
-    vv = f->vertex(triangulation.cw(i));
-    vv->setFace(fn);
-    vv = f->vertex(triangulation.ccw(i));
-    vv->setFace(fn);
-    fn->setNeighbor(in, (_DelaunayMeshFaceBase2 *)NULL);
-    hole.add(Edge(fn,in));
-    toDelete.add(f);
+    fRef = fc; fc++;
+    i = fRef->index(vRef);
+    fnRef = fRef->neighbor(i);
+    in = fnRef->index(fRef);
+    vvRef = fRef->vertex(triangulation.cw(i));
+    vvRef->setFace(fnRef);
+    vvRef = fRef->vertex(triangulation.ccw(i));
+    vvRef->setFace(fnRef);
+    fnRef->setNeighbor(in, (_DelaunayMeshFaceBase2 *)NULL);
+    hole.add(Edge(fnRef,in));
+    toDelete.add(fRef);
   } while(fc != done);
 
   for(long k = 0; k < toDelete.size(); ++k) {
@@ -74,7 +77,9 @@ fillHole(const ArrayList<Edge>& firstHole)
 {
   typedef ArrayList<Edge> Hole;
 
-  FaceHandle ff = NULL, fn = NULL;
+  /// ARENA: `ffRef`, `fnRef`: face of the `_CompactContainer` of the triangulation; valid until it
+  /// is erased.
+  FaceHandle ffRef = NULL, fnRef = NULL;
   int i, ii, in;
 
   // The last hole is the next one to be filled.
@@ -87,9 +92,9 @@ fillHole(const ArrayList<Edge>& firstHole)
 
     // if the hole has only three edges, create the triangle
     if (hole.size() == 3) {
-      triangulation.createFace(hole.get(0).first, hole.get(0).second,
-                               hole.get(1).first, hole.get(1).second,
-                               hole.get(2).first, hole.get(2).second);
+      triangulation.createFace(hole.get(0).getFirst(), hole.get(0).getSecond(),
+                               hole.get(1).getFirst(), hole.get(1).getSecond(),
+                               hole.get(2).getFirst(), hole.get(2).getSecond());
       holeList.remove(holeList.size() - 1);
       continue;
     }
@@ -104,10 +109,10 @@ fillHole(const ArrayList<Edge>& firstHole)
     // is the first of the hole
     BOOLEAN finite= FALSE;
     while (!finite){
-      ff = hole.get(0).first;
-      ii = hole.get(0).second;
-      if ( triangulation.isInfinite(ff->vertex(triangulation.cw(ii))) ||
-           triangulation.isInfinite(ff->vertex(triangulation.ccw(ii)))) {
+      ffRef = hole.get(0).getFirst();
+      ii = hole.get(0).getSecond();
+      if ( triangulation.isInfinite(ffRef->vertex(triangulation.cw(ii))) ||
+           triangulation.isInfinite(ffRef->vertex(triangulation.ccw(ii)))) {
         hole.add(hole.get(0));
         hole.remove(0L);
       }
@@ -115,15 +120,18 @@ fillHole(const ArrayList<Edge>& firstHole)
     }
 
     // take the first neighboring face and pop it;
-    ff = hole.get(0).first;
-    ii = hole.get(0).second;
+    ffRef = hole.get(0).getFirst();
+    ii = hole.get(0).getSecond();
     hole.remove(0L);
 
-    VertexHandle q0 = ff->vertex(triangulation.cw(ii));
-    VertexHandle q1 = ff->vertex(triangulation.ccw(ii));
-    VertexHandle qi = triangulation.infiniteVertex();
-    const Point& p0 = q0->point();
-    const Point& p1 = q1->point();
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle q0Ref = ffRef->vertex(triangulation.cw(ii));
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle q1Ref = ffRef->vertex(triangulation.ccw(ii));
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle qiRef = triangulation.infiniteVertex();
+    const Point& p0 = q0Ref->point();
+    const Point& p1 = q1Ref->point();
 
     long cutAfter = 0;
 
@@ -131,55 +139,57 @@ fillHole(const ArrayList<Edge>& firstHole)
     // to NULL neighbor,
     // stop at the before last face;
     for(long hit = 0; hit < hole.size() - 1; ++hit) {
-      fn = hole.get(hit).first;
-      in = hole.get(hit).second;
-      VertexHandle vv = fn->vertex(triangulation.ccw(in));
-      if (triangulation.isInfinite(vv)) {
-        if(triangulation.isInfinite(qi)) cutAfter = hit;
+      fnRef = hole.get(hit).getFirst();
+      in = hole.get(hit).getSecond();
+      /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+      VertexHandle vvRef = fnRef->vertex(triangulation.ccw(in));
+      if (triangulation.isInfinite(vvRef)) {
+        if(triangulation.isInfinite(qiRef)) cutAfter = hit;
       }
       else {     // vv is a finite vertex
-        const Point & p = vv->point();
+        const Point & p = vvRef->point();
         if (triangulation.orientation(p0,p1,p) == COUNTERCLOCKWISE) {
-          if (triangulation.isInfinite(qi)) { qi=vv; cutAfter=hit;}
-          else if (triangulation.sideOfOrientedCircle(p0,p1,qi->point(),p,TRUE) ==
-                   ON_POSITIVE_SIDE) { qi=vv; cutAfter=hit;}
+          if (triangulation.isInfinite(qiRef)) { qiRef=vvRef; cutAfter=hit;}
+          else if (triangulation.sideOfOrientedCircle(p0,p1,qiRef->point(),p,TRUE) ==
+                   ON_POSITIVE_SIDE) { qiRef=vvRef; cutAfter=hit;}
         }
       }
     }
 
     // create new triangle and update adjacency relations
-    FaceHandle newf = NULL;
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    FaceHandle newfRef = NULL;
 
     //update the hole and push back in the HoleList stack
     // if qi belongs to the neighbor following or preceding *f
     // the hole remain a single hole
     // otherwise it is split in two holes
 
-    fn = hole.get(0).first;
-    in = hole.get(0).second;
-    if (fn->hasVertex(qi, i) && i == fn->ccw(in)) {
-      newf = triangulation.createFace(ff,ii,fn,in);
-      hole.set(0, Edge(newf,1));
+    fnRef = hole.get(0).getFirst();
+    in = hole.get(0).getSecond();
+    if (fnRef->hasVertex(qiRef, i) && i == fnRef->ccw(in)) {
+      newfRef = triangulation.createFace(ffRef,ii,fnRef,in);
+      hole.set(0, Edge(newfRef,1));
     }
     else{
       const long last = hole.size() - 1;
-      fn = hole.get(last).first;
-      in = hole.get(last).second;
-      if (fn->hasVertex(qi, i) && i== fn->cw(in)) {
-        newf = triangulation.createFace(fn,in,ff,ii);
-        hole.set(last, Edge(newf,1));
+      fnRef = hole.get(last).getFirst();
+      in = hole.get(last).getSecond();
+      if (fnRef->hasVertex(qiRef, i) && i== fnRef->cw(in)) {
+        newfRef = triangulation.createFace(fnRef,in,ffRef,ii);
+        hole.set(last, Edge(newfRef,1));
       }
       else {
         // split the hole in two holes
-        newf = triangulation.createFace(ff,ii,qi);
+        newfRef = triangulation.createFace(ffRef,ii,qiRef);
         Hole newHole;
-        newHole.add(Edge(newf,0));
+        newHole.add(Edge(newfRef,0));
         long k;
         for(k = 0; k <= cutAfter; ++k)
           newHole.add(hole.get(k));
 
         Hole rest;
-        rest.add(Edge(newf,1));
+        rest.add(Edge(newfRef,1));
         for(k = cutAfter + 1; k < hole.size(); ++k)
           rest.add(hole.get(k));
         hole = rest;

@@ -67,53 +67,95 @@ public:
   virtual ~_ConstrainedTriangulation2() {}
 
   // INSERTION
+  /// ARENA: `startRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle insert(const Point& p,
-                      FaceHandle start = NULL );
+                      FaceHandle startRef = NULL );
+  /// ARENA: `locRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle insert(const Point& p,
                       LocateType lt,
-                      FaceHandle loc,
+                      FaceHandle locRef,
                       int li );
 
-  void insertConstraint(VertexHandle va, VertexHandle  vb);
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  void insertConstraint(VertexHandle vaRef, VertexHandle  vbRef);
 
-  void remove(VertexHandle  v);
-  void removeConstrainedEdge(FaceHandle f, int i);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void remove(VertexHandle  vRef);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  void removeConstrainedEdge(FaceHandle fRef, int i);
 
   // QUERY
   BOOLEAN isConstrained(Edge e) const;
-  BOOLEAN areThereIncidentConstraints(VertexHandle v) const;
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  BOOLEAN areThereIncidentConstraints(VertexHandle vRef) const;
 
 protected:
+  /// ARENA: `startRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   virtual VertexHandle virtualInsert(const Point& a,
-                                     FaceHandle start = NULL);
+                                     FaceHandle startRef = NULL);
+  /// ARENA: `locRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   virtual VertexHandle virtualInsert(const Point& a,
                                      LocateType lt,
-                                     FaceHandle loc,
+                                     FaceHandle locRef,
                                      int li );
-  void updateConstraintsIncident(VertexHandle va,
-                                 VertexHandle c1,
-                                 VertexHandle c2);
-  void clearConstraintsIncident(VertexHandle va);
-  void updateConstraintsOpposite(VertexHandle va);
+  /// ARENA: `vaRef`, `c1Ref`, `c2Ref`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
+  void updateConstraintsIncident(VertexHandle vaRef,
+                                 VertexHandle c1Ref,
+                                 VertexHandle c2Ref);
+  /// ARENA: `vaRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void clearConstraintsIncident(VertexHandle vaRef);
+  /// ARENA: `vaRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void updateConstraintsOpposite(VertexHandle vaRef);
   void updateConstraints(const ListEdges &hole);
 
-  void markConstraint(FaceHandle fr, int i);
+  /// ARENA: `frRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void markConstraint(FaceHandle frRef, int i);
 
-  virtual VertexHandle intersect(FaceHandle f, int i,
-                                 VertexHandle vaa,
-                                 VertexHandle vbb);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  /// ARENA: `vaaRef`, `vbbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  virtual VertexHandle intersect(FaceHandle fRef, int i,
+                                 VertexHandle vaaRef,
+                                 VertexHandle vbbRef);
 
-  VertexHandle insertIntersection(FaceHandle f, int i,
-                                  VertexHandle vaa,
-                                  VertexHandle vbb,
-                                  VertexHandle vcc,
-                                  VertexHandle vdd,
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  /// ARENA: `vaaRef`, `vbbRef`, `vccRef`, `vddRef`: vertex of the `_CompactContainer` of the
+  /// triangulation; valid until it is erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  VertexHandle insertIntersection(FaceHandle fRef, int i,
+                                  VertexHandle vaaRef,
+                                  VertexHandle vbbRef,
+                                  VertexHandle vccRef,
+                                  VertexHandle vddRef,
                                   const Point& pa,
                                   const Point& pb,
                                   const Point& pc,
                                   const Point& pd);
 
-  BOOLEAN intersectionNotInTheTwoTriangles(FaceHandle f, int i,
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  BOOLEAN intersectionNotInTheTwoTriangles(FaceHandle fRef, int i,
                                            const Point& pc,
                                            const Point& pd,
                                            const Point& pi) const;
@@ -122,12 +164,14 @@ public:
 // made public for Laurent  to find out deleted faces
 // when inserting a constraint with most probably
 // no intersection
-  BOOLEAN findIntersectedFaces(VertexHandle va,
-                            VertexHandle vb,
+  /// ARENA: `vaRef`, `vbRef`, `viRef`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
+  BOOLEAN findIntersectedFaces(VertexHandle vaRef,
+                            VertexHandle vbRef,
                             ListFaces & intersectedFaces,
                             ListEdges & listAb,
                             ListEdges & listBa,
-                            VertexHandle& vi);
+                            VertexHandle& viRef);
 protected:
   virtual void triangulateHole(ListFaces& intersectedFaces,
                                ListEdges& conflictBoundaryAb,
@@ -141,10 +185,14 @@ protected:
   void triangulateHalfHole(ListEdges & listEdges,
                            ListEdges & newEdges);
 
-  void remove1D(VertexHandle v);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void remove1D(VertexHandle vRef);
 
 public:
 
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle starHole(const Point& p,
                         const ListEdges& boundary,
                         const ListFaces& reusable);

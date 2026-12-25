@@ -3,10 +3,10 @@
 #include "app/options/RayMattingOptions.h"
 
 const CommandLineChoice RayMattingOptions::PIXEL_FILTERS[] = {
-    {"box", BOX_FILTER, "Box filter"},
-    {"tent", TENT_FILTER, "Tent filter"},
-    {"gaussian-sqrt2", GAUSS_FILTER, "Gaussian filter, standard deviation 1/sqrt(2)"},
-    {"gaussian-half", GAUSS2_FILTER, "Gaussian filter, standard deviation 1/2"}
+    CommandLineChoice("box", BOX_FILTER, "Box filter"),
+    CommandLineChoice("tent", TENT_FILTER, "Tent filter"),
+    CommandLineChoice("gaussian-sqrt2", GAUSS_FILTER, "Gaussian filter, standard deviation 1/sqrt(2)"),
+    CommandLineChoice("gaussian-half", GAUSS2_FILTER, "Gaussian filter, standard deviation 1/2")
 };
 
 RayMattingOptions::RayMattingOptions(const ChoiceOption &raytracingMethod, int rayMattingValue):

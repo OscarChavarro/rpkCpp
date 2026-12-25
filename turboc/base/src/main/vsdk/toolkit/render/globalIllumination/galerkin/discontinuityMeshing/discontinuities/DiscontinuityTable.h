@@ -27,6 +27,8 @@ class DiscontinuityTable {
 
   private:
     ArrayList<DiscontinuitySegment> segments;
+    /// OWN: elements deleted in `DiscontinuityTable::setRegions`,
+    /// `DiscontinuityTable::~DiscontinuityTable`.
     ArrayList<ShadowRegions *> regions;
     int unclassifiedPairs;
     int unclassifiedByCause[NUMBER_OF_UNCLASSIFIED_CAUSES];
@@ -44,9 +46,12 @@ class DiscontinuityTable {
     void setSegments(const ArrayList<DiscontinuitySegment> &newSegments);
 
     /** The regions of a source polygon, null when none */
+    /// BORROW (return): element of `regions`; never deleted by the caller.
     const ShadowRegions *getRegions(int source) const;
 
     /** Takes the regions of a source polygon, given in ascending source order */
+    /// OWN: `newRegions`: ownership passes to `regions`; deleted when replaced or in the
+    /// destructor.
     void setRegions(int source, ShadowRegions *newRegions);
 
     /** Leaves the pair of a source unclassified (shadow rays), for the cause */

@@ -351,7 +351,7 @@ Returns true if successful
 
         SceneBuilder.sceneBuilderComputeStats(scene);
         final SceneRadiometry radiometry = scene.getRadiometry();
-        toneMapOptions.referenceLuminance = 5.42 * ((1.0 - colorSpace.spectrumGray(radiometry.getAverageReflectivity().getR(), radiometry.getAverageReflectivity().getG(), radiometry.getAverageReflectivity().getB())) * colorSpace.spectrumLuminance(radiometry.getEstimatedAverageRadiance().getR(), radiometry.getEstimatedAverageRadiance().getG(), radiometry.getEstimatedAverageRadiance().getB()));
+        toneMapOptions.setReferenceLuminance(5.42 * ((1.0 - colorSpace.spectrumGray(radiometry.getAverageReflectivity().getR(), radiometry.getAverageReflectivity().getG(), radiometry.getAverageReflectivity().getB())) * colorSpace.spectrumLuminance(radiometry.getEstimatedAverageRadiance().getR(), radiometry.getEstimatedAverageRadiance().getG(), radiometry.getEstimatedAverageRadiance().getB())));
 
         t = System.nanoTime();
         System.err.printf( Locale.US, "%g secs.\n", (double)(t - last) / 1000000000.0);
@@ -382,7 +382,7 @@ Returns true if successful
             colorSpace.spectrumGray(radiometry.getAverageReflectivity().getR(), radiometry.getAverageReflectivity().getG(), radiometry.getAverageReflectivity().getB()),
             colorSpace.spectrumGray(radiometry.getMaxSelfEmittedRadiance().getR(), radiometry.getMaxSelfEmittedRadiance().getG(), radiometry.getMaxSelfEmittedRadiance().getB()),
             colorSpace.spectrumGray(radiometry.getMaxSelfEmittedPower().getR(), radiometry.getMaxSelfEmittedPower().getG(), radiometry.getMaxSelfEmittedPower().getB()),
-            toneMapOptions.realWorldAdaptionLuminance,
+            toneMapOptions.getRealWorldAdaptionLuminance(),
             radiometry.getTotalArea());
         //scene->print();
 

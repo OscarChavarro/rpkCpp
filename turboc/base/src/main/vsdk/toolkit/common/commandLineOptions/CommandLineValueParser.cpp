@@ -6,62 +6,66 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.h"
 
 BOOLEAN
-CommandLineValueParser::parseLong(const String &text, long *value) {
-    const char *start = text.c_str();
-    if ( text.isEmpty() || start[0] == ' ' || start[0] == '\t' ) {
+CommandLineValueParser::parseLong(const String &text, long *valueRef) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *startRef = text.c_str();
+    if ( text.isEmpty() || startRef[0] == ' ' || startRef[0] == '\t' ) {
         return FALSE;
     }
-    char *end = NULL;
+    /// BORROW: place inside the parsed text; valid in this function; never deleted here.
+    char *endRef = NULL;
     errno = 0;
-    const long parsed = strtol(start, &end, 10);
-    if ( end == start || *end != '\0' || errno == ERANGE ) {
+    const long parsed = strtol(startRef, &endRef, 10);
+    if ( endRef == startRef || *endRef != '\0' || errno == ERANGE ) {
         return FALSE;
     }
-    *value = parsed;
+    *valueRef = parsed;
     return TRUE;
 }
 
 BOOLEAN
-CommandLineValueParser::parseInteger(const String &text, int *value) {
+CommandLineValueParser::parseInteger(const String &text, int *valueRef) {
     long parsed = 0;
     if ( !parseLong(text, &parsed) || parsed < INT_MIN || parsed > INT_MAX ) {
         return FALSE;
     }
-    *value = (int)(parsed);
+    *valueRef = (int)(parsed);
     return TRUE;
 }
 
 BOOLEAN
-CommandLineValueParser::parseDouble(const String &text, double *value) {
-    const char *start = text.c_str();
-    if ( text.isEmpty() || start[0] == ' ' || start[0] == '\t' ) {
+CommandLineValueParser::parseDouble(const String &text, double *valueRef) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *startRef = text.c_str();
+    if ( text.isEmpty() || startRef[0] == ' ' || startRef[0] == '\t' ) {
         return FALSE;
     }
     // Only digits, signs, a point and an exponent: no "inf", "nan" or hexadecimal
-    for ( int i = 0; start[i] != '\0'; i++ ) {
-        const char c = start[i];
+    for ( int i = 0; startRef[i] != '\0'; i++ ) {
+        const char c = startRef[i];
         if ( !((c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.' || c == 'e' || c == 'E') ) {
             return FALSE;
         }
     }
-    char *end = NULL;
-    const double parsed = strtod(start, &end);
-    if ( end == start || *end != '\0' ) {
+    /// BORROW: place inside the parsed text; valid in this function; never deleted here.
+    char *endRef = NULL;
+    const double parsed = strtod(startRef, &endRef);
+    if ( endRef == startRef || *endRef != '\0' ) {
         return FALSE;
     }
-    *value = parsed;
+    *valueRef = parsed;
     return TRUE;
 }
 
 void
-CommandLineValueParser::splitAtCommas(const String &text, String *pieces, int capacity, int *count) {
+CommandLineValueParser::splitAtCommas(const String &text, String *piecesRef, int capacity, int *countRef) {
     int found = 0;
     int begin = 0;
     while ( TRUE ) {
         const int comma = text.indexOf(',', begin);
         const int end = comma < 0 ? text.length() : comma;
         if ( found < capacity ) {
-            pieces[found] = text.substring(begin, end);
+            piecesRef[found] = text.substring(begin, end);
         }
         found++;
         if ( comma < 0 ) {
@@ -69,13 +73,13 @@ CommandLineValueParser::splitAtCommas(const String &text, String *pieces, int ca
         }
         begin = comma + 1;
     }
-    *count = found;
+    *countRef = found;
 }
 
 int
-CommandLineValueParser::parseDoubles(const String *texts, int count, double *values) {
+CommandLineValueParser::parseDoubles(const String *textsRef, int count, double *valuesRef) {
     for ( int i = 0; i < count; i++ ) {
-        if ( !parseDouble(texts[i], &values[i]) ) {
+        if ( !parseDouble(textsRef[i], &valuesRef[i]) ) {
             return i;
         }
     }

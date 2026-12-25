@@ -581,8 +581,8 @@ Determines uniform (u,v) parameters of hit point on hit patch
     private static void stochasticJacobiUniformHitCoordinates(RpkRayHit hit, double[] uHit, double[] vHit, double epsilon) {
         if ( (hit.getFlags() & RayHitFlag.UV) != 0 ) {
             // (u,v) coordinates obtained as side result of intersection test
-            uHit[0] = hit.getUvParameters().x;
-            vHit[0] = hit.getUvParameters().y;
+            uHit[0] = hit.getUvParameters().x();
+            vHit[0] = hit.getUvParameters().y();
             if ( hit.getPatch().getFace().hasJacobian() ) {
                 hit.getPatch().biLinearToUniform(uHit, vHit);
             }

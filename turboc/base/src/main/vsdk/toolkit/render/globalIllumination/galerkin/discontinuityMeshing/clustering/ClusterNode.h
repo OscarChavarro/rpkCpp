@@ -13,9 +13,12 @@ class ClusterNode {
   private:
     static const int NUMBER_OF_SAMPLES = 4;
     int id;
-    ClusterNode *parent;
+    /// ARENA: node that owns this one in its `children`; null at the root.
+    ClusterNode *parentRef;
+    /// OWN: elements deleted in `ClusterNode::~ClusterNode`.
     ArrayList<ClusterNode *> children;
-    PatchMesh *mesh;
+    /// BORROW: patch mesh of the caller of the solver; must outlive this node; never deleted here.
+    PatchMesh *meshRef;
     int firstFace;
     int lastFace;
     double area;
@@ -28,7 +31,8 @@ class ClusterNode {
     ColorRgb maximumReflectance;
     ColorRgb receivedRadiance;
     ColorRgb accumulatedReceived;
-    const TriangleElement *samples[NUMBER_OF_SAMPLES];
+    /// ARENA: triangle elements of the patch meshes below this node; deleted with their patch mesh.
+    const TriangleElement *samplesRef[NUMBER_OF_SAMPLES];
     int numberOfSamples;
     BOOLEAN discontinuities;
     BOOLEAN sourcePolygons;
@@ -36,22 +40,31 @@ class ClusterNode {
     ClusterNode(const ClusterNode &);
     ClusterNode &operator=(const ClusterNode &);
     void includePoint(const Vector3Dd &point);
-    void includeBounds(const ClusterNode *child);
-    static void leafRange(const TriangleElement *element, ColorRgb *minimum, ColorRgb *maximum, BOOLEAN *first);
+    /// BORROW: `childRef`: valid during the call; never deleted here.
+    void includeBounds(const ClusterNode *childRef);
+    /// BORROW: `elementRef`, `minimumRef`, `maximumRef`, `firstRef`: valid during the call; never
+    /// deleted here.
+    static void leafRange(const TriangleElement *elementRef, ColorRgb *minimumRef, ColorRgb *maximumRef, BOOLEAN *firstRef);
+    /// ARENA (return): element of the tree of its `PatchMesh`; deleted with the patch mesh.
     const TriangleElement *triangleAtArea(double offset) const;
 
   public:
-    explicit ClusterNode(PatchMesh *inMesh = NULL);
+    /// BORROW: `inMeshRef`: kept in attribute `meshRef` (see its owner); never deleted here.
+    explicit ClusterNode(PatchMesh *inMeshRef = NULL);
     ~ClusterNode();
+    /// OWN: `child`: ownership passes to `children` of this node; deleted in the destructor.
     void addChild(ClusterNode *child);
     void setId(int value);
     void finish();
     void updateRadiance();
     void pushReceived(const ColorRgb &incoming);
     int getId() const;
+    /// ARENA (return): node of the `ClusterHierarchy` of the solver; deleted with the hierarchy.
     ClusterNode *getParent() const;
     int getNumberOfChildren() const;
+    /// ARENA (return): node of the `ClusterHierarchy` of the solver; deleted with the hierarchy.
     ClusterNode *getChild(int index) const;
+    /// BORROW (return): attribute `meshRef`; never deleted by the caller.
     PatchMesh *getMesh() const;
     int getFirstFace() const;
     int getLastFace() const;
@@ -76,6 +89,7 @@ class ClusterNode {
     void markDiscontinuities();
     BOOLEAN hasDiscontinuities() const;
     BOOLEAN containsSourcePolygon() const;
+    /// ARENA (return): element of the tree of its `PatchMesh`; deleted with the patch mesh.
     const TriangleElement *getSample(int index) const;
 };
 

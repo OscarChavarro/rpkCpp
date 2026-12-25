@@ -20,32 +20,47 @@ Immutable value.
 */
 class IndirectIlluminationQuery {
   private:
-    const ArrayList<Light*>* lights;
-    const RayHit* hit;
+    /// BORROW: of the shader that makes the query; valid during the shading call; never deleted
+    /// here.
+    const ArrayList<Light*>* lightsRef;
+    /// BORROW: of the shader that makes the query; valid during the shading call; never deleted
+    /// here.
+    const RayHit* hitRef;
     Vector3Dd shadingNormal;
-    const SimpleMaterial* material;
-    Image* texture;
+    /// BORROW: of the shader that makes the query; valid during the shading call; never deleted
+    /// here.
+    const SimpleMaterial* materialRef;
+    /// BORROW: of the shader that makes the query; valid during the shading call; never deleted
+    /// here.
+    Image* textureRef;
 
   public:
+    /// BORROW: `inHitRef`: kept in attribute `hitRef` (see its owner); never deleted here.
+    /// BORROW: `inMaterialRef`: kept in attribute `materialRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `inTextureRef`: kept in attribute `textureRef` (see its owner); never deleted here.
     IndirectIlluminationQuery(
         const ArrayList<Light*>& inLights,
-        const RayHit* inHit,
+        const RayHit* inHitRef,
         const Vector3Dd& inShadingNormal,
-        const SimpleMaterial* inMaterial,
-        Image* inTexture = 0) :
-        lights(&inLights),
-        hit(inHit),
+        const SimpleMaterial* inMaterialRef,
+        Image* inTextureRef = 0) :
+        lightsRef(&inLights),
+        hitRef(inHitRef),
         shadingNormal(inShadingNormal),
-        material(inMaterial),
-        texture(inTexture)
+        materialRef(inMaterialRef),
+        textureRef(inTextureRef)
     {
     }
 
-    const ArrayList<Light*>& getLights() const { return *lights; }
-    const RayHit* getHit() const { return hit; }
+    const ArrayList<Light*>& getLights() const { return *lightsRef; }
+    /// BORROW (return): attribute `hitRef`; never deleted by the caller.
+    const RayHit* getHit() const { return hitRef; }
     const Vector3Dd& getShadingNormal() const { return shadingNormal; }
-    const SimpleMaterial* getMaterial() const { return material; }
-    Image* getTexture() const { return texture; }
+    /// BORROW (return): attribute `materialRef`; never deleted by the caller.
+    const SimpleMaterial* getMaterial() const { return materialRef; }
+    /// BORROW (return): attribute `textureRef`; never deleted by the caller.
+    Image* getTexture() const { return textureRef; }
 };
 
 #endif

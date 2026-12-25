@@ -37,6 +37,7 @@ class PatchMesh {
     PatchFrame frame;
     ColorRgb reflectance;
     ColorRgb selfEmittedRadiance;
+    /// OWN: created in the constructor; deleted in the destructor.
     TriangleElement *roots[MAXIMUM_ROOTS];
     int numberOfRoots;
     ArrayList<Vector2Dd> outline;
@@ -45,8 +46,11 @@ class PatchMesh {
     BOOLEAN directlyLit; // Scratch of the level computation
     int sourcePolygonIndex; // -1: not a source
     DiscontinuityTable discontinuities;
+    /// OWN: deleted in `PatchMesh::setLocalMesh`, `PatchMesh::~PatchMesh`.
     LocalMesh *localMesh; // Owned; null without a local pass
-    ClusterNode *clusterNode; // Borrowed from the solver's hierarchy
+    /// ARENA: node of the `ClusterHierarchy` of the solver; the destructor of the node sets this to
+    /// null.
+    ClusterNode *clusterNodeRef; // Borrowed from the solver's hierarchy
 
     // Not copyable: declared, not defined
     PatchMesh(const PatchMesh &);
@@ -58,9 +62,10 @@ class PatchMesh {
     @param inFaceIndex the face of the patch in the table
     @param inMaterialId identifier of the material of the patch, -1 for none
     @param inIndex position of the patch in the method's patch table
-    @param nextElementId id of the next element; advanced by the roots created
+    @param nextElementIdRef id of the next element; advanced by the roots created
     */
-    PatchMesh(const GalerkinFaceTable &faces, int inFaceIndex, int inMaterialId, int inIndex, int *nextElementId);
+    /// BORROW: `nextElementIdRef`: valid during the call; never deleted here.
+    PatchMesh(const GalerkinFaceTable &faces, int inFaceIndex, int inMaterialId, int inIndex, int *nextElementIdRef);
     ~PatchMesh();
 
     const PlanarFace &getFace() const;
@@ -73,6 +78,7 @@ class PatchMesh {
     const ColorRgb &getReflectance() const;
     const ColorRgb &getSelfEmittedRadiance() const;
     int getNumberOfRoots() const;
+    /// ARENA (return): element of the tree of its `PatchMesh`; deleted with the patch mesh.
     TriangleElement *getRoot(int i) const;
     const ArrayList<Vector2Dd> &getOutline() const;
     double getSize() const;
@@ -85,24 +91,31 @@ class PatchMesh {
     void setSourcePolygonIndex(int index);
 
     const DiscontinuityTable &getDiscontinuities() const;
+    /// BORROW (return): address of `discontinuities`; never deleted by the caller.
     DiscontinuityTable *getDiscontinuitiesForUpdate();
 
     /** Length tolerance in the frame of the patch, relative to its size */
     double getLengthTolerance() const;
 
     /** The local pass of the last iteration, or null */
+    /// BORROW (return): attribute `localMesh`; never deleted by the caller.
     const LocalMesh *getLocalMesh() const;
+    /// BORROW (return): attribute `localMesh`; never deleted by the caller.
     LocalMesh *getLocalMeshForUpdate();
+    /// ARENA (return): node of the `ClusterHierarchy` of the solver; deleted with the hierarchy.
     ClusterNode *getClusterNode() const;
-    void setClusterNode(ClusterNode *node);
+    /// ARENA: `nodeRef`: node of the `ClusterHierarchy` of the solver; deleted with the hierarchy.
+    void setClusterNode(ClusterNode *nodeRef);
 
     /** Replaces the local mesh (taking it) */
+    /// OWN: `value`: ownership passes to `localMesh`; deleted when replaced or in the destructor.
     void setLocalMesh(LocalMesh *value);
 
     /** Gives every root element the segments of the patch that cross it */
     void assignSegmentsToRoots();
 
     /** The leaf at the point of the frame, the nearest root's when the point is outside by rounding */
+    /// ARENA (return): element of the tree of its `PatchMesh`; deleted with the patch mesh.
     const TriangleElement *leafAt(const Vector2Dd &point) const;
 };
 

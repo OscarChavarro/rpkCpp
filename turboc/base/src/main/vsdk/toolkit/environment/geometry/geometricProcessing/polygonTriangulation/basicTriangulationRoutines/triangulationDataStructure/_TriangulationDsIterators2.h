@@ -31,13 +31,16 @@ public:
   typedef _TriangulationDsEdgeIterator2  EdgeIterator;
 
 private:
-const Tds* dataStructure;
+/// BORROW: triangulation of the caller; must outlive this object; never deleted here.
+const Tds* dataStructureRef;
 FaceIterator pos;
 Edge edge;
 
 public:
-  _TriangulationDsEdgeIterator2(const Tds * tds);
-  _TriangulationDsEdgeIterator2(const Tds* tds, int );
+  /// BORROW: `tdsRef`: kept in attribute `dataStructureRef` (see its owner); never deleted here.
+  _TriangulationDsEdgeIterator2(const Tds * tdsRef);
+  /// BORROW: `tdsRef`: kept in attribute `dataStructureRef` (see its owner); never deleted here.
+  _TriangulationDsEdgeIterator2(const Tds* tdsRef, int );
 
   BOOLEAN  operator==(const EdgeIterator& fi) const ;
   BOOLEAN  operator!=(const EdgeIterator& fi) const {return !(*this== fi);}

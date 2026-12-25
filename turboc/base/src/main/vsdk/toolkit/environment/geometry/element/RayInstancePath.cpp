@@ -23,7 +23,7 @@ BOOLEAN RayInstancePath::setSurfaceIndex(long index)
 }
 long RayInstancePath::getSurfaceIndex() const { return surfaceIndex; }
 BOOLEAN RayInstancePath::appendInstance(const RayInstanceStep& step)
-{ return step.instance != NULL && instances.add(step); }
+{ return step.getInstance() != NULL && instances.add(step); }
 long RayInstancePath::getInstanceCount() const { return instances.size(); }
 BOOLEAN RayInstancePath::getInstance(long index, RayInstanceStep& result) const
 {

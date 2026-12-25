@@ -19,14 +19,15 @@ public:
     Executes one validation criterion derived from the boundary-representation
     invariants discussed in chapters [MANT1988].10, [MANT1988].13, and
     [MANT1988].15.
-    @param solid solid to validate
+    @param solidRef solid to validate
     @param numericContext numeric tolerance context
-    @param msg receives failure details
+    @param msgRef receives failure details
     @return true when the criterion holds
     */
-    virtual BOOLEAN validate(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`, `msgRef`: valid during the call; never deleted here.
+    virtual BOOLEAN validate(PolyhedralBoundedSolid* solidRef,
         const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-        String* msg) = 0;
+        String* msgRef) = 0;
 };
 
 #endif

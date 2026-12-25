@@ -387,11 +387,11 @@ export class Patch {
   */
   public biLinearToUniform(u: number[], v: number[]): void {
     const uv = Patch.parameterScratch;
-    uv.x = u[0]!;
-    uv.y = v[0]!;
+    uv.setX(u[0]!);
+    uv.setY(v[0]!);
     this.face.biLinearToUniform(uv);
-    u[0] = uv.x;
-    v[0] = uv.y;
+    u[0] = uv.x();
+    v[0] = uv.y();
   }
 
   // Holder of the (u, v) the face writes; never escapes a method
@@ -407,8 +407,8 @@ export class Patch {
   public uv(point: Vector3Dd, u: number[], v: number[]): boolean {
     const uv = Patch.parameterScratch;
     const inside = this.face.parameters(point, uv);
-    u[0] = uv.x;
-    v[0] = uv.y;
+    u[0] = uv.x();
+    v[0] = uv.y();
     return inside;
   }
 
@@ -435,8 +435,8 @@ export class Patch {
   public uniformUv(point: Vector3Dd, u: number[], v: number[]): boolean {
     const uv = Patch.parameterScratch;
     const inside = this.face.uniformParameters(point, uv);
-    u[0] = uv.x;
-    v[0] = uv.y;
+    u[0] = uv.x();
+    v[0] = uv.y();
     return inside;
   }
 }

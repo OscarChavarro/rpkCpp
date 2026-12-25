@@ -34,10 +34,11 @@ static double parseDouble(const String& text);
 C++ port note: returns false instead of throwing, for the code that must
 also run without exceptions (Turbo C++ 3.0)
 @param text text with a decimal number
-@param outValue the number, unchanged if the text is not valid
+@param outValueRef the number, unchanged if the text is not valid
 @return false if the text is not a number
 */
-static BOOLEAN parseDouble(const String& text, double* outValue);
+/// BORROW: `outValueRef`: valid during the call; never deleted here.
+static BOOLEAN parseDouble(const String& text, double* outValueRef);
 
 /**
 Emulation of `Double.toString`: the shortest decimal text that reads

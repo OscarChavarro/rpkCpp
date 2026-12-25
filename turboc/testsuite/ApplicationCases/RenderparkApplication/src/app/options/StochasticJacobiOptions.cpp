@@ -3,29 +3,29 @@
 #include "app/options/StochasticJacobiOptions.h"
 
 const CommandLineChoice StochasticJacobiOptions::SEQUENCES[] = {
-    {"pseudo-random", (int)(RANDOM), "drand48 pseudo-random numbers"},
-    {"halton", (int)(HALTON), "Halton quasi-random sequence"},
-    {"niederreiter", (int)(NIEDERREITER), "Niederreiter quasi-random sequence"}
+    CommandLineChoice("pseudo-random", (int)(RANDOM), "drand48 pseudo-random numbers"),
+    CommandLineChoice("halton", (int)(HALTON), "Halton quasi-random sequence"),
+    CommandLineChoice("niederreiter", (int)(NIEDERREITER), "Niederreiter quasi-random sequence")
 };
 
 const CommandLineChoice StochasticJacobiOptions::APPROXIMATIONS[] = {
-    {"constant", (int)(CONSTANT), "Constant radiance"},
-    {"linear", (int)(LINEAR), "Linear radiance"},
-    {"bilinear", (int)(BI_LINEAR), "Bilinear radiance"},
-    {"quadratic", (int)(QUADRATIC), "Quadratic radiance"},
-    {"cubic", (int)(CUBIC), "Cubic radiance"}
+    CommandLineChoice("constant", (int)(CONSTANT), "Constant radiance"),
+    CommandLineChoice("linear", (int)(LINEAR), "Linear radiance"),
+    CommandLineChoice("bilinear", (int)(BI_LINEAR), "Bilinear radiance"),
+    CommandLineChoice("quadratic", (int)(QUADRATIC), "Quadratic radiance"),
+    CommandLineChoice("cubic", (int)(CUBIC), "Cubic radiance")
 };
 
 const CommandLineChoice StochasticJacobiOptions::CLUSTERING_MODES[] = {
-    {"none", (int)(NO_CLUSTERING), "No clusters"},
-    {"isotropic", (int)(ISOTROPIC_CLUSTERING), "Isotropic clusters"},
-    {"oriented", (int)(ORIENTED_CLUSTERING), "Oriented clusters"}
+    CommandLineChoice("none", (int)(NO_CLUSTERING), "No clusters"),
+    CommandLineChoice("isotropic", (int)(ISOTROPIC_CLUSTERING), "Isotropic clusters"),
+    CommandLineChoice("oriented", (int)(ORIENTED_CLUSTERING), "Oriented clusters")
 };
 
 const CommandLineChoice StochasticJacobiOptions::DISPLAYS[] = {
-    {"total-radiance", (int)(SHOW_TOTAL_RADIANCE), "Total radiance"},
-    {"indirect-radiance", (int)(SHOW_INDIRECT_RADIANCE), "Indirect radiance"},
-    {"importance", (int)(SHOW_IMPORTANCE), "View importance"}
+    CommandLineChoice("total-radiance", (int)(SHOW_TOTAL_RADIANCE), "Total radiance"),
+    CommandLineChoice("indirect-radiance", (int)(SHOW_INDIRECT_RADIANCE), "Indirect radiance"),
+    CommandLineChoice("importance", (int)(SHOW_IMPORTANCE), "View importance")
 };
 
 StochasticJacobiOptions::StochasticJacobiOptions(const ChoiceOption &radianceMethod, int stochasticJacobiValue):

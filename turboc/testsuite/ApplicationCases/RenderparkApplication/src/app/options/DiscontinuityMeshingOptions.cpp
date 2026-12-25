@@ -1,25 +1,25 @@
 #include "app/options/DiscontinuityMeshingOptions.h"
 
 const CommandLineChoice DiscontinuityMeshingOptions::DISCONTINUITY_MODES[] = {
-    {"none", DiscontinuityMeshingConfiguration::NO_DISCONTINUITIES, "Bisection only"},
-    {"d0", DiscontinuityMeshingConfiguration::CONTACT_DISCONTINUITIES, "Contact lines only"},
-    {"events", DiscontinuityMeshingConfiguration::EVENT_DISCONTINUITIES,
-        "Contact lines and the EV and VE events of the sources"}
+    CommandLineChoice("none", DiscontinuityMeshingConfiguration::NO_DISCONTINUITIES, "Bisection only"),
+    CommandLineChoice("d0", DiscontinuityMeshingConfiguration::CONTACT_DISCONTINUITIES, "Contact lines only"),
+    CommandLineChoice("events", DiscontinuityMeshingConfiguration::EVENT_DISCONTINUITIES,
+        "Contact lines and the EV and VE events of the sources")
 };
 
 const CommandLineChoice DiscontinuityMeshingOptions::LOCAL_PASSES[] = {
-    {"none", DiscontinuityMeshingConfiguration::NO_LOCAL_PASS, "No local pass: the radiance of the elements"},
-    {"delaunay", DiscontinuityMeshingConfiguration::DELAUNAY_LOCAL_PASS, "Constrained Delaunay triangulation"},
-    {"conforming", DiscontinuityMeshingConfiguration::CONFORMING_LOCAL_PASS, "Conforming Delaunay triangulation"},
-    {"refined", DiscontinuityMeshingConfiguration::REFINED_LOCAL_PASS, "Delaunay refinement"}
+    CommandLineChoice("none", DiscontinuityMeshingConfiguration::NO_LOCAL_PASS, "No local pass: the radiance of the elements"),
+    CommandLineChoice("delaunay", DiscontinuityMeshingConfiguration::DELAUNAY_LOCAL_PASS, "Constrained Delaunay triangulation"),
+    CommandLineChoice("conforming", DiscontinuityMeshingConfiguration::CONFORMING_LOCAL_PASS, "Conforming Delaunay triangulation"),
+    CommandLineChoice("refined", DiscontinuityMeshingConfiguration::REFINED_LOCAL_PASS, "Delaunay refinement")
 };
 
 const CommandLineChoice DiscontinuityMeshingOptions::SHADINGS[] = {
-    {"a", DiscontinuityMeshingConfiguration::SHADING_A, "Radiance of the elements at the nodes"},
-    {"b", DiscontinuityMeshingConfiguration::SHADING_B,
-        "Point form factors to the sources of the links, times their visible fractions"},
-    {"d", DiscontinuityMeshingConfiguration::SHADING_D,
-        "As b, with the visibility of the discontinuity sources sampled at the nodes"}
+    CommandLineChoice("a", DiscontinuityMeshingConfiguration::SHADING_A, "Radiance of the elements at the nodes"),
+    CommandLineChoice("b", DiscontinuityMeshingConfiguration::SHADING_B,
+        "Point form factors to the sources of the links, times their visible fractions"),
+    CommandLineChoice("d", DiscontinuityMeshingConfiguration::SHADING_D,
+        "As b, with the visibility of the discontinuity sources sampled at the nodes")
 };
 
 DiscontinuityMeshingOptions::DiscontinuityMeshingOptions(

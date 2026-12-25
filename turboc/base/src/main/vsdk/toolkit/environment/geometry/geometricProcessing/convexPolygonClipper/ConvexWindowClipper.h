@@ -21,7 +21,8 @@ class ConvexWindowClipper {
 
   public:
     static ScreenPolygon clipToHalfSpace(const ScreenPolygon &polygon, const HomogeneousHalfSpace &halfSpace);
-    static ScreenPolygon clipToHalfSpaces(const ScreenPolygon &polygon, const HomogeneousHalfSpace *halfSpaces, int numberOfHalfSpaces);
+    /// BORROW: `halfSpacesRef`: valid during the call; never deleted here.
+    static ScreenPolygon clipToHalfSpaces(const ScreenPolygon &polygon, const HomogeneousHalfSpace *halfSpacesRef, int numberOfHalfSpaces);
 };
 
 #endif

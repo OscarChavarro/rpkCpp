@@ -16,10 +16,11 @@ inline int _naturalOrderValueLess(const A& a, const B& b)
 /* Turbo compares only offsets with the built-in far-pointer operator<.
  * Ordered containers need a total order that also distinguishes selectors,
  * matching the pointer identity used by cpp's std::set/std::map. */
+/// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
 template <class T>
-inline int _naturalOrderValueLess(T* a, T* b)
+inline int _naturalOrderValueLess(T* aRef, T* bRef)
 {
-    return (unsigned long)a < (unsigned long)b;
+    return (unsigned long)aRef < (unsigned long)bRef;
 }
 #endif
 

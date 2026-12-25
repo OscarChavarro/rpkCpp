@@ -38,6 +38,7 @@ public:
   virtual ~_NullMeshVisitor() {}
 
   /** New visitor with the same state. See `_MeshVisitorCopy`. */
+  /// OWN (return): new object; the caller deletes it.
   virtual _NullMeshVisitor* clone() const { return new _NullMeshVisitor(*this); }
 
   virtual _NullMeshVisitor& previousLevel()
@@ -66,6 +67,7 @@ public:
  */
 class _MeshVisitorCopy
 {
+  /// OWN: deleted in `_MeshVisitorCopy::~_MeshVisitorCopy`.
   _NullMeshVisitor* visitor;
 
   _MeshVisitorCopy(const _MeshVisitorCopy&);

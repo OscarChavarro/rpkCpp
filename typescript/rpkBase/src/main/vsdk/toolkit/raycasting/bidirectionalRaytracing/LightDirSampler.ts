@@ -46,27 +46,27 @@ export class LightDirSampler extends Sampler {
     }
     const emittedRadiance: ColorRgb[] = [];
     dir = thisNode.hit.getMaterial()!.emissionSample(lightContext, ScatteringComponent.DIFFUSE, x1, x2, emittedRadiance, pdfDir);
-    thisNode.bsdfEval.set(emittedRadiance[0]!.getR(), emittedRadiance[0]!.getG(), emittedRadiance[0]!.getB());
+    thisNode.getBsdfEval().set(emittedRadiance[0]!.getR(), emittedRadiance[0]!.getG(), emittedRadiance[0]!.getB());
 
     if (pdfDir[0]! < epsilon) {
       return false;
     }
 
-    thisNode.rayType = PathRayType.STARTS;
+    thisNode.setRayType(PathRayType.STARTS);
     newNode.inBsdf = thisNode.outBsdf;
 
     if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0]!, epsilon)) {
-      thisNode.rayType = PathRayType.STOPS;
+      thisNode.setRayType(PathRayType.STOPS);
       return false;
     }
 
     thisNode.bsdfComp.Clear();
-    thisNode.bsdfComp.Fill(thisNode.bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
+    thisNode.bsdfComp.Fill(thisNode.getBsdfEval(), ScatteringComponent.REFLECTION_DIFFUSE);
 
-    thisNode.usedComponents = 0;
-    newNode.accUsedComponents = thisNode.accUsedComponents | thisNode.usedComponents;
+    thisNode.setUsedComponents(0);
+    newNode.setAccUsedComponents(thisNode.getAccUsedComponents() | thisNode.getUsedComponents());
 
-    newNode.accumulatedRussianRouletteFactors = thisNode.accumulatedRussianRouletteFactors;
+    newNode.setAccumulatedRussianRouletteFactors(thisNode.getAccumulatedRussianRouletteFactors());
 
     return true;
   }
@@ -109,7 +109,7 @@ export class LightDirSampler extends Sampler {
       return 0.0;
     }
 
-    const cosA = -outDir.dotProduct(newNode.normal);
+    const cosA = -outDir.dotProduct(newNode.getNormal());
 
     const pdf = PathVertex.areaDensity(pdfDir, cosA, dist2);
     if (probabilityDensityFunction !== null && probabilityDensityFunction.length > 0) {

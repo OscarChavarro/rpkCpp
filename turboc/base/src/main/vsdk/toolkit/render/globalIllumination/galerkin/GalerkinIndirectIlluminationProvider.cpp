@@ -7,10 +7,10 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/GalerkinIndirectIlluminationProvider.h"
 
 GalerkinIndirectIlluminationProvider::GalerkinIndirectIlluminationProvider(
-    const GalerkinState *inGalerkinState,
-    const GalerkinFaceLocator *inFaceLocator):
-    galerkinState(inGalerkinState),
-    faceLocator(inFaceLocator)
+    const GalerkinState *inGalerkinStateRef,
+    const GalerkinFaceLocator *inFaceLocatorRef):
+    galerkinStateRef(inGalerkinStateRef),
+    faceLocatorRef(inFaceLocatorRef)
 {
 }
 
@@ -28,33 +28,37 @@ GalerkinIndirectIlluminationProvider::irradianceOverPi(const double radiance, co
 
 ColorRgb
 GalerkinIndirectIlluminationProvider::evaluateIrradiance(const IndirectIlluminationQuery &query) const {
-    if ( galerkinState == NULL || faceLocator == NULL || query.getHit() == NULL
-      || galerkinState->getFaces() == NULL ) {
+    if ( galerkinStateRef == NULL || faceLocatorRef == NULL || query.getHit() == NULL
+      || galerkinStateRef->getFaces() == NULL ) {
         return ColorRgb(0.0, 0.0, 0.0);
     }
-    const int faceIndex = faceLocator->locateFace(query);
-    if ( faceIndex < 0 || faceIndex >= galerkinState->getFaces()->getNumberOfFaces() ) {
+    const int faceIndex = faceLocatorRef->locateFace(query);
+    if ( faceIndex < 0 || faceIndex >= galerkinStateRef->getFaces()->getNumberOfFaces() ) {
         return ColorRgb(0.0, 0.0, 0.0);
     }
-    GalerkinElement *topLevelElement = galerkinState->topLevelElementOrNull(faceIndex);
-    if ( topLevelElement == NULL ) {
+    /// BORROW: result of `GalerkinState::topLevelElementOrNull`; valid in this function; never
+    /// deleted here.
+    GalerkinElement *topLevelElementRef = galerkinStateRef->topLevelElementOrNull(faceIndex);
+    if ( topLevelElementRef == NULL ) {
         return ColorRgb(0.0, 0.0, 0.0);
     }
 
     double u;
     double v;
-    galerkinState->getFaces()->getFace(faceIndex).uniformParameters(query.getHit()->point, &u, &v);
-    const GalerkinElement *leaf = topLevelElement->regularLeafAtPoint(&u, &v);
-    const ColorRgb radiance = GalerkinBasis::radianceAtPoint(leaf, leaf->getRadiance(), u, v);
-    const ColorRgb &emitted = topLevelElement->getEd();
-    const ColorRgb &reflectance = topLevelElement->getRd();
+    galerkinStateRef->getFaces()->getFace(faceIndex).uniformParameters(query.getHit()->getPoint(), &u, &v);
+    /// BORROW: result of `GalerkinElement::regularLeafAtPoint`; valid in this function; never
+    /// deleted here.
+    const GalerkinElement *leafRef = topLevelElementRef->regularLeafAtPoint(&u, &v);
+    const ColorRgb radiance = GalerkinBasis::radianceAtPoint(leafRef, leafRef->getRadiance(), u, v);
+    const ColorRgb &emitted = topLevelElementRef->getEd();
+    const ColorRgb &reflectance = topLevelElementRef->getRd();
 
     ColorRgb irradiance(
         irradianceOverPi(radiance.getR(), emitted.getR(), reflectance.getR()),
         irradianceOverPi(radiance.getG(), emitted.getG(), reflectance.getG()),
         irradianceOverPi(radiance.getB(), emitted.getB(), reflectance.getB()));
-    if ( galerkinState->useAmbientRadiance ) {
-        irradiance = irradiance.add(galerkinState->ambientRadiance);
+    if ( galerkinStateRef->getUseAmbientRadiance() ) {
+        irradiance = irradiance.add(galerkinStateRef->getAmbientRadiance());
     }
     return irradiance;
 }

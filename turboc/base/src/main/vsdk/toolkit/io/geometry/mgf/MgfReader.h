@@ -16,26 +16,33 @@ The scene goes to a `MgfSceneBuilder`, in input order.
 */
 class MgfReader {
   private:
-    static int parseCurrentLine(_MgfReaderState *state);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int parseCurrentLine(_MgfReaderState *stateRef);
 
   public:
     /**
     Reads one MGF stream; included files come from the resolver.
-    @param source the scene, positioned at its start (not owned)
+    @param sourceRef the scene, positioned at its start (not owned)
     @param sourceName the name of the scene, for diagnostics and to resolve
     the names of included files
-    @param includes opens the files of "i" entities; NULL when there is
+    @param includesRef opens the files of "i" entities; NULL when there is
     none (an "i" entity is then an error)
     @return MGF_OK or the first error, already reported
     */
+    /// BORROW: `sourceRef`: data of the caller, valid during the read; never deleted here.
+    /// BORROW: `includesRef`: resolver of the caller, or null; valid during the read; never deleted
+    /// here.
+    /// BORROW: `builderRef`: scene builder of the caller; valid during the read; never deleted
+    /// here.
     static int read(
-        PersistenceElement *source,
+        PersistenceElement *sourceRef,
         const String &sourceName,
-        MgfIncludeResolver *includes,
+        MgfIncludeResolver *includesRef,
         const MgfReaderConfiguration &configuration,
-        MgfSceneBuilder *builder);
+        MgfSceneBuilder *builderRef);
 
-    static int handleIncludedFile(const ArrayList<String> &av, _MgfReaderState *state);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int handleIncludedFile(const ArrayList<String> &av, _MgfReaderState *stateRef);
 };
 
 #endif

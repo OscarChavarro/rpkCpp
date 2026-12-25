@@ -5,8 +5,10 @@
 
 class _MgfColorEntitySupport {
   public:
-    static void initColorContextTables(_MgfReaderState *state);
-    static int handleColorEntity(const ArrayList<String> &av, _MgfReaderState *state);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static void initColorContextTables(_MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int handleColorEntity(const ArrayList<String> &av, _MgfReaderState *stateRef);
 };
 
 #endif

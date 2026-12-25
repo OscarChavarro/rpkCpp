@@ -8,8 +8,9 @@ class PolyhedralBoundedSolid;
 
 class PolyhedralBoundedSolidPredicates {
 public:
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
     static BOOLEAN isPointInside(
-        PolyhedralBoundedSolid* solid,
+        PolyhedralBoundedSolid* solidRef,
         const Vector3Dd& point);
 
     /**
@@ -18,20 +19,22 @@ public:
     the face, and inside the face polygon with that tolerance), otherwise
     `INSIDE` or `OUTSIDE` as decided by the robust `isPointInside`.
 
-    @param solid the solid to test against (object-space geometry)
+    @param solidRef the solid to test against (object-space geometry)
     @param point the query point, in the solid's object space
     @param distanceTolerance distance to the boundary under which the point
     is classified as `LIMIT` (the numeric tolerance of the solid is used if
     it is larger)
     @return Geometry::INSIDE, Geometry::OUTSIDE or Geometry::LIMIT
     */
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
     static int classifyPoint(
-        PolyhedralBoundedSolid* solid,
+        PolyhedralBoundedSolid* solidRef,
         const Vector3Dd& point,
         double distanceTolerance);
 
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
     static int quantitativeInvisibility(
-        PolyhedralBoundedSolid* solid,
+        PolyhedralBoundedSolid* solidRef,
         const Vector3Dd& eye,
         const Vector3Dd& point);
 
@@ -42,8 +45,9 @@ private:
         ON_SURFACE = 2
     };
 
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
     static int classifyOnSegment(
-        PolyhedralBoundedSolid* solid,
+        PolyhedralBoundedSolid* solidRef,
         const Vector3Dd& from,
         const Vector3Dd& to,
         const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& context);

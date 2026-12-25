@@ -67,8 +67,9 @@ enum {
 Splits the magnitude of a finite number in its 53 bit significand, as four
 digits of 16 bits, and the exponent of its unit.
 */
+/// BORROW: `digitsRef`: valid during the call; never deleted here.
 static void
-fmaSplit(double value, unsigned long digits[4], int &exponent)
+fmaSplit(double value, unsigned long digitsRef[4], int &exponent)
 {
     double significand = ldexp(frexp(Math::abs(value), &exponent), 53);
     exponent -= 53;
@@ -76,7 +77,7 @@ fmaSplit(double value, unsigned long digits[4], int &exponent)
     for ( i = 0; i < 4; i++ ) {
         // Exact: the quotient by a power of two and its floor
         const double high = ::floor(significand / 65536.0);
-        digits[i] = (unsigned long)(significand - high * 65536.0);
+        digitsRef[i] = (unsigned long)(significand - high * 65536.0);
         significand = high;
     }
 }
@@ -84,39 +85,42 @@ fmaSplit(double value, unsigned long digits[4], int &exponent)
 /**
 Adds digit * 2^exponent to the fixed point number.
 */
+/// BORROW: `numberRef`: valid during the call; never deleted here.
 static void
-fmaAccumulate(unsigned short *number, unsigned long digit, int exponent)
+fmaAccumulate(unsigned short *numberRef, unsigned long digit, int exponent)
 {
     const int shift = exponent - FMA_LOWEST_EXPONENT;
     int i = shift / 16;
     unsigned long carry = (digit << (shift % 16)) & 0xffffUL;
     const unsigned long next = shift % 16 == 0 ? 0UL :
         digit >> (16 - shift % 16);
-    carry += number[i];
-    number[i] = (unsigned short)(carry & 0xffffUL);
+    carry += numberRef[i];
+    numberRef[i] = (unsigned short)(carry & 0xffffUL);
     carry = (carry >> 16) + next;
     for ( i++; carry != 0; i++ ) {
-        carry += number[i];
-        number[i] = (unsigned short)(carry & 0xffffUL);
+        carry += numberRef[i];
+        numberRef[i] = (unsigned short)(carry & 0xffffUL);
         carry >>= 16;
     }
 }
 
+/// BORROW: `numberRef`: valid during the call; never deleted here.
 static int
-fmaBit(const unsigned short *number, int bit)
+fmaBit(const unsigned short *numberRef, int bit)
 {
-    return (number[bit / 16] >> (bit % 16)) & 1;
+    return (numberRef[bit / 16] >> (bit % 16)) & 1;
 }
 
 /**
 @return the binary64 number closest to the magnitude of the fixed point
 number, that is not zero
 */
+/// BORROW: `numberRef`: valid during the call; never deleted here.
 static double
-fmaRound(const unsigned short *number)
+fmaRound(const unsigned short *numberRef)
 {
     int top = 16 * FMA_DIGITS - 1;
-    while ( !fmaBit(number, top) ) {
+    while ( !fmaBit(numberRef, top) ) {
         top--;
     }
     // Last bit of the result: the one of the subnormal numbers is fixed
@@ -127,12 +131,12 @@ fmaRound(const unsigned short *number)
     double significand = 0.0;
     int i;
     for ( i = top; i >= last; i-- ) {
-        significand = 2.0 * significand + fmaBit(number, i);
+        significand = 2.0 * significand + fmaBit(numberRef, i);
     }
-    if ( fmaBit(number, last - 1) ) {
-        BOOLEAN roundUp = fmaBit(number, last) != 0;
+    if ( fmaBit(numberRef, last - 1) ) {
+        BOOLEAN roundUp = fmaBit(numberRef, last) != 0;
         for ( i = 0; !roundUp && i < last - 1; i++ ) {
-            roundUp = fmaBit(number, i) != 0;
+            roundUp = fmaBit(numberRef, i) != 0;
         }
         if ( roundUp ) {
             significand += 1.0;

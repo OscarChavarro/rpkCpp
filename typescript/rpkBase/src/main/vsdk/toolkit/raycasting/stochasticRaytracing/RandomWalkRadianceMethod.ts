@@ -193,8 +193,8 @@ a survival stochasticJacobiProbability function
 
   private static randomWalkRadiosityGetSelfEmittedRadiance(elem: StochasticRadiosityElement): ColorRgbMutable[] {
     Coefficientsmcrad.stochasticRadiosityClearCoefficients(RandomWalkRadianceMethod.selfEmittedRadiance, elem.basis);
-    const ed = McradP.topLevelStochasticRadiosityElement(elem.patch as Patch).Ed;
-    RandomWalkRadianceMethod.selfEmittedRadiance[0]!.set(ed.r, ed.g, ed.b);
+    const ed = McradP.topLevelStochasticRadiosityElement(elem.patch as Patch).getEd();
+    RandomWalkRadianceMethod.selfEmittedRadiance[0]!.set(ed.getRed(), ed.getGreen(), ed.getBlue());
     return RandomWalkRadianceMethod.selfEmittedRadiance;
   }
 
@@ -205,16 +205,16 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
     for (let i = 0; scenePatches !== null && i < scenePatches.size(); i++) {
       const patch = scenePatches.get(i);
       const newSourceRadiance = new ColorRgbMutable();
-      const rho = McradP.topLevelStochasticRadiosityElement(patch).Rd;
+      const rho = McradP.topLevelStochasticRadiosityElement(patch).getRd();
 
       newSourceRadiance.setMonochrome(1.0);
       newSourceRadiance.subtract(newSourceRadiance, rho);
       newSourceRadiance.selfScalarProduct(StochasticRelaxation.activeState().controlRadiance);
       newSourceRadiance.subtract(McradP.topLevelStochasticRadiosityElement(patch).sourceRad, newSourceRadiance);
       McradP.topLevelStochasticRadiosityElement(patch).sourceRad.set(
-        newSourceRadiance.red,
-        newSourceRadiance.green,
-        newSourceRadiance.blue
+        newSourceRadiance.getRed(),
+        newSourceRadiance.getGreen(),
+        newSourceRadiance.getBlue()
       );
     }
   }
@@ -285,7 +285,7 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
       const vOut = [0.0];
       let r = 1.0;
       const patch = node.patch as Patch;
-      const Rd = McradP.topLevelStochasticRadiosityElement(patch).Rd;
+      const Rd = McradP.topLevelStochasticRadiosityElement(patch).getRd();
       accumPow.scalarProduct(accumPow, Rd);
 
       patch.uniformUv(node.inPoint, uin, vin);
@@ -402,7 +402,7 @@ Determines control radiosity value for collision gathering estimator
     for (let i = 0; scenePatches !== null && i < scenePatches.size(); i++) {
       const patch = scenePatches.get(i);
       const absorb = new ColorRgbMutable();
-      const rho = McradP.topLevelStochasticRadiosityElement(patch).Rd;
+      const rho = McradP.topLevelStochasticRadiosityElement(patch).getRd();
       const Ed = McradP.topLevelStochasticRadiosityElement(patch).sourceRad;
       const num = new ColorRgbMutable();
       const denominator = new ColorRgbMutable();
@@ -420,7 +420,7 @@ Determines control radiosity value for collision gathering estimator
     cr.divide(c1, c2);
     System.err.printf("Control radiosity value = ");
     cr.print(System.err);
-    System.err.printf(", luminosity = %g\n", StochasticRelaxation.activeState().toneMapOptions!.getColorSpace().spectrumLuminance(cr.red, cr.green, cr.blue));
+    System.err.printf(", luminosity = %g\n", StochasticRelaxation.activeState().toneMapOptions!.getColorSpace().spectrumLuminance(cr.getRed(), cr.getGreen(), cr.getBlue()));
 
     return cr;
   }
@@ -435,9 +435,9 @@ Determines control radiosity value for collision gathering estimator
     }
     const lastNodeIndex = path.numberOfNodes - 1;
     let accumRad = new ColorRgbMutable(
-      McradP.topLevelStochasticRadiosityElement(path.nodes![lastNodeIndex]!.patch as Patch).sourceRad.r,
-      McradP.topLevelStochasticRadiosityElement(path.nodes![lastNodeIndex]!.patch as Patch).sourceRad.g,
-      McradP.topLevelStochasticRadiosityElement(path.nodes![lastNodeIndex]!.patch as Patch).sourceRad.b
+      McradP.topLevelStochasticRadiosityElement(path.nodes![lastNodeIndex]!.patch as Patch).sourceRad.getRed(),
+      McradP.topLevelStochasticRadiosityElement(path.nodes![lastNodeIndex]!.patch as Patch).sourceRad.getGreen(),
+      McradP.topLevelStochasticRadiosityElement(path.nodes![lastNodeIndex]!.patch as Patch).sourceRad.getBlue()
     );
     for (let n = lastNodeIndex - 1; n >= 0; n--) {
       const node = path.nodes![n] as StochasticRaytracingPathNode;
@@ -447,7 +447,7 @@ Determines control radiosity value for collision gathering estimator
       const vOut = [0.0];
       let r = 1.0;
       const patch = node.patch as Patch;
-      const Rd = McradP.topLevelStochasticRadiosityElement(patch).Rd;
+      const Rd = McradP.topLevelStochasticRadiosityElement(patch).getRd();
       accumRad.selfScalarProduct(Rd);
 
       patch.uniformUv(node.outpoint, uOut, vOut);
@@ -472,7 +472,7 @@ Determines control radiosity value for collision gathering estimator
           r += basf * dual;
         }
       }
-      McradP.topLevelStochasticRadiosityElement(patch).ng++;
+      McradP.topLevelStochasticRadiosityElement(patch).numberOfGatheredSamples++;
 
       accumRad.scale(r / node.probability);
       accumRad.add(accumRad, McradP.topLevelStochasticRadiosityElement(patch).sourceRad);
@@ -494,9 +494,9 @@ Determines control radiosity value for collision gathering estimator
       McradP.getTopLevelPatchBasis(patch)
     );
 
-    if (McradP.topLevelStochasticRadiosityElement(patch).ng > 0) {
+    if (McradP.topLevelStochasticRadiosityElement(patch).numberOfGatheredSamples > 0) {
       Coefficientsmcrad.stochasticRadiosityScaleCoefficients(
-        (1.0 / McradP.topLevelStochasticRadiosityElement(patch).ng),
+        (1.0 / McradP.topLevelStochasticRadiosityElement(patch).numberOfGatheredSamples),
         McradP.getTopLevelPatchRad(patch),
         McradP.getTopLevelPatchBasis(patch)
       );
@@ -509,12 +509,12 @@ Determines control radiosity value for collision gathering estimator
 
     if (StochasticRelaxation.activeState().constantControlVariate !== 0) {
       const cr = new ColorRgbMutable(
-        StochasticRelaxation.activeState().controlRadiance.red,
-        StochasticRelaxation.activeState().controlRadiance.green,
-        StochasticRelaxation.activeState().controlRadiance.blue
+        StochasticRelaxation.activeState().controlRadiance.getRed(),
+        StochasticRelaxation.activeState().controlRadiance.getGreen(),
+        StochasticRelaxation.activeState().controlRadiance.getBlue()
       );
       if (StochasticRelaxation.activeState().indirectOnly !== 0) {
-        const Rd = McradP.topLevelStochasticRadiosityElement(patch).Rd;
+        const Rd = McradP.topLevelStochasticRadiosityElement(patch).getRd();
         cr.scalarProduct(Rd, StochasticRelaxation.activeState().controlRadiance);
       }
       McradP.getTopLevelPatchRad(patch)![0]!.add(McradP.getTopLevelPatchRad(patch)![0]!, cr);
@@ -576,7 +576,7 @@ Determines control radiosity value for collision gathering estimator
       // Keep C++ signature.
     }
     Coefficientsmcrad.stochasticRadiosityCopyCoefficients(elem.getRadiance(), elem.getReceivedRadiance(), elem.basis);
-    elem.sourceRad.set(elem.getReceivedRadiance()![0]!.red, elem.getReceivedRadiance()![0]!.green, elem.getReceivedRadiance()![0]!.blue);
+    elem.sourceRad.set(elem.getReceivedRadiance()![0]!.getRed(), elem.getReceivedRadiance()![0]!.getGreen(), elem.getReceivedRadiance()![0]!.getBlue());
     Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getUnShotRadiance(), elem.basis);
     Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
   }

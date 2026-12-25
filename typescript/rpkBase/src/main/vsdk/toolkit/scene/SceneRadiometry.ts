@@ -78,7 +78,7 @@ export class SceneRadiometry {
       this.averageReflectivity,
     ];
     for (let i = 0; i < colors.length; i++) {
-      values.push(colors[i]!.red, colors[i]!.green, colors[i]!.blue);
+      values.push(colors[i]!.getRed(), colors[i]!.getGreen(), colors[i]!.getBlue());
     }
     return values;
   }

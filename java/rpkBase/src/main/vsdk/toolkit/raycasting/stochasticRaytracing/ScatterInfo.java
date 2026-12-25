@@ -19,12 +19,12 @@ public class ScatterInfo {
     // Were 'flags' last used in the bounce in 'node'
     public boolean
     DoneThisBounce(SimpleRaytracingPathNode node) {
-        return node.usedComponents == flags;
+        return node.getUsedComponents() == flags;
     }
 
     // Were 'flags' used at some previous point in the path
     public boolean
     DoneSomePreviousBounce(SimpleRaytracingPathNode node) {
-        return ((node.accUsedComponents & flags) == flags);
+        return ((node.getAccUsedComponents() & flags) == flags);
     }
 }

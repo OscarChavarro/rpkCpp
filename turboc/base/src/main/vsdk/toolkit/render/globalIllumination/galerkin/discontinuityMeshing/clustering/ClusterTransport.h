@@ -27,12 +27,15 @@ class ClusterTransport {
 
     // File-local functions of the cpp port
     static int sampleCount(const ClusterEndpoint &endpoint);
+    /// ARENA (return): element of the tree of its `PatchMesh`; deleted with the patch mesh.
     static const TriangleElement *sampleTriangle(const ClusterEndpoint &endpoint, int index);
     static double surfaceArea(const ClusterEndpoint &endpoint);
-    static Vector3Dd samplePoint(const TriangleElement *triangle, int index);
+    /// BORROW: `triangleRef`: valid during the call; never deleted here.
+    static Vector3Dd samplePoint(const TriangleElement *triangleRef, int index);
   public:
     ClusterTransport();
-    void evaluate(const ClusterPair &pair, const GalerkinVisibilityQuery *visibilityQuery, WorkerScratch *scratch, double epsilon);
+    /// BORROW: `visibilityQueryRef`, `scratchRef`: valid during the call; never deleted here.
+    void evaluate(const ClusterPair &pair, const GalerkinVisibilityQuery *visibilityQueryRef, WorkerScratch *scratchRef, double epsilon);
     double getFormFactor() const;
     double getMinimumFactor() const;
     double getMaximumFactor() const;

@@ -39,16 +39,25 @@ Axis aligned box of the build. The default box is the "negative box"
 unchanged, so bins and partitions grow without emptiness checks.
 */
 class _BinnedSahBox {
-  public:
+  private:
     double minimum[3];
     double maximum[3];
 
+  public:
     _BinnedSahBox()
     {
         for (int a = 0; a < 3; a++) {
             minimum[a] = 1e30;
             maximum[a] = -1e30;
         }
+    }
+
+    double getMinimum(int axis) const { return minimum[axis]; }
+    double getMaximum(int axis) const { return maximum[axis]; }
+    void setInterval(int axis, double low, double high)
+    {
+        minimum[axis] = low;
+        maximum[axis] = high;
     }
 
     BOOLEAN isEmpty() const
@@ -64,11 +73,12 @@ class _BinnedSahBox {
         }
     }
 
-    void enclosePoint(const double *point)
+    /// BORROW: `pointRef`: valid during the call; never deleted here.
+    void enclosePoint(const double *pointRef)
     {
         for (int a = 0; a < 3; a++) {
-            minimum[a] = point[a] < minimum[a] ? point[a] : minimum[a];
-            maximum[a] = point[a] > maximum[a] ? point[a] : maximum[a];
+            minimum[a] = pointRef[a] < minimum[a] ? pointRef[a] : minimum[a];
+            maximum[a] = pointRef[a] > maximum[a] ? pointRef[a] : maximum[a];
         }
     }
 
@@ -98,19 +108,29 @@ class _BinnedSahBox {
 
 /** Pending node of the top-down build */
 class _BinnedSahBuildTask {
-  public:
+  private:
     int node;
     int first;
     int count;
     int depth;
+
+  public:
+    int getNode() const { return node; }
+    void setNode(int value) { node = value; }
+    int getFirst() const { return first; }
+    void setFirst(int value) { first = value; }
+    int getCount() const { return count; }
+    void setCount(int value) { count = value; }
+    int getDepth() const { return depth; }
+    void setDepth(int value) { depth = value; }
 };
 
 static void
 setNodeBounds(ArrayList<double> &nodeBounds, int node, const _BinnedSahBox &box)
 {
     for (int a = 0; a < 3; a++) {
-        nodeBounds.get(6L * node + a) = box.minimum[a];
-        nodeBounds.get(6L * node + 3 + a) = box.maximum[a];
+        nodeBounds.get(6L * node + a) = box.getMinimum(a);
+        nodeBounds.get(6L * node + 3 + a) = box.getMaximum(a);
     }
 }
 
@@ -137,16 +157,17 @@ addEmptyNode(ArrayList<double> &nodeBounds, ArrayList<int> &nodeLinks)
 
 /** The built nodes, from the scratch to arrays of the allocator of the exact
 size: the arrays are the stored hierarchy, not a buffer */
+/// BORROW: `allocatorRef`: valid during the call; never deleted here.
 static void
-freezeNodes(ArrayAllocator *allocator,
+freezeNodes(ArrayAllocator *allocatorRef,
     const ArrayList<double> &scratchBounds, const ArrayList<int> &scratchLinks,
     ArrayList<double> &nodeBounds, ArrayList<int> &nodeLinks)
 {
-    allocator->allocateFloat64(nodeBounds, scratchBounds.size());
+    allocatorRef->allocateFloat64(nodeBounds, scratchBounds.size());
     for (long int i = 0; i < scratchBounds.size(); i++) {
         nodeBounds.get(i) = scratchBounds.get(i);
     }
-    allocator->allocateInt32(nodeLinks, scratchLinks.size());
+    allocatorRef->allocateInt32(nodeLinks, scratchLinks.size());
     for (long int k = 0; k < scratchLinks.size(); k++) {
         nodeLinks.get(k) = scratchLinks.get(k);
     }
@@ -182,7 +203,7 @@ findSplit(const ArrayList<_BinnedSahBox> &boxes,
         }
         // [WALD2007].3.1 Bins of equal width over the centroid bounds; all
         // three axes are tried, [WALD2007] bins only the widest one.
-        const double lo = centroidBox.minimum[axis];
+        const double lo = centroidBox.getMinimum(axis);
         const double scale = (double)BINS / extent;
 
         // [WALD2007].3.4 Bin updates: count and full 3D bounds per bin,
@@ -244,20 +265,20 @@ BinnedSahStoppingLeafVisitor::~BinnedSahStoppingLeafVisitor()
 }
 
 BinnedSahHierarchy::BinnedSahHierarchy() :
-    arrayAllocator(HeapArrayAllocator::getInstance())
+    arrayAllocatorRef(HeapArrayAllocator::getInstance())
 {
 }
 
 void
-BinnedSahHierarchy::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+BinnedSahHierarchy::setArrayAllocator(ArrayAllocator *inArrayAllocatorRef)
 {
-    arrayAllocator = inArrayAllocator;
+    arrayAllocatorRef = inArrayAllocatorRef;
 }
 
 ArrayAllocator *
 BinnedSahHierarchy::getArrayAllocator() const
 {
-    return arrayAllocator;
+    return arrayAllocatorRef;
 }
 
 int
@@ -284,15 +305,14 @@ BinnedSahHierarchy::build(const ArrayList<double> &boxValues,
     for (i = 0; i < primitiveCount; i++) {
         _BinnedSahBox box;
         for (int a = 0; a < 3; a++) {
-            box.minimum[a] = boxValues.get(6 * i + a);
-            box.maximum[a] = boxValues.get(6 * i + 3 + a);
+            box.setInterval(a, boxValues.get(6 * i + a), boxValues.get(6 * i + 3 + a));
         }
         boxes.add(box);
     }
 
     // [WALD2007].3.6 Nodes and primitive ids in two arrays, at most
     // 2N - 1 nodes, ids initialized to 0, 1, 2, ...
-    arrayAllocator->allocateInt32(primitiveOrder, primitiveCount);
+    arrayAllocatorRef->allocateInt32(primitiveOrder, primitiveCount);
     for (i = 0; i < primitiveCount; i++) {
         primitiveOrder.get(i) = i;
     }
@@ -307,16 +327,16 @@ BinnedSahHierarchy::build(const ArrayList<double> &boxValues,
     addEmptyNode(scratchBounds, scratchLinks);
     if (primitiveCount == 0) {
         // One empty leaf: its negative box never passes the slab test.
-        freezeNodes(arrayAllocator, scratchBounds, scratchLinks, nodeBounds, nodeLinks);
+        freezeNodes(arrayAllocatorRef, scratchBounds, scratchLinks, nodeBounds, nodeLinks);
         return;
     }
 
     ArrayList<_BinnedSahBuildTask> stack;
     _BinnedSahBuildTask task;
-    task.node = 0;
-    task.first = 0;
-    task.count = primitiveCount;
-    task.depth = 1;
+    task.setNode(0);
+    task.setFirst(0);
+    task.setCount(primitiveCount);
+    task.setDepth(1);
     stack.add(task);
 
     ArrayList<int> scratch(primitiveCount);
@@ -328,7 +348,7 @@ BinnedSahHierarchy::build(const ArrayList<double> &boxValues,
         // (recomputed per node instead of tracked while partitioning).
         _BinnedSahBox bounds;
         _BinnedSahBox centroidBox;
-        for (i = task.first; i < task.first + task.count; i++) {
+        for (i = task.getFirst(); i < task.getFirst() + task.getCount(); i++) {
             const _BinnedSahBox &box = boxes.get(primitiveOrder.get(i));
             bounds.enclose(box);
             double c[3];
@@ -337,12 +357,12 @@ BinnedSahHierarchy::build(const ArrayList<double> &boxValues,
             }
             centroidBox.enclosePoint(c);
         }
-        setNodeBounds(scratchBounds, task.node, bounds);
-        setNodeLinks(scratchLinks, task.node, task.first, task.count);
+        setNodeBounds(scratchBounds, task.getNode(), bounds);
+        setNodeLinks(scratchLinks, task.getNode(), task.getFirst(), task.getCount());
 
         // [WALD2007].3.8 Termination a): few primitives. The depth cap is
         // not in [WALD2007]: it bounds the traversal stack.
-        if (task.count <= maximumLeafSize || task.depth >= MAXIMUM_DEPTH) {
+        if (task.getCount() <= maximumLeafSize || task.getDepth() >= MAXIMUM_DEPTH) {
             continue;
         }
 
@@ -350,23 +370,23 @@ BinnedSahHierarchy::build(const ArrayList<double> &boxValues,
         int splitBin = 0;
         double splitCost = 0.0;
         int leftCount = 0;
-        if (findSplit(boxes, primitiveOrder, task.first, task.count,
+        if (findSplit(boxes, primitiveOrder, task.getFirst(), task.getCount(),
                 centroidBox, axis, splitBin, splitCost)) {
-            const double leafCost = (double)task.count * bounds.halfArea();
+            const double leafCost = (double)task.getCount() * bounds.halfArea();
             // [WALD2007].3.8 Termination c): the split costs more than the
             // leaf (only for nodes small enough to stay a leaf).
-            if (splitCost >= leafCost && task.count <= 2 * maximumLeafSize) {
+            if (splitCost >= leafCost && task.getCount() <= 2 * maximumLeafSize) {
                 continue;
             }
             // [WALD2007].3.6 ID list partitioning with a temporary array;
             // stable: members of bins [0, splitBin] first.
-            const double lo = centroidBox.minimum[axis];
+            const double lo = centroidBox.getMinimum(axis);
             const double scale = (double)BIN_COUNT / centroidBox.extent(axis);
             scratch.clear();
-            for (i = task.first; i < task.first + task.count; i++) {
+            for (i = task.getFirst(); i < task.getFirst() + task.getCount(); i++) {
                 const int p = primitiveOrder.get(i);
                 if (binOf(boxes.get(p).centroid(axis), lo, scale) <= splitBin) {
-                    primitiveOrder.get(task.first + leftCount) = p;
+                    primitiveOrder.get(task.getFirst() + leftCount) = p;
                     leftCount++;
                 }
                 else {
@@ -374,35 +394,43 @@ BinnedSahHierarchy::build(const ArrayList<double> &boxValues,
                 }
             }
             for (long int k = 0; k < scratch.size(); k++) {
-                primitiveOrder.get(task.first + leftCount + k) = scratch.get(k);
+                primitiveOrder.get(task.getFirst() + leftCount + k) = scratch.get(k);
             }
         }
         else {
             // Every centroid is the same point: [WALD2007].3.8 b) would make
             // a leaf; the range is split in halves so the leaf size stays
             // bounded.
-            leftCount = task.count / 2;
+            leftCount = task.getCount() / 2;
         }
 
         const int left = addEmptyNode(scratchBounds, scratchLinks);
         addEmptyNode(scratchBounds, scratchLinks);
-        setNodeLinks(scratchLinks, task.node, left, 0);
+        setNodeLinks(scratchLinks, task.getNode(), left, 0);
 
         // Right first, so the left subtree is flattened first (depth first).
         _BinnedSahBuildTask rightTask;
-        rightTask.node = left + 1;
-        rightTask.first = task.first + leftCount;
-        rightTask.count = task.count - leftCount;
-        rightTask.depth = task.depth + 1;
+        rightTask.setNode(left + 1);
+        rightTask.setFirst(task.getFirst() + leftCount);
+        rightTask.setCount(task.getCount() - leftCount);
+        rightTask.setDepth(task.getDepth() + 1);
         stack.add(rightTask);
         _BinnedSahBuildTask leftTask;
-        leftTask.node = left;
-        leftTask.first = task.first;
-        leftTask.count = leftCount;
-        leftTask.depth = task.depth + 1;
+        leftTask.setNode(left);
+        leftTask.setFirst(task.getFirst());
+        leftTask.setCount(leftCount);
+        leftTask.setDepth(task.getDepth() + 1);
         stack.add(leftTask);
     }
-    freezeNodes(arrayAllocator, scratchBounds, scratchLinks, nodeBounds, nodeLinks);
+    freezeNodes(arrayAllocatorRef, scratchBounds, scratchLinks, nodeBounds, nodeLinks);
+}
+
+void
+BinnedSahHierarchy::renumberPrimitives(const ArrayList<int> &primitiveIds)
+{
+    for (long int i = 0; i < primitiveOrder.size(); i++) {
+        primitiveOrder.get(i) = primitiveIds.get(primitiveOrder.get(i));
+    }
 }
 
 // C++ port note: classes of this file (in an unnamed namespace in the cpp
@@ -419,13 +447,14 @@ class _NeverStoppingVisitor {
         visitor.visit(primitive, inOutBestT);
         return FALSE;
     }
-    BOOLEAN visitLeaf(const int *order, int first, int count, double &inOutBestT, long int &entryTests);
+    /// BORROW: `orderRef`: valid during the call; never deleted here.
+    BOOLEAN visitLeaf(const int *orderRef, int first, int count, double &inOutBestT, long int &entryTests);
 };
 
 inline BOOLEAN
-_NeverStoppingVisitor::visitLeaf(const int *order, int first, int count, double &inOutBestT, long int &entryTests)
+_NeverStoppingVisitor::visitLeaf(const int *orderRef, int first, int count, double &inOutBestT, long int &entryTests)
 {
-    return BinnedSahTraversal<_NeverStoppingVisitor>::visitPrimitives(*this, order, first, count, inOutBestT, entryTests);
+    return BinnedSahTraversal<_NeverStoppingVisitor>::visitPrimitives(*this, orderRef, first, count, inOutBestT, entryTests);
 }
 
 /** Adapts the visitor interface that may stop the traversal to the shared loop */
@@ -435,13 +464,14 @@ class _StoppingVisitor {
   public:
     explicit _StoppingVisitor(BinnedSahStoppingLeafVisitor &inVisitor) : visitor(inVisitor) {}
     BOOLEAN visit(int primitive, double &inOutBestT) { return visitor.visit(primitive, inOutBestT); }
-    BOOLEAN visitLeaf(const int *order, int first, int count, double &inOutBestT, long int &entryTests);
+    /// BORROW: `orderRef`: valid during the call; never deleted here.
+    BOOLEAN visitLeaf(const int *orderRef, int first, int count, double &inOutBestT, long int &entryTests);
 };
 
 inline BOOLEAN
-_StoppingVisitor::visitLeaf(const int *order, int first, int count, double &inOutBestT, long int &entryTests)
+_StoppingVisitor::visitLeaf(const int *orderRef, int first, int count, double &inOutBestT, long int &entryTests)
 {
-    return BinnedSahTraversal<_StoppingVisitor>::visitPrimitives(*this, order, first, count, inOutBestT, entryTests);
+    return BinnedSahTraversal<_StoppingVisitor>::visitPrimitives(*this, orderRef, first, count, inOutBestT, entryTests);
 }
 
 BOOLEAN
@@ -455,15 +485,18 @@ BinnedSahHierarchy::traverseClosest(const Ray &ray, BinnedSahLeafVisitor &visito
 
 BOOLEAN
 BinnedSahHierarchy::traverseClosest(const Ray &ray, BinnedSahLeafVisitor &visitor,
-    double &inOutBestT, BinnedSahTraversalWorkspace *workspace, int level) const
+    double &inOutBestT, BinnedSahTraversalWorkspace *workspaceRef, int level) const
 {
     if (nodeLinks.size() == 0 || primitiveOrder.size() == 0) {
         return TRUE;
     }
     // In the heap, not on the stack (32 KB in the DOS programs)
+    /// OWN: deleted in this function.
     BinnedSahTraversalWorkspace *temporary =
-        workspace != NULL ? (BinnedSahTraversalWorkspace *)NULL : new BinnedSahTraversalWorkspace();
-    BinnedSahTraversalWorkspace *scratch = workspace != NULL ? workspace : temporary;
+        workspaceRef != NULL ? (BinnedSahTraversalWorkspace *)NULL : new BinnedSahTraversalWorkspace();
+    /// BORROW: workspace of the caller, or `temporary` when it is null; valid in this function;
+    /// never deleted here.
+    BinnedSahTraversalWorkspace *scratchRef = workspaceRef != NULL ? workspaceRef : temporary;
     // Counted locally, reported once: no shared write per node.
     long int nodeVisits = 0;
     long int entryTests = 0;
@@ -471,8 +504,8 @@ BinnedSahHierarchy::traverseClosest(const Ray &ray, BinnedSahLeafVisitor &visito
     const BOOLEAN completed = BinnedSahTraversal<_NeverStoppingVisitor>::traverseNodes(ArrayListStorage<double>::data(nodeBounds), ArrayListStorage<int>::data(nodeLinks),
         ArrayListStorage<int>::data(primitiveOrder), ray,
         loopVisitor, inOutBestT, nodeVisits, entryTests,
-        scratch->getNodeStack(level), scratch->getDistanceStack(level));
-    RaytraceStatistics::recordInstanceLevelTraversal(scratch->getStatistics(),
+        scratchRef->getNodeStack(level), scratchRef->getDistanceStack(level));
+    RaytraceStatistics::recordInstanceLevelTraversal(scratchRef->getStatistics(),
         nodeVisits, entryTests);
     delete temporary;
     return completed;
@@ -490,20 +523,23 @@ BinnedSahHierarchy::traverse(const Ray &ray, BinnedSahStoppingLeafVisitor &visit
 BOOLEAN
 BinnedSahHierarchy::traverse(const Ray &ray, BinnedSahStoppingLeafVisitor &visitor,
     double &inOutBestT, long int &nodeVisits, long int &entryTests,
-    BinnedSahTraversalWorkspace *workspace, int level) const
+    BinnedSahTraversalWorkspace *workspaceRef, int level) const
 {
     if (nodeLinks.size() == 0 || primitiveOrder.size() == 0) {
         return TRUE;
     }
     // In the heap, not on the stack (32 KB in the DOS programs)
+    /// OWN: deleted in this function.
     BinnedSahTraversalWorkspace *temporary =
-        workspace != NULL ? (BinnedSahTraversalWorkspace *)NULL : new BinnedSahTraversalWorkspace();
-    BinnedSahTraversalWorkspace *scratch = workspace != NULL ? workspace : temporary;
+        workspaceRef != NULL ? (BinnedSahTraversalWorkspace *)NULL : new BinnedSahTraversalWorkspace();
+    /// BORROW: workspace of the caller, or `temporary` when it is null; valid in this function;
+    /// never deleted here.
+    BinnedSahTraversalWorkspace *scratchRef = workspaceRef != NULL ? workspaceRef : temporary;
     _StoppingVisitor loopVisitor(visitor);
     const BOOLEAN completed = BinnedSahTraversal<_StoppingVisitor>::traverseNodes(ArrayListStorage<double>::data(nodeBounds), ArrayListStorage<int>::data(nodeLinks),
         ArrayListStorage<int>::data(primitiveOrder), ray, loopVisitor,
         inOutBestT, nodeVisits, entryTests,
-        scratch->getNodeStack(level), scratch->getDistanceStack(level));
+        scratchRef->getNodeStack(level), scratchRef->getDistanceStack(level));
     delete temporary;
     return completed;
 }

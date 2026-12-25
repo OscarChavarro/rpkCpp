@@ -4,11 +4,11 @@
 
 _MgfMaterialSelection::_MgfMaterialSelection(const String &initialName, BOOLEAN initialSided):
     initialMaterial(new MgfMaterialDefinition(initialName, MgfMaterial(), initialSided)),
-    currentMaterial(NULL),
+    currentMaterialRef(NULL),
     currentMaterialName(),
     definitions()
 {
-    currentMaterial = initialMaterial;
+    currentMaterialRef = initialMaterial;
 }
 
 _MgfMaterialSelection::~_MgfMaterialSelection() {
@@ -20,12 +20,12 @@ _MgfMaterialSelection::~_MgfMaterialSelection() {
 
 const MgfMaterialDefinition *
 _MgfMaterialSelection::getCurrentMaterial() const {
-    return currentMaterial;
+    return currentMaterialRef;
 }
 
 void
-_MgfMaterialSelection::setCurrentMaterial(const MgfMaterialDefinition *material) {
-    currentMaterial = material;
+_MgfMaterialSelection::setCurrentMaterial(const MgfMaterialDefinition *materialRef) {
+    currentMaterialRef = materialRef;
 }
 
 const String &

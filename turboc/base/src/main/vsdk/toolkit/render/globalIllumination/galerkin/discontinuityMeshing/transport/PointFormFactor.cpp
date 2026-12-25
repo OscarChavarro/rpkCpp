@@ -5,11 +5,11 @@ double
 PointFormFactor::toTriangle(
     const Vector3Dd &point,
     const Vector3Dd &normal,
-    const Vector3Dd vertices[3],
+    const Vector3Dd verticesRef[3],
     const Vector3Dd &sourceNormal)
 {
     // The point must be in front of the source
-    if ( sourceNormal.dotProduct(point.subtract(vertices[0])) <= 0.0 ) {
+    if ( sourceNormal.dotProduct(point.subtract(verticesRef[0])) <= 0.0 ) {
         return 0.0;
     }
     // Clip the triangle to the half space in front of the point's tangent plane
@@ -17,8 +17,8 @@ PointFormFactor::toTriangle(
     int n = 0;
     int i;
     for ( i = 0; i < 3; i++ ) {
-        const Vector3Dd &s = vertices[i];
-        const Vector3Dd &t = vertices[(i + 1) % 3];
+        const Vector3Dd &s = verticesRef[i];
+        const Vector3Dd &t = verticesRef[(i + 1) % 3];
         const double fs = normal.dotProduct(s.subtract(point));
         const double ft = normal.dotProduct(t.subtract(point));
         if ( fs >= 0.0 ) {

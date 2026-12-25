@@ -25,14 +25,14 @@ _Triangulation2::
 _Triangulation2()
   : dataStructure()
 {
-  infiniteVertexHandle = dataStructure.insertFirst();
+  infiniteVertexHandleRef = dataStructure.insertFirst();
 }
 
 _Triangulation2::VertexHandle
 _Triangulation2::
 infiniteVertex() const
 {
-  return infiniteVertexHandle;
+  return infiniteVertexHandleRef;
 }
 
 _Triangulation2::VertexHandle
@@ -58,31 +58,31 @@ infiniteTester() const
 
 BOOLEAN
 _Triangulation2::
-isInfinite(FaceHandle f) const
+isInfinite(FaceHandle fRef) const
 {
-  return f->hasVertex(infiniteVertex());
+  return fRef->hasVertex(infiniteVertex());
 }
 
 BOOLEAN
 _Triangulation2::
-isInfinite(VertexHandle v) const
+isInfinite(VertexHandle vRef) const
 {
-  return v == infiniteVertex();
+  return vRef == infiniteVertex();
 }
 
 BOOLEAN
 _Triangulation2::
-isInfinite(FaceHandle f, int i) const
+isInfinite(FaceHandle fRef, int i) const
 {
-  return isInfinite(f->vertex(ccw(i))) ||
-         isInfinite(f->vertex(cw(i)));
+  return isInfinite(fRef->vertex(ccw(i))) ||
+         isInfinite(fRef->vertex(cw(i)));
 }
 
 BOOLEAN
 _Triangulation2::
 isInfinite(const Edge& e) const
 {
-  return isInfinite(e.first,e.second);
+  return isInfinite(e.getFirst(),e.getSecond());
 }
 
 BOOLEAN
@@ -94,49 +94,50 @@ isInfinite(const AllEdgesIterator& ei) const
 
 BOOLEAN
 _Triangulation2::
-isEdge(VertexHandle va, VertexHandle vb, FaceHandle& fr, int & i) const
+isEdge(VertexHandle vaRef, VertexHandle vbRef, FaceHandle& frRef, int & i) const
 {
-  return dataStructure.isEdge(va, vb, fr, i);
+  return dataStructure.isEdge(vaRef, vbRef, frRef, i);
 }
 
 BOOLEAN
 _Triangulation2::
-includesEdge(VertexHandle va, VertexHandle vb,
-             VertexHandle & vbb,
-             FaceHandle& fr, int & i) const
+includesEdge(VertexHandle vaRef, VertexHandle vbRef,
+             VertexHandle & vbbRef,
+             FaceHandle& frRef, int & i) const
 // returns true if the line segment ab contains an edge e of t
 // incident to a, false otherwise
 // if true, vbb becomes the vertex of e distinct from a
 // fr is the face incident to e and e=(fr,i)
 // fr is on the right side of a->b
 {
-  VertexHandle v = NULL;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vRef = NULL;
   _Orientation orient;
   int indv;
-  EdgeCirculator ec = incidentEdges(va), done(ec);
+  EdgeCirculator ec = incidentEdges(vaRef), done(ec);
   if (!ec.isEmpty()) {
     do {
       //find the index of the other vertex of *ec
-      indv = 3 - ((*ec).first)->index(va) - (*ec).second ;
-      v = ((*ec).first)->vertex(indv);
-      if (!isInfinite(v)) {
-        if (v==vb) {
-          vbb = vb;
-          fr=(*ec).first;
-          i= (*ec).second;
+      indv = 3 - ((*ec).getFirst())->index(vaRef) - (*ec).getSecond() ;
+      vRef = ((*ec).getFirst())->vertex(indv);
+      if (!isInfinite(vRef)) {
+        if (vRef==vbRef) {
+          vbbRef = vbRef;
+          frRef=(*ec).getFirst();
+          i= (*ec).getSecond();
           return TRUE;
         }
         else {
-          orient = orientation(va->point(),
-                               vb->point(),
-                               v->point());
+          orient = orientation(vaRef->point(),
+                               vbRef->point(),
+                               vRef->point());
           if((orient==COLLINEAR) &&
-             (collinearBetween (va->point(),
-                                 v->point(),
-                                 vb->point()))) {
-            vbb = v;
-            fr=(*ec).first;
-            i= (*ec).second;
+             (collinearBetween (vaRef->point(),
+                                 vRef->point(),
+                                 vbRef->point()))) {
+            vbbRef = vRef;
+            frRef=(*ec).getFirst();
+            i= (*ec).getSecond();
             return TRUE;
           }
         }
@@ -148,106 +149,112 @@ includesEdge(VertexHandle va, VertexHandle vb,
 
 const _Triangulation2::Point&
 _Triangulation2::
-point(FaceHandle f, int i) const
+point(FaceHandle fRef, int i) const
 {
-  return f->vertex(i)->point();
+  return fRef->vertex(i)->point();
 }
 
 _PlanarSegment
 _Triangulation2::
 segment(const Edge& e) const
 {
-  return _PlanarSegment(e.first->vertex(ccw(e.second))->point(),
-                        e.first->vertex( cw(e.second))->point());
+  return _PlanarSegment(e.getFirst()->vertex(ccw(e.getSecond()))->point(),
+                        e.getFirst()->vertex( cw(e.getSecond()))->point());
 }
 
 _PlanarTriangle
 _Triangulation2::
-triangle(FaceHandle f) const
+triangle(FaceHandle fRef) const
 {
-  return _PlanarTriangle(f->vertex(0)->point(),
-                         f->vertex(1)->point(),
-                         f->vertex(2)->point());
+  return _PlanarTriangle(fRef->vertex(0)->point(),
+                         fRef->vertex(1)->point(),
+                         fRef->vertex(2)->point());
 }
 
 _Triangulation2::VertexHandle
 _Triangulation2::
 insertFirst(const Point& p)
 {
-  VertexHandle v = dataStructure.insertSecond();
-  v->setPoint(p);
-  return v;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vRef = dataStructure.insertSecond();
+  vRef->setPoint(p);
+  return vRef;
 }
 
 _Triangulation2::VertexHandle
 _Triangulation2::
 insertSecond(const Point& p)
 {
-   VertexHandle v = dataStructure.insertDimUp(infiniteVertex(), TRUE);
-   v->setPoint(p);
-   return v;
+   /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+   VertexHandle vRef = dataStructure.insertDimUp(infiniteVertex(), TRUE);
+   vRef->setPoint(p);
+   return vRef;
 }
 
 /** Second case of `insert`: the two faces of the edge are split in two. */
 _Triangulation2::VertexHandle
 _Triangulation2::
-insertInEdge(const Point& p, FaceHandle f,int i)
+insertInEdge(const Point& p, FaceHandle fRef,int i)
 {
-  VertexHandle v = dataStructure.insertInEdge(f,i);
-  v->setPoint(p);
-  return v;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vRef = dataStructure.insertInEdge(fRef,i);
+  vRef->setPoint(p);
+  return vRef;
 }
 
 /** First case of `insert`: the face is split in three. */
 _Triangulation2::VertexHandle
 _Triangulation2::
-insertInFace(const Point& p, FaceHandle f)
+insertInFace(const Point& p, FaceHandle fRef)
 {
-  VertexHandle v= dataStructure.insertInFace(f);
-  v->setPoint(p);
-  return v;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vRef= dataStructure.insertInFace(fRef);
+  vRef->setPoint(p);
+  return vRef;
 }
 
 /** Third case of `insert`. The face is the infinite one that contains the point. */
 _Triangulation2::VertexHandle
 _Triangulation2::
-insertOutsideConvexHull(const Point& p, FaceHandle f)
+insertOutsideConvexHull(const Point& p, FaceHandle fRef)
 {
-  VertexHandle v = NULL;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vRef = NULL;
   if (dimension() == 1)
-    v=insertOutsideConvexHull1(p, f);
+    vRef=insertOutsideConvexHull1(p, fRef);
   else
-    v=insertOutsideConvexHull2(p, f);
+    vRef=insertOutsideConvexHull2(p, fRef);
 
-  v->setPoint(p);
-  return v;
+  vRef->setPoint(p);
+  return vRef;
 }
 
 _Triangulation2::VertexHandle
 _Triangulation2::
-insertOutsideConvexHull1(const Point& p, FaceHandle f)
+insertOutsideConvexHull1(const Point& p, FaceHandle fRef)
 {
-  VertexHandle v=dataStructure.insertInEdge(f, 2);
-  v->setPoint(p);
-  return v;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vRef=dataStructure.insertInEdge(fRef, 2);
+  vRef->setPoint(p);
+  return vRef;
 }
 
 /**
  * Links a point to the edges of the convex hull that it sees, as described in section
  * [BOIS2002].2.1 for the points outside of the hull. `ccwlist` and `cwlist` are the infinite faces
- * of those edges, at each side of `f`. The point is inserted in `f`, and then each one of the
+ * of those edges, at each side of `fRef`. The point is inserted in `fRef`, and then each one of the
  * others is joined to it with a flip.
  */
 _Triangulation2::VertexHandle
 _Triangulation2::
-insertOutsideConvexHull2(const Point& p, FaceHandle f)
+insertOutsideConvexHull2(const Point& p, FaceHandle fRef)
 {
-  int li = f->index(infiniteVertex());
+  int li = fRef->index(infiniteVertex());
 
   ArrayList<FaceHandle> ccwlist;
   ArrayList<FaceHandle> cwlist;
 
-  FaceCirculator fc = incidentFaces(infiniteVertex(), f);
+  FaceCirculator fc = incidentFaces(infiniteVertex(), fRef);
   BOOLEAN done = FALSE;
   while(! done) {
     fc--;
@@ -258,7 +265,7 @@ insertOutsideConvexHull2(const Point& p, FaceHandle f)
     else {done=TRUE;}
   }
 
-  fc = incidentFaces(infiniteVertex(), f);
+  fc = incidentFaces(infiniteVertex(), fRef);
   done = FALSE;
   while(! done){
     fc++;
@@ -269,29 +276,31 @@ insertOutsideConvexHull2(const Point& p, FaceHandle f)
     else {done=TRUE;}
   }
 
-  VertexHandle v = dataStructure.insertInFace(f);
-  v->setPoint(p);
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vRef = dataStructure.insertInFace(fRef);
+  vRef->setPoint(p);
 
-  FaceHandle fh = NULL;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fhRef = NULL;
   long i;
   for(i = 0; i < ccwlist.size(); ++i) {
-    fh = ccwlist.get(i);
-    li = ccw(fh->index(infiniteVertex()));
-    dataStructure.flip( fh, li);
+    fhRef = ccwlist.get(i);
+    li = ccw(fhRef->index(infiniteVertex()));
+    dataStructure.flip( fhRef, li);
   }
 
   for(i = 0; i < cwlist.size(); ++i) {
-    fh = cwlist.get(i);
-    li = cw(fh->index(infiniteVertex()));
-    dataStructure.flip( fh, li);
+    fhRef = cwlist.get(i);
+    li = cw(fhRef->index(infiniteVertex()));
+    dataStructure.flip( fhRef, li);
   }
 
   //reset infiniteVertex()->face();
-  fc = incidentFaces(v);
+  fc = incidentFaces(vRef);
   while( ! isInfinite(fc)) { fc++;}
   infiniteVertex()->setFace(fc);
 
-  return v;
+  return vRef;
 }
 
 /**
@@ -304,15 +313,17 @@ insertOutsideAffineHull(const Point& p)
 {
   BOOLEAN conform = FALSE;
   if (dimension() == 1) {
-    FaceHandle f = (*finiteEdgesBegin()).first;
-    _Orientation orient = orientation( f->vertex(0)->point(),
-                                      f->vertex(1)->point(),
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    FaceHandle fRef = (*finiteEdgesBegin()).getFirst();
+    _Orientation orient = orientation( fRef->vertex(0)->point(),
+                                      fRef->vertex(1)->point(),
                                       p);
     conform = ( orient == COUNTERCLOCKWISE);
   }
-  VertexHandle v = dataStructure.insertDimUp( infiniteVertex(), conform);
-  v->setPoint(p);
-  return v;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vRef = dataStructure.insertDimUp( infiniteVertex(), conform);
+  vRef->setPoint(p);
+  return vRef;
 }
 
 /**
@@ -323,7 +334,7 @@ insertOutsideAffineHull(const Point& p)
  */
 _Triangulation2::VertexHandle
 _Triangulation2::
-insert(const Point& p, LocateType lt, FaceHandle loc, int li)
+insert(const Point& p, LocateType lt, FaceHandle locRef, int li)
   // insert a point p, whose localization is known (lt, f, i)
 {
   if(numberOfVertices() == 0) {
@@ -337,15 +348,15 @@ insert(const Point& p, LocateType lt, FaceHandle loc, int li)
 
   switch(lt) {
   case FACE:
-    return insertInFace(p,loc);
+    return insertInFace(p,locRef);
   case EDGE:
-    return insertInEdge(p,loc,li);
+    return insertInEdge(p,locRef,li);
   case OUTSIDE_CONVEX_HULL:
-    return insertOutsideConvexHull(p,loc);
+    return insertOutsideConvexHull(p,locRef);
   case OUTSIDE_AFFINE_HULL:
    return insertOutsideAffineHull(p);
   case VERTEX:
-    return loc->vertex(li);
+    return locRef->vertex(li);
   }
    // locate step failed
   return (VertexHandle)NULL;
@@ -353,30 +364,30 @@ insert(const Point& p, LocateType lt, FaceHandle loc, int li)
 
 void
 _Triangulation2::
-removeFirst(VertexHandle v)
+removeFirst(VertexHandle vRef)
 {
-  dataStructure.removeSecond(v);
+  dataStructure.removeSecond(vRef);
   return;
 }
 
 void
 _Triangulation2::
-removeSecond(VertexHandle v)
+removeSecond(VertexHandle vRef)
 {
-  dataStructure.removeDimDown(v);
+  dataStructure.removeDimDown(vRef);
   return;
 }
 
 void
 _Triangulation2::
-remove1D(VertexHandle v)
+remove1D(VertexHandle vRef)
 {
-  dataStructure.remove1D(v);
+  dataStructure.remove1D(vRef);
 }
 
 BOOLEAN
 _Triangulation2::
-testDimDown(VertexHandle v) const
+testDimDown(VertexHandle vRef) const
 {
   //test the dimensionality of the resulting triangulation
   //upon removing of vertex v
@@ -386,17 +397,18 @@ testDimDown(VertexHandle v) const
   BOOLEAN dim1 = TRUE;
   FiniteFacesIterator fit = finiteFacesBegin();
   while (dim1==TRUE && fit != finiteFacesEnd()) {
-    dim1 = dim1 && fit->hasVertex(v);
+    dim1 = dim1 && fit->hasVertex(vRef);
     fit++;
   }
-  FaceCirculator fic = incidentFaces(v);
+  FaceCirculator fic = incidentFaces(vRef);
   while (isInfinite(fic)) {++fic;}
   FaceCirculator done(fic);
-  FaceHandle start(fic); int iv = start->index(v);
-  const Point& p = start->vertex(cw(iv))->point();
-  const Point& q = start->vertex(ccw(iv))->point();
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle startRef(fic); int iv = startRef->index(vRef);
+  const Point& p = startRef->vertex(cw(iv))->point();
+  const Point& q = startRef->vertex(ccw(iv))->point();
   while ( dim1 && ++fic != done) {
-    iv = fic->index(v);
+    iv = fic->index(vRef);
     if (fic->vertex(ccw(iv)) != infiniteVertex()) {
       dim1 = dim1 &&
              orientation(p, q, fic->vertex(ccw(iv))->point()) == COLLINEAR;
@@ -407,47 +419,47 @@ testDimDown(VertexHandle v) const
 
 _Triangulation2::FaceHandle
 _Triangulation2::
-createFace(FaceHandle f1, int i1,
-           FaceHandle f2, int i2,
-           FaceHandle f3, int i3)
+createFace(FaceHandle f1Ref, int i1,
+           FaceHandle f2Ref, int i2,
+           FaceHandle f3Ref, int i3)
 {
-  return dataStructure.createFace(f1, i1, f2, i2, f3, i3);
+  return dataStructure.createFace(f1Ref, i1, f2Ref, i2, f3Ref, i3);
 }
 
 _Triangulation2::FaceHandle
 _Triangulation2::
-createFace(FaceHandle f1, int i1,
-           FaceHandle f2, int i2)
+createFace(FaceHandle f1Ref, int i1,
+           FaceHandle f2Ref, int i2)
 {
-  return dataStructure.createFace(f1, i1, f2, i2);
+  return dataStructure.createFace(f1Ref, i1, f2Ref, i2);
 }
 
 _Triangulation2::FaceHandle
 _Triangulation2::
-createFace(FaceHandle f, int i, VertexHandle v)
+createFace(FaceHandle fRef, int i, VertexHandle vRef)
 {
-  return dataStructure.createFace(f, i, v);
+  return dataStructure.createFace(fRef, i, vRef);
 }
 
 _Triangulation2::FaceHandle
 _Triangulation2::
-createFace(VertexHandle v1, VertexHandle v2, VertexHandle v3)
+createFace(VertexHandle v1Ref, VertexHandle v2Ref, VertexHandle v3Ref)
 {
-  return dataStructure.createFace(v1, v2, v3);
+  return dataStructure.createFace(v1Ref, v2Ref, v3Ref);
 }
 
 void
 _Triangulation2::
-deleteFace(FaceHandle f)
+deleteFace(FaceHandle fRef)
 {
-  dataStructure.deleteFace(f);
+  dataStructure.deleteFace(fRef);
 }
 
 void
 _Triangulation2::
-deleteVertex(VertexHandle v)
+deleteVertex(VertexHandle vRef)
 {
-  dataStructure.deleteVertex(v);
+  dataStructure.deleteVertex(vRef);
 }
 
 _Triangulation2::FiniteFacesIterator
@@ -571,23 +583,23 @@ allEdgesEnd() const
 
 _Triangulation2::FaceCirculator
 _Triangulation2::
-incidentFaces(VertexHandle v, FaceHandle f) const
+incidentFaces(VertexHandle vRef, FaceHandle fRef) const
 {
-  return dataStructure.incidentFaces(v,f);
+  return dataStructure.incidentFaces(vRef,fRef);
 }
 
 _Triangulation2::EdgeCirculator
 _Triangulation2::
-incidentEdges(VertexHandle v, FaceHandle f) const
+incidentEdges(VertexHandle vRef, FaceHandle fRef) const
 {
-  return dataStructure.incidentEdges(v,f);
+  return dataStructure.incidentEdges(vRef,fRef);
 }
 
 int
 _Triangulation2::
-mirrorIndex(FaceHandle f, int i) const
+mirrorIndex(FaceHandle fRef, int i) const
 {
-  return dataStructure.mirrorIndex(f,i);
+  return dataStructure.mirrorIndex(fRef,i);
 }
 
 _Triangulation2::Edge
@@ -630,13 +642,15 @@ sideOfOrientedCircle(const Point &p0, const Point &p1, const Point &p2,
   // We are now in a degenerate case => we do a symbolic perturbation.
 
   // We sort the points lexicographically.
-  const Point * points[4] = {&p0, &p1, &p2, &p};
+  /// BORROW: the four points of the parameters; valid during the call.
+  const Point * pointsRef[4] = {&p0, &p1, &p2, &p};
   int i;
   for (i = 1; i < 4; ++i) {
-    for (int j = i; j > 0 && compareXy(*points[j], *points[j-1]) == SMALLER; --j) {
-      const Point * previous = points[j-1];
-      points[j-1] = points[j];
-      points[j] = previous;
+    for (int j = i; j > 0 && compareXy(*pointsRef[j], *pointsRef[j-1]) == SMALLER; --j) {
+      /// BORROW: element of `pointsRef`; valid in this function; never deleted here.
+      const Point * previousRef = pointsRef[j-1];
+      pointsRef[j-1] = pointsRef[j];
+      pointsRef[j] = previousRef;
     }
   }
 
@@ -645,15 +659,15 @@ sideOfOrientedCircle(const Point &p0, const Point &p1, const Point &p2,
   // 2 iterations are enough if p0p1p2 is positive: at most one of the
   // coefficients is null (section [DEVI2011].3.2)
   for (i=3; i>0; --i) {
-    if (points[i] == &p)
+    if (pointsRef[i] == &p)
       return ON_NEGATIVE_SIDE; // since p0 p1 p2 are non collinear
     // and "conceptually" positively oriented
     _Orientation o;
-    if (points[i] == &p2 && (o = orientation(p0,p1,p)) != COLLINEAR )
+    if (pointsRef[i] == &p2 && (o = orientation(p0,p1,p)) != COLLINEAR )
       return _OrientedSide(o);
-    if (points[i] == &p1 && (o = orientation(p0,p,p2)) != COLLINEAR )
+    if (pointsRef[i] == &p1 && (o = orientation(p0,p,p2)) != COLLINEAR )
       return _OrientedSide(o);
-    if (points[i] == &p0 && (o = orientation(p,p1,p2)) != COLLINEAR )
+    if (pointsRef[i] == &p0 && (o = orientation(p,p1,p2)) != COLLINEAR )
       return _OrientedSide(o);
   }
   //no reason for such precondition and it invalidates fast removal in Delaunay
@@ -667,17 +681,17 @@ sideOfOrientedCircle(const Point &p0, const Point &p1, const Point &p2,
  */
 _OrientedSide
 _Triangulation2::
-sideOfOrientedCircle(FaceHandle f, const Point & p, BOOLEAN perturb) const
+sideOfOrientedCircle(FaceHandle fRef, const Point & p, BOOLEAN perturb) const
 {
-  if ( ! isInfinite(f) ) {
-    return this->sideOfOrientedCircle(f->vertex(0)->point(),
-                                         f->vertex(1)->point(),
-                                         f->vertex(2)->point(),p, perturb);
+  if ( ! isInfinite(fRef) ) {
+    return this->sideOfOrientedCircle(fRef->vertex(0)->point(),
+                                         fRef->vertex(1)->point(),
+                                         fRef->vertex(2)->point(),p, perturb);
   }
 
-  int i = f->index(infiniteVertex());
-  _Orientation o = orientation(f->vertex(ccw(i))->point(),
-                              f->vertex(cw(i))->point(),
+  int i = fRef->index(infiniteVertex());
+  _Orientation o = orientation(fRef->vertex(ccw(i))->point(),
+                              fRef->vertex(cw(i))->point(),
                               p);
   return (o == NEGATIVE) ? ON_NEGATIVE_SIDE :
                            (o == POSITIVE) ? ON_POSITIVE_SIDE :
@@ -741,31 +755,31 @@ orientation(const Point& p, const Point& q,const Point& r ) const
 
 _Triangulation2::Point
 _Triangulation2::
-circumcenter(FaceHandle f) const
+circumcenter(FaceHandle fRef) const
 {
-  return _PlanarConstructions::circumcenter(f->vertex(0)->point(),
-                                            f->vertex(1)->point(),
-                                            f->vertex(2)->point());
+  return _PlanarConstructions::circumcenter(fRef->vertex(0)->point(),
+                                            fRef->vertex(1)->point(),
+                                            fRef->vertex(2)->point());
 }
 
-/** Face of p, and place of p in it (see `_PointLocator`). The search begins at `start`. */
+/** Face of p, and place of p in it (see `_PointLocator`). The search begins at `startRef`. */
 _Triangulation2::FaceHandle
 _Triangulation2::
 locate(const Point & p,
        LocateType & lt, int & li,
-       FaceHandle start) const
+       FaceHandle startRef) const
 {
   _PointLocator locator(*this);
-  return locator.locate(p, lt, li, start);
+  return locator.locate(p, lt, li, startRef);
 }
 
 _Triangulation2::FaceHandle
 _Triangulation2::
-locate(const Point & p, FaceHandle start) const
+locate(const Point & p, FaceHandle startRef) const
 {
   LocateType lt;
   int li;
-  return locate(p, lt, li, start);
+  return locate(p, lt, li, startRef);
 }
 
 _Triangulation2::VertexHandle
@@ -774,7 +788,8 @@ starHole(const Point& p,
          const ArrayList<Edge>& boundary,
          const ArrayList<FaceHandle>& reusable)
 {
-  VertexHandle v = dataStructure.starHole(boundary, reusable);
-  v->setPoint(p);
-  return v;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vRef = dataStructure.starHole(boundary, reusable);
+  vRef->setPoint(p);
+  return vRef;
 }

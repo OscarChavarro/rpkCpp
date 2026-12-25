@@ -626,7 +626,7 @@ Uses elem->Rd for surface elements
             return;
         }
         hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
-        hit.setPoint(patch.uniformPoint(hit.getUvParameters().x, hit.getUvParameters().y));
+        hit.setPoint(patch.uniformPoint(hit.getUvParameters().x(), hit.getUvParameters().y()));
         if ( patch.getMaterial() != null ) {
             boolean[] shadingPointOk = {false};
             hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters

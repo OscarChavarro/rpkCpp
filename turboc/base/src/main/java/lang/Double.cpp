@@ -23,18 +23,19 @@ Parses an optional sign followed by decimal digits (already validated), as
 value as Java's `Long.parseLong` does, so `Long.MIN_VALUE` is covered.
 @return false on overflow of `long long`
 */
-static BOOLEAN parseDecimalLongLong(const char* text, long long* outValue)
+/// BORROW: `textRef`, `outValueRef`: valid during the call; never deleted here.
+static BOOLEAN parseDecimalLongLong(const char* textRef, long long* outValueRef)
 {
     BOOLEAN negative = FALSE;
-    if ( *text == '+' || *text == '-' ) {
-        negative = *text == '-';
-        text++;
+    if ( *textRef == '+' || *textRef == '-' ) {
+        negative = *textRef == '-';
+        textRef++;
     }
     long long limit = negative ? Long::MIN_VALUE : -Long::MAX_VALUE;
     long long multiplyLimit = limit / 10;
     long long value = 0;
-    for ( ; *text != '\0'; text++ ) {
-        int digit = *text - '0';
+    for ( ; *textRef != '\0'; textRef++ ) {
+        int digit = *textRef - '0';
         if ( value < multiplyLimit ) {
             return FALSE;
         }
@@ -44,35 +45,37 @@ static BOOLEAN parseDecimalLongLong(const char* text, long long* outValue)
         }
         value -= digit;
     }
-    *outValue = negative ? value : -value;
+    *outValueRef = negative ? value : -value;
     return TRUE;
 }
 
-BOOLEAN Double::parseDouble(const String& text, double* outValue)
+BOOLEAN Double::parseDouble(const String& text, double* outValueRef)
 {
-    const char* start = text.c_str();
-    while ( isSpace(*start) ) {
-        start++;
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* startRef = text.c_str();
+    while ( isSpace(*startRef) ) {
+        startRef++;
     }
-    if ( *start == '\0' ) {
+    if ( *startRef == '\0' ) {
         return FALSE;
     }
-    char* end = NULL;
-    double value = strtod(start, &end);
-    if ( end == start ) {
+    /// BORROW: place inside the parsed text; valid in this function; never deleted here.
+    char* endRef = NULL;
+    double value = strtod(startRef, &endRef);
+    if ( endRef == startRef ) {
         return FALSE;
     }
     // Java accepts an optional float/double suffix
-    if ( *end == 'd' || *end == 'D' || *end == 'f' || *end == 'F' ) {
-        end++;
+    if ( *endRef == 'd' || *endRef == 'D' || *endRef == 'f' || *endRef == 'F' ) {
+        endRef++;
     }
-    while ( isSpace(*end) ) {
-        end++;
+    while ( isSpace(*endRef) ) {
+        endRef++;
     }
-    if ( *end != '\0' ) {
+    if ( *endRef != '\0' ) {
         return FALSE;
     }
-    *outValue = value;
+    *outValueRef = value;
     return TRUE;
 }
 
@@ -82,11 +85,12 @@ double Double::parseDouble(const String& text)
     if ( parseDouble(text, &value) ) {
         return value;
     }
-    const char* start = text.c_str();
-    while ( isSpace(*start) ) {
-        start++;
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* startRef = text.c_str();
+    while ( isSpace(*startRef) ) {
+        startRef++;
     }
-    if ( *start == '\0' ) {
+    if ( *startRef == '\0' ) {
         String message = text;
         if ( text.isEmpty() ) {
             message = "empty String";
@@ -121,17 +125,18 @@ String Double::toString(double value)
 
     // buffer is "[-]d.ddde[+-]xx": split digits and exponent
     BOOLEAN negative = buffer[0] == '-';
-    const char* p = negative ? buffer + 1 : buffer;
+    /// BORROW: array `buffer`; valid in this function; never deleted here.
+    const char* pRef = negative ? buffer + 1 : buffer;
     char digits[32];
     int digitCount = 0;
-    while ( *p != 'e' && *p != '\0' ) {
-        if ( *p != '.' ) {
-            digits[digitCount++] = *p;
+    while ( *pRef != 'e' && *pRef != '\0' ) {
+        if ( *pRef != '.' ) {
+            digits[digitCount++] = *pRef;
         }
-        p++;
+        pRef++;
     }
     digits[digitCount] = '\0';
-    int exponent = (*p == 'e') ? atoi(p + 1) : 0;
+    int exponent = (*pRef == 'e') ? atoi(pRef + 1) : 0;
     while ( digitCount > 1 && digits[digitCount - 1] == '0' ) {
         digits[--digitCount] = '\0';
     }
@@ -179,23 +184,24 @@ String Double::toString(double value)
 @return true if the text is an optional sign followed by one or more
 decimal digits
 */
-static BOOLEAN isDecimalInteger(const char* text)
+/// BORROW: `textRef`: valid during the call; never deleted here.
+static BOOLEAN isDecimalInteger(const char* textRef)
 {
-    if ( *text == '+' || *text == '-' ) {
-        text++;
+    if ( *textRef == '+' || *textRef == '-' ) {
+        textRef++;
     }
-    if ( *text == '\0' ) {
+    if ( *textRef == '\0' ) {
         return FALSE;
     }
-    for ( ; *text != '\0'; text++ ) {
-        if ( *text < '0' || *text > '9' ) {
+    for ( ; *textRef != '\0'; textRef++ ) {
+        if ( *textRef < '0' || *textRef > '9' ) {
             return FALSE;
         }
     }
     return TRUE;
 }
 
-BOOLEAN Integer::parseInt(const String& text, int* outValue)
+BOOLEAN Integer::parseInt(const String& text, int* outValueRef)
 {
     long long value = 0;
     if ( !isDecimalInteger(text.c_str()) ||
@@ -203,7 +209,7 @@ BOOLEAN Integer::parseInt(const String& text, int* outValue)
          value < MIN_VALUE || value > MAX_VALUE ) {
         return FALSE;
     }
-    *outValue = (int)value;
+    *outValueRef = (int)value;
     return TRUE;
 }
 
@@ -217,14 +223,14 @@ int Integer::parseInt(const String& text)
     return value;
 }
 
-BOOLEAN Long::parseLong(const String& text, long long* outValue)
+BOOLEAN Long::parseLong(const String& text, long long* outValueRef)
 {
     long long value = 0;
     if ( !isDecimalInteger(text.c_str()) ||
          !parseDecimalLongLong(text.c_str(), &value) ) {
         return FALSE;
     }
-    *outValue = value;
+    *outValueRef = value;
     return TRUE;
 }
 

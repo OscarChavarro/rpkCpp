@@ -599,7 +599,7 @@ Uses elem->Rd for surface elements
       return;
     }
     hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
-    const position = patch.uniformPoint(hit.getUvParameters().x, hit.getUvParameters().y) ?? hit.getPoint();
+    const position = patch.uniformPoint(hit.getUvParameters().x(), hit.getUvParameters().y()) ?? hit.getPoint();
     hit.setPoint(position);
     if (patch.material !== null) {
       const shadingPointOk = [false];
@@ -623,7 +623,7 @@ Uses elem->Rd for surface elements
 Initial push operation for surface sub-elements
 */
   private static monteCarloRadiosityInitSurfacePush(parent: StochasticRadiosityElement, child: StochasticRadiosityElement, epsilon: number): void {
-    child.sourceRad = new ColorRgbMutable(parent.sourceRad.red, parent.sourceRad.green, parent.sourceRad.blue);
+    child.sourceRad = new ColorRgbMutable(parent.sourceRad.getRed(), parent.sourceRad.getGreen(), parent.sourceRad.getBlue());
     StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(parent, child, parent.getRadiance()!, child.getRadiance()!);
     StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(parent, child, parent.getUnShotRadiance()!, child.getUnShotRadiance()!);
 
@@ -646,8 +646,8 @@ Initial push operation for surface sub-elements
     child.quality = parent.quality;
     child.samplingProbability = parent.samplingProbability * child.getArea() / parent.getArea();
 
-    child.setRd(new ColorRgbMutable(parent.getRd().red, parent.getRd().green, parent.getRd().blue));
-    child.setEd(new ColorRgbMutable(parent.getEd().red, parent.getEd().green, parent.getEd().blue));
+    child.setRd(new ColorRgbMutable(parent.getRd().getRed(), parent.getRd().getGreen(), parent.getRd().getBlue()));
+    child.setEd(new ColorRgbMutable(parent.getEd().getRed(), parent.getEd().getGreen(), parent.getEd().getBlue()));
     StochasticRadiosityElement.monteCarloRadiosityElementComputeAverageReflectanceAndEmittance(child, epsilon);
   }
 
@@ -1026,9 +1026,9 @@ Compute new vertex colors
       const color = StochasticRadiosityElement.stochasticRadiosityElementColor(stochasticRadiosityElement);
       for (let i = 0; i < stochasticRadiosityElement.numberOfVertices; i++) {
         if (m[i] !== null) {
-          m[i]!.color.red = (m[i]!.color.red + color.red) * 0.5;
-          m[i]!.color.green = (m[i]!.color.green + color.green) * 0.5;
-          m[i]!.color.blue = (m[i]!.color.blue + color.blue) * 0.5;
+          m[i]!.color.setRed((m[i]!.color.getRed() + color.getRed()) * 0.5);
+          m[i]!.color.setGreen((m[i]!.color.getGreen() + color.getGreen()) * 0.5);
+          m[i]!.color.setBlue((m[i]!.color.getBlue() + color.getBlue()) * 0.5);
         }
       }
     }

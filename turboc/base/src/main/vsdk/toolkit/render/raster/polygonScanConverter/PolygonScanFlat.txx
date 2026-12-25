@@ -39,15 +39,15 @@ Output scanline by sampling polygon at Y = y + 0.5
 */
 template <class Sample>
 void
-PolygonScanConverter<Sample>::scanlineFlat(Sample *samples, int stride, Sample value, int y, double lSx, double rSx, const RasterRectangle2D *win) {
+PolygonScanConverter<Sample>::scanlineFlat(Sample *samplesRef, int stride, Sample value, int y, double lSx, double rSx, const RasterRectangle2D *winRef) {
     int lx = (int)(Math::ceil(lSx - 0.5));
-    if ( lx < win->getMinX() ) {
-        lx = win->getMinX();
+    if ( lx < winRef->getMinX() ) {
+        lx = winRef->getMinX();
     }
 
     int rx = (int)(Math::floor(rSx - 0.5));
-    if ( rx > win->getMaxX() ) {
-        rx = win->getMaxX();
+    if ( rx > winRef->getMaxX() ) {
+        rx = winRef->getMaxX();
     }
     if ( lx > rx ) {
         return;
@@ -56,7 +56,7 @@ PolygonScanConverter<Sample>::scanlineFlat(Sample *samples, int stride, Sample v
     const int rowStart = y * stride;
     for ( int x = lx; x <= rx; x++ ) {
         // Scan in x, generating pixels
-        samples[rowStart + x] = value;
+        samplesRef[rowStart + x] = value;
     }
 }
 
@@ -85,7 +85,7 @@ win: 2-D screen space clipping window
 */
 template <class Sample>
 void
-PolygonScanConverter<Sample>::scanFlat(Sample *samples, int stride, Sample value, const ScreenPolygon *p, const RasterRectangle2D *win)
+PolygonScanConverter<Sample>::scanFlat(Sample *samplesRef, int stride, Sample value, const ScreenPolygon *pRef, const RasterRectangle2D *winRef)
 {
     int i;
     int ri;
@@ -97,16 +97,16 @@ PolygonScanConverter<Sample>::scanFlat(Sample *samples, int stride, Sample value
 
     double yMin = Double::MAX_VALUE;
     int top = -1;
-    for ( i = 0; i < p->getNumberOfVertices(); i++ ) {
+    for ( i = 0; i < pRef->getNumberOfVertices(); i++ ) {
         // Find top vertex (y positions down)
-        if ( p->getVertex(i).getSy() < yMin ) {
-            yMin = p->getVertex(i).getSy();
+        if ( pRef->getVertex(i).getSy() < yMin ) {
+            yMin = pRef->getVertex(i).getSy();
             top = i;
         }
     }
 
     int li = ri = top; // Left and right vertex indices
-    int rem = p->getNumberOfVertices(); // Number of vertices remaining
+    int rem = pRef->getNumberOfVertices(); // Number of vertices remaining
     int y = (int)(Math::ceil(yMin - 0.5)); // Current scan line
     int ly = ry = y - 1; // Lower end of left & right edges
 
@@ -119,31 +119,31 @@ PolygonScanConverter<Sample>::scanFlat(Sample *samples, int stride, Sample value
             rem--;
             i = li - 1; // Step ccw down left side
             if ( i < 0 ) {
-                i = p->getNumberOfVertices() - 1;
+                i = pRef->getNumberOfVertices() - 1;
             }
-            PolygonScanConverter<Sample>::incrementalizeYFlat(p->getVertex(li), p->getVertex(i), y, lSx, dlSx);
-            ly = (int)(Math::floor(p->getVertex(i).getSy() + 0.5));
+            PolygonScanConverter<Sample>::incrementalizeYFlat(pRef->getVertex(li), pRef->getVertex(i), y, lSx, dlSx);
+            ly = (int)(Math::floor(pRef->getVertex(i).getSy() + 0.5));
             li = i;
         }
         while ( ry <= y && rem > 0 ) {
             // Advance right edge?
             rem--;
             i = ri + 1; // Step cw down right edge
-            if ( i >= p->getNumberOfVertices() ) {
+            if ( i >= pRef->getNumberOfVertices() ) {
                 i = 0;
             }
-            PolygonScanConverter<Sample>::incrementalizeYFlat(p->getVertex(ri), p->getVertex(i), y, rSx, drSx);
-            ry = (int)(Math::floor(p->getVertex(i).getSy() + .5));
+            PolygonScanConverter<Sample>::incrementalizeYFlat(pRef->getVertex(ri), pRef->getVertex(i), y, rSx, drSx);
+            ry = (int)(Math::floor(pRef->getVertex(i).getSy() + .5));
             ri = i;
         }
 
         while ( y < ly && y < ry ) {
             // Do scan lines till end of l or r edge
-            if ( y >= win->getMinY() && y <= win->getMaxY() ) {
+            if ( y >= winRef->getMinY() && y <= winRef->getMaxY() ) {
                 if ( lSx <= rSx ) {
-                    PolygonScanConverter<Sample>::scanlineFlat(samples, stride, value, y, lSx, rSx, win);
+                    PolygonScanConverter<Sample>::scanlineFlat(samplesRef, stride, value, y, lSx, rSx, winRef);
                 } else {
-                    PolygonScanConverter<Sample>::scanlineFlat(samples, stride, value, y, rSx, lSx, win);
+                    PolygonScanConverter<Sample>::scanlineFlat(samplesRef, stride, value, y, rSx, lSx, winRef);
                 }
             }
             y++;

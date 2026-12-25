@@ -42,6 +42,7 @@ class Triangle
     const Vector3Dd& getNormal() const;
     void setNormal(const Vector3Dd& normal);
 
+    /// OWN (return): new object; the caller deletes it.
     static Intersection* doIntersectionWithTriangle(
         const Ray& ray,
         const Vector3Dd& v0,
@@ -68,11 +69,12 @@ class Triangle
         const Vector3Dd& p2,
         const Vector3Dd& p,
         double distanceTolerance);
+    /// BORROW: `mmRef`: valid during the call; never deleted here.
     static void minMax(
         const Vector3Dd& p0,
         const Vector3Dd& p1,
         const Vector3Dd& p2,
-        double mm[6]);
+        double mmRef[6]);
 
     /**
     Provides an object to text report convertion, optimized for human

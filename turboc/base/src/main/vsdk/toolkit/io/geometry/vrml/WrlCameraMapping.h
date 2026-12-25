@@ -29,28 +29,31 @@ class WrlCameraMapping {
     @param placement from the coordinates of the Viewpoint to the ones of
     the camera; it may scale and shear, but must not be singular
     */
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
     static void applyViewpoint(
         const Vector3Dd &position,
         const Vector3Dd &axis,
         double angle,
         double fieldOfView,
         const Matrix4x4d &placement,
-        Camera *camera);
+        Camera *cameraRef);
 
     /**
     The Viewpoint that shows what the camera shows.
     @param toViewpoint from the coordinates of the camera to the ones the
     Viewpoint is written in
-    @param axis a unit axis; (0, 0, 1) for no rotation
-    @param angle in [0, pi]
+    @param axisRef a unit axis; (0, 0, 1) for no rotation
+    @param angleRef in [0, pi]
     */
+    /// BORROW: `positionRef`, `axisRef`, `angleRef`, `fieldOfViewRef`: valid during the call; never
+    /// deleted here.
     static void computeViewpoint(
         const Camera &camera,
         const Matrix4x4d &toViewpoint,
-        Vector3Dd *position,
-        Vector3Dd *axis,
-        double *angle,
-        double *fieldOfView);
+        Vector3Dd *positionRef,
+        Vector3Dd *axisRef,
+        double *angleRef,
+        double *fieldOfViewRef);
 
     /// Vertical field of view in degrees, of a VRML fieldOfView seen through a viewport of that aspect (width / height)
     static double verticalDegrees(double fieldOfView, double aspect);

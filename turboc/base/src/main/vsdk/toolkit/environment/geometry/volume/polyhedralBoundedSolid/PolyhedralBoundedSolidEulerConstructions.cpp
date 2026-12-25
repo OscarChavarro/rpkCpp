@@ -12,7 +12,7 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 
 void PolyhedralBoundedSolidEulerConstructions::addArcToExistingFace(
-    PolyhedralBoundedSolid* solid, int faceId, int vertexId, double cx,
+    PolyhedralBoundedSolid* solidRef, int faceId, int vertexId, double cx,
     double cy, double radius, double height, double phi1, double phi2, int n)
 {
     double x;
@@ -34,17 +34,18 @@ void PolyhedralBoundedSolidEulerConstructions::addArcToExistingFace(
         // std::floor(v + 0.5) mimics Java's Math.round.
         x = floor((cx + radius * cos(angle)) * 1.0e10 + 0.5) / 1.0e10;
         y = floor((cy + radius * sin(angle)) * 1.0e10 + 0.5) / 1.0e10;
-        nextVertexId = solid->getMaxVertexId() + 1;
-        PolyhedralBoundedSolidEulerOperators::smev(solid, faceId, prev,
+        nextVertexId = solidRef->getMaxVertexId() + 1;
+        PolyhedralBoundedSolidEulerOperators::smev(solidRef, faceId, prev,
             nextVertexId, Vector3Dd(x, y, height));
         prev = nextVertexId;
     }
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solidRef, FALSE);
 }
 
 PolyhedralBoundedSolid* PolyhedralBoundedSolidEulerConstructions::createCircularLamina(
     double cx, double cy, double rad, double h, int n)
 {
+    /// OWN: handed to `parentSolidRef`, returned to the caller.
     PolyhedralBoundedSolid* solid;
 
     solid = new PolyhedralBoundedSolid();
@@ -58,106 +59,124 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidEulerConstructions::createCircular
 }
 
 void PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFace(
-    PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidFace* face,
+    PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidFace* faceRef,
     const Matrix4x4d& transformationMatrix)
 {
-    _PolyhedralBoundedSolidLoop* l;
-    _PolyhedralBoundedSolidHalfEdge* first;
-    _PolyhedralBoundedSolidHalfEdge* scan;
-    _PolyhedralBoundedSolidVertex* v;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* lRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* firstRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* scanRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* vRef;
     Vector3Dd newPos;
     int i;
 
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        l = face->boundariesList.get(i);
-        first = l->boundaryStartHalfEdge;
-        scan = first->next();
-        v = scan->startingVertex;
-        newPos = transformationMatrix.multiply(v->position);
-        PolyhedralBoundedSolidEulerOperators::lmev(solid, scan, scan,
-            solid->getMaxVertexId()+1, newPos);
-        while ( scan != first ) {
-            v = scan->next()->startingVertex;
-            newPos = transformationMatrix.multiply(v->position);
-            PolyhedralBoundedSolidEulerOperators::lmev(solid, scan->next(),
-                scan->next(), solid->getMaxVertexId()+1, newPos);
-            PolyhedralBoundedSolidEulerOperators::lmef(solid,
-                scan->previous(), scan->next()->next(),
-                solid->getMaxFaceId()+1);
-            scan = (scan->next()->mirrorHalfEdge())->next();
+    for ( i = 0; i < faceRef->getBoundariesList().size(); i++ ) {
+        lRef = faceRef->getBoundariesList().get(i);
+        firstRef = lRef->getBoundaryStartHalfEdge();
+        scanRef = firstRef->next();
+        vRef = scanRef->getStartingVertex();
+        newPos = transformationMatrix.multiply(vRef->getPosition());
+        PolyhedralBoundedSolidEulerOperators::lmev(solidRef, scanRef, scanRef,
+            solidRef->getMaxVertexId()+1, newPos);
+        while ( scanRef != firstRef ) {
+            vRef = scanRef->next()->getStartingVertex();
+            newPos = transformationMatrix.multiply(vRef->getPosition());
+            PolyhedralBoundedSolidEulerOperators::lmev(solidRef, scanRef->next(),
+                scanRef->next(), solidRef->getMaxVertexId()+1, newPos);
+            PolyhedralBoundedSolidEulerOperators::lmef(solidRef,
+                scanRef->previous(), scanRef->next()->next(),
+                solidRef->getMaxFaceId()+1);
+            scanRef = (scanRef->next()->mirrorHalfEdge())->next();
         }
-        PolyhedralBoundedSolidEulerOperators::lmef(solid, scan->previous(),
-            scan->next()->next(), solid->getMaxFaceId()+1);
+        PolyhedralBoundedSolidEulerOperators::lmef(solidRef, scanRef->previous(),
+            scanRef->next()->next(), solidRef->getMaxFaceId()+1);
     }
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solidRef, FALSE);
 }
 
 void PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlanar(
-    PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidFace* face,
+    PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidFace* faceRef,
     const Matrix4x4d& transformationMatrix)
 {
-    _PolyhedralBoundedSolidLoop* l;
-    _PolyhedralBoundedSolidHalfEdge* first;
-    _PolyhedralBoundedSolidHalfEdge* scan;
-    _PolyhedralBoundedSolidVertex* v;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* lRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* firstRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+    /// `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* scanRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* vRef;
     Vector3Dd newPos;
     ArrayList<int> newFaces;
     int i;
     int newFaceId;
 
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        l = face->boundariesList.get(i);
-        first = l->boundaryStartHalfEdge;
-        scan = first->next();
-        v = scan->startingVertex;
-        newPos = transformationMatrix.multiply(v->position);
-        PolyhedralBoundedSolidEulerOperators::lmev(solid, scan, scan,
-            solid->getMaxVertexId()+1, newPos);
-        while ( scan != first ) {
-            v = scan->next()->startingVertex;
-            newPos = transformationMatrix.multiply(v->position);
-            PolyhedralBoundedSolidEulerOperators::lmev(solid, scan->next(),
-                scan->next(), solid->getMaxVertexId()+1, newPos);
-            newFaceId = solid->getMaxFaceId()+1;
-            PolyhedralBoundedSolidEulerOperators::lmef(solid,
-                scan->previous(), scan->next()->next(), newFaceId);
+    for ( i = 0; i < faceRef->getBoundariesList().size(); i++ ) {
+        lRef = faceRef->getBoundariesList().get(i);
+        firstRef = lRef->getBoundaryStartHalfEdge();
+        scanRef = firstRef->next();
+        vRef = scanRef->getStartingVertex();
+        newPos = transformationMatrix.multiply(vRef->getPosition());
+        PolyhedralBoundedSolidEulerOperators::lmev(solidRef, scanRef, scanRef,
+            solidRef->getMaxVertexId()+1, newPos);
+        while ( scanRef != firstRef ) {
+            vRef = scanRef->next()->getStartingVertex();
+            newPos = transformationMatrix.multiply(vRef->getPosition());
+            PolyhedralBoundedSolidEulerOperators::lmev(solidRef, scanRef->next(),
+                scanRef->next(), solidRef->getMaxVertexId()+1, newPos);
+            newFaceId = solidRef->getMaxFaceId()+1;
+            PolyhedralBoundedSolidEulerOperators::lmef(solidRef,
+                scanRef->previous(), scanRef->next()->next(), newFaceId);
             newFaces.add(newFaceId);
-            scan = (scan->next()->mirrorHalfEdge())->next();
+            scanRef = (scanRef->next()->mirrorHalfEdge())->next();
         }
-        newFaceId = solid->getMaxFaceId()+1;
-        PolyhedralBoundedSolidEulerOperators::lmef(solid, scan->previous(),
-            scan->next()->next(), newFaceId);
+        newFaceId = solidRef->getMaxFaceId()+1;
+        PolyhedralBoundedSolidEulerOperators::lmef(solidRef, scanRef->previous(),
+            scanRef->next()->next(), newFaceId);
         newFaces.add(newFaceId);
     }
 
-    _PolyhedralBoundedSolidFace* newFace;
+    /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidFace* newFaceRef;
     for ( i = 0; i < newFaces.size(); i++ ) {
         newFaceId = newFaces.get(i);
-        newFace = solid->findFace(newFaceId);
-        if ( newFace == NULL ) {
+        newFaceRef = solidRef->findFace(newFaceId);
+        if ( newFaceRef == NULL ) {
             Logger::reportMessage("PolyhedralBoundedSolidEulerConstructions",
                 Logger::WARNING, "translationalSweepExtrudeFacePlanar",
                 "Swept face not found, planarity check skipped.");
             continue;
         }
         if ( !PolyhedralBoundedSolidGeometricValidator::validateFaceIsPlanar(
-                 newFace) ) {
-            scan = newFace->boundariesList.get(0)->boundaryStartHalfEdge;
-            newFaceId = solid->getMaxFaceId()+1;
-            PolyhedralBoundedSolidEulerOperators::lmef(solid, scan->next(),
-                scan->previous(), newFaceId);
+                 newFaceRef) ) {
+            scanRef = newFaceRef->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
+            newFaceId = solidRef->getMaxFaceId()+1;
+            PolyhedralBoundedSolidEulerOperators::lmef(solidRef, scanRef->next(),
+                scanRef->previous(), newFaceId);
         }
     }
 
     newFaces.clear();
 
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solidRef, FALSE);
 }
 
 PolyhedralBoundedSolid* PolyhedralBoundedSolidEulerConstructions::createExtrudedLamina(
     const ArrayList<Vector3Dd>& outline, double height)
 {
     const int count = (int)(outline.size());
+    /// OWN: handed to `parentSolidRef`, returned to the caller.
     PolyhedralBoundedSolid* solid = new PolyhedralBoundedSolid();
     Matrix4x4d sweep;
     int i;

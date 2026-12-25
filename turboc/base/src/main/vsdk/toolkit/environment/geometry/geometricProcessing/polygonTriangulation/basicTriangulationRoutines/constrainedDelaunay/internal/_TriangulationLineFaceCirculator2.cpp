@@ -25,72 +25,74 @@
  * [SHEW2015].3, and the initialization step of section [DEVI2002].3.1.
  */
 _TriangulationLineFaceCirculator2::
-_TriangulationLineFaceCirculator2(VertexHandle v,
-                                  const Triangulation* tr,
+_TriangulationLineFaceCirculator2(VertexHandle vRef,
+                                  const Triangulation* trRef,
                                   const Point& dir)
-  :pos(NULL), triangulation(tr), state(UNDEFINED), vertexIndex(0)
+  :posRef(NULL), triangulationRef(trRef), state(UNDEFINED), vertexIndex(0)
   // begin at the face incident to v, traversed by the ray from v to
   // dir
   // or null iterator
 {
-  origin=v->point();
+  origin=vRef->point();
   target=dir;
 
   // find a finite vertex to the left of the line
   // if there is no, the line_face_circulator is null
-  FaceCirculator fc = triangulation->incidentFaces(v);
+  FaceCirculator fc = triangulationRef->incidentFaces(vRef);
   FaceCirculator done(fc);
-  int ic = fc->index(v);
-  VertexHandle  vt= fc->vertex(cw(ic));
-   while( triangulation->isInfinite(vt) ||
-          triangulation->orientation(origin, target, vt->point()) != LEFT_TURN) {
+  int ic = fc->index(vRef);
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle  vtRef= fc->vertex(cw(ic));
+   while( triangulationRef->isInfinite(vtRef) ||
+          triangulationRef->orientation(origin, target, vtRef->point()) != LEFT_TURN) {
     ++fc;
-    ic = fc->index(v);
-    vt= fc->vertex(cw(ic));
-    if (fc == done) { triangulation=NULL; return;}
+    ic = fc->index(vRef);
+    vtRef= fc->vertex(cw(ic));
+    if (fc == done) { triangulationRef=NULL; return;}
   }
 
   // now vt is finite and to the left of the line
-  VertexHandle vr = fc-> vertex(ccw(ic));
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vrRef = fc-> vertex(ccw(ic));
   _Orientation pqr = RIGHT_TURN; // warning "pqr might be used uninitialized"
-  while ( (!triangulation->isInfinite(vr)) &&
-          (pqr = triangulation->orientation(origin, target, vr->point()))== LEFT_TURN ) {
+  while ( (!triangulationRef->isInfinite(vrRef)) &&
+          (pqr = triangulationRef->orientation(origin, target, vrRef->point()))== LEFT_TURN ) {
     --fc;
-    ic = fc->index(v);
-    vr = fc-> vertex(ccw(ic));
+    ic = fc->index(vRef);
+    vrRef = fc-> vertex(ccw(ic));
   }
 
   // vr can be infinite or finite.
   // If finite [pqr] is COLLINEAR or RIGHT_TURN
   // reset vt and conclude.  vt is still finite and [pqt] still LEFT_TURN
-  ic = fc->index(v);
-  vt= fc->vertex(cw(ic));
-  if (triangulation->isInfinite(vr)) {
+  ic = fc->index(vRef);
+  vtRef= fc->vertex(cw(ic));
+  if (triangulationRef->isInfinite(vrRef)) {
     --fc;
-    ic = fc->index(v);
-    vr = fc->vertex(ccw(ic));
-    pqr = triangulation->orientation(origin, target, vr->point());
+    ic = fc->index(vRef);
+    vrRef = fc->vertex(ccw(ic));
+    pqr = triangulationRef->orientation(origin, target, vrRef->point());
     switch(pqr){
     case RIGHT_TURN:
     case COLLINEAR:
       ++fc;
-      ic = fc->index(triangulation->infiniteVertex());
-      pos = fc;
+      ic = fc->index(triangulationRef->infiniteVertex());
+      posRef = fc;
       state = VERTEX_VERTEX;
       vertexIndex = ic;
       break;
     case LEFT_TURN:
-     triangulation = NULL;
+     triangulationRef = NULL;
      break;
     }
   }
   else if (pqr == COLLINEAR) {
-    pos = fc;
+    posRef = fc;
     state = VERTEX_VERTEX;
     vertexIndex = ccw(ic);
    }
   else { // pqr==RIGHT_TURN
-    pos = fc;
+    posRef = fc;
     state = VERTEX_EDGE;
     vertexIndex = ic ;
   }
@@ -109,15 +111,16 @@ increment()
   if(state == VERTEX_VERTEX || state == EDGE_VERTEX) {
     _Orientation o;
     do{
-      FaceHandle n = pos->neighbor(cw(vertexIndex));
-      vertexIndex = n->index(pos);
-      pos = n;
-      if (pos->vertex(vertexIndex) == triangulation->infiniteVertex()){
+      /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+      FaceHandle nRef = posRef->neighbor(cw(vertexIndex));
+      vertexIndex = nRef->index(posRef);
+      posRef = nRef;
+      if (posRef->vertex(vertexIndex) == triangulationRef->infiniteVertex()){
         o = COLLINEAR;
         vertexIndex = cw(vertexIndex);
         break;
       }
-      o = triangulation->orientation(origin, target, pos->vertex(vertexIndex)->point());
+      o = triangulationRef->orientation(origin, target, posRef->vertex(vertexIndex)->point());
       vertexIndex = cw(vertexIndex);
     }while(o == LEFT_TURN);
 
@@ -130,12 +133,13 @@ increment()
     }
   }
   else {
-    FaceHandle n = pos->neighbor(vertexIndex);
-    int ni = n->index(pos);
-    pos = n ;
-    _Orientation o = triangulation->isInfinite(pos->vertex(ni)) ?
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    FaceHandle nRef = posRef->neighbor(vertexIndex);
+    int ni = nRef->index(posRef);
+    posRef = nRef ;
+    _Orientation o = triangulationRef->isInfinite(posRef->vertex(ni)) ?
       COLLINEAR :
-      triangulation->orientation(origin,target,pos->vertex(ni)->point());
+      triangulationRef->orientation(origin,target,posRef->vertex(ni)->point());
 
     switch(o){
     case LEFT_TURN:

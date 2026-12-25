@@ -3,14 +3,14 @@
 #include "vsdk/toolkit/io/geometry/vrml/WrlRoute.h"
 
 WrlRoute::WrlRoute(
-    const WrlNode *inFromNode,
+    const WrlNode *inFromNodeRef,
     const String &inFromEvent,
-    const WrlNode *inToNode,
+    const WrlNode *inToNodeRef,
     const String &inToEvent,
     int inLine):
-    fromNode(inFromNode),
+    fromNodeRef(inFromNodeRef),
     fromEvent(inFromEvent),
-    toNode(inToNode),
+    toNodeRef(inToNodeRef),
     toEvent(inToEvent),
     line(inLine)
 {
@@ -19,7 +19,7 @@ WrlRoute::WrlRoute(
 const WrlNode *
 WrlRoute::getFromNode() const
 {
-    return fromNode;
+    return fromNodeRef;
 }
 
 const String &
@@ -31,7 +31,7 @@ WrlRoute::getFromEvent() const
 const WrlNode *
 WrlRoute::getToNode() const
 {
-    return toNode;
+    return toNodeRef;
 }
 
 const String &

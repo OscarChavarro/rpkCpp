@@ -57,7 +57,7 @@ export class PhotonKDTree {
   private normalQueryRec(index: number, query: NormalSearch): void {
     const tree = this.irradiancePhotons!;
     const node = tree.getBalancedNode(index);
-    const position = node.data.pos();
+    const position = node.getData()!.pos();
     if (index < tree.getFirstLeaf()) {
       const axis = node.discriminator();
       let d = position.component(axis) - query.point.component(axis);
@@ -72,9 +72,9 @@ export class PhotonKDTree {
     let distance = d * d;
     d = position.y() - query.point.y(); distance = distance + (d * d);
     d = position.z() - query.point.z(); distance = distance + (d * d);
-    if (distance < query.maximumDistance && node.data.Normal().dotProduct(query.normal) > query.threshold) {
+    if (distance < query.maximumDistance && node.getData()!.Normal().dotProduct(query.normal) > query.threshold) {
       query.maximumDistance = distance;
-      query.photon = node.data;
+      query.photon = node.getData()!;
     }
   }
 }

@@ -17,29 +17,29 @@ void
 ScratchVisibilityStrategy::transformBoundingBox(
     const AxisAlignedBoundingBox &sourceBoundingBox,
     const Matrix4x4d &transform,
-    AxisAlignedBoundingBox *transformedBoundingBox,
+    AxisAlignedBoundingBox *transformedBoundingBoxRef,
     double epsilon)
 {
-    if ( transformedBoundingBox == NULL ) {
+    if ( transformedBoundingBoxRef == NULL ) {
         return;
     }
 
     Vector3Dd corners[8];
     sourceBoundingBox.corners(corners);
 
-    *transformedBoundingBox = AxisAlignedBoundingBox::empty();
+    *transformedBoundingBoxRef = AxisAlignedBoundingBox::empty();
     for ( int i = 0; i < 8; i++ ) {
         // The corners are points: the translation applies too, as in the
         // TRANSFORM_POINT_3D of RenderPark's BoundsTransform
         corners[i] = transform.multiply(corners[i]);
-        *transformedBoundingBox = transformedBoundingBox->expandedBy(corners[i]);
+        *transformedBoundingBoxRef = transformedBoundingBoxRef->expandedBy(corners[i]);
     }
 
-    const double xDelta = transformedBoundingBox->extent(0) * epsilon;
-    const double yDelta = transformedBoundingBox->extent(1) * epsilon;
-    const double zDelta = transformedBoundingBox->extent(2) * epsilon;
-    Vector3Dd minPoint = transformedBoundingBox->getMin();
-    Vector3Dd maxPoint = transformedBoundingBox->getMax();
+    const double xDelta = transformedBoundingBoxRef->extent(0) * epsilon;
+    const double yDelta = transformedBoundingBoxRef->extent(1) * epsilon;
+    const double zDelta = transformedBoundingBoxRef->extent(2) * epsilon;
+    Vector3Dd minPoint = transformedBoundingBoxRef->getMin();
+    Vector3Dd maxPoint = transformedBoundingBoxRef->getMax();
     minPoint = minPoint.withX(minPoint.x() - (xDelta));
     minPoint = minPoint.withY(minPoint.y() - (yDelta));
     minPoint = minPoint.withZ(minPoint.z() - (zDelta));
@@ -47,7 +47,7 @@ ScratchVisibilityStrategy::transformBoundingBox(
     maxPoint = maxPoint.withY(maxPoint.y() + (yDelta));
     maxPoint = maxPoint.withZ(maxPoint.z() + (zDelta));
 
-    *transformedBoundingBox = AxisAlignedBoundingBox::empty().expandedBy(minPoint).expandedBy(maxPoint);
+    *transformedBoundingBoxRef = AxisAlignedBoundingBox::empty().expandedBy(minPoint).expandedBy(maxPoint);
 }
 
 /**
@@ -86,22 +86,21 @@ ScratchVisibilityStrategy::projectionMatrixFromBoundingBox(const AxisAlignedBoun
 }
 
 /**
-Create a scratch software renderer for various operations on clusters
+Create a scratch software renderer for various operations on clusters; it
+replaces the one of the state, if any
 */
 void
-ScratchVisibilityStrategy::scratchInit(GalerkinState *galerkinState) {
-    galerkinState->scratchVisibilityWorkspace = new ScratchVisibilityWorkspace(galerkinState->scratchFrameBufferSize);
+ScratchVisibilityStrategy::scratchInit(GalerkinState *galerkinStateRef) {
+    scratchTerminate(galerkinStateRef);
+    galerkinStateRef->setScratchVisibilityWorkspace(new ScratchVisibilityWorkspace(galerkinStateRef->getScratchFrameBufferSize()));
 }
 
 /**
 Terminates scratch rendering
 */
 void
-ScratchVisibilityStrategy::scratchTerminate(GalerkinState *galerkinState) {
-    if ( galerkinState->scratchVisibilityWorkspace != NULL ) {
-        delete galerkinState->scratchVisibilityWorkspace;
-        galerkinState->scratchVisibilityWorkspace = NULL;
-    }
+ScratchVisibilityStrategy::scratchTerminate(GalerkinState *galerkinStateRef) {
+    galerkinStateRef->deleteScratchVisibilityWorkspace();
 }
 
 /**
@@ -113,23 +112,23 @@ into the virtual screen
 */
 AxisAlignedBoundingBox
 ScratchVisibilityStrategy::scratchRenderElements(
-    GalerkinElement *cluster,
+    GalerkinElement *clusterRef,
     Vector3Dd eye,
-    ScratchVisibilityWorkspace *scratchWorkspace,
-    GalerkinState *galerkinState,
+    ScratchVisibilityWorkspace *scratchWorkspaceRef,
+    GalerkinState *galerkinStateRef,
     double epsilon)
 {
-    AxisAlignedBoundingBox &boundingBox = scratchWorkspace->getBounds();
+    AxisAlignedBoundingBox &boundingBox = scratchWorkspaceRef->getBounds();
 
-    if ( scratchWorkspace->holdsRendering(cluster, eye) ) {
+    if ( scratchWorkspaceRef->holdsRendering(clusterRef, eye) ) {
         return boundingBox;
     }
 
     // Cache previously rendered cluster and eye point in order to
     // avoid re-rendering the same situation next time
-    scratchWorkspace->setRendering(cluster, eye);
+    scratchWorkspaceRef->setRendering(clusterRef, eye);
 
-    const Vector3Dd center = cluster->midPoint();
+    const Vector3Dd center = clusterRef->midPoint();
     Vector3Dd up(0.0, 0.0, 1.0);
     Vector3Dd viewDirection;
 
@@ -141,14 +140,14 @@ ScratchVisibilityStrategy::scratchRenderElements(
 
     const Matrix4x4d lookAt = lookAtMatrix(eye, center, up, epsilon);
 
-    transformBoundingBox(cluster->getClusterBounds(), lookAt, &boundingBox, epsilon);
+    transformBoundingBox(clusterRef->getClusterBounds(), lookAt, &boundingBox, epsilon);
 
-    ScratchVisibilityBuffer &scratch = scratchWorkspace->getBuffer();
+    ScratchVisibilityBuffer &scratch = scratchWorkspaceRef->getBuffer();
     const Matrix4x4d projection = projectionMatrixFromBoundingBox(boundingBox);
     scratch.setTransform(projection.multiply(lookAt));
 
     // Choose a viewport based on the smallest surface element in the cluster.
-    int viewportSize = ((int)((boundingBox.extent(0) * boundingBox.extent(1)) / cluster->getMinimumArea()));
+    int viewportSize = ((int)((boundingBox.extent(0) * boundingBox.extent(1)) / clusterRef->getMinimumArea()));
     if ( viewportSize < 32 ) {
         viewportSize = 32;
     }
@@ -159,7 +158,7 @@ ScratchVisibilityStrategy::scratchRenderElements(
     scratch.clear();
 
     ScratchRenderer leafOperation(eye, scratch);
-    ClusterTraversalStrategy::traverseAllLeafElements(&leafOperation, cluster, galerkinState, epsilon);
+    ClusterTraversalStrategy::traverseAllLeafElements(&leafOperation, clusterRef, galerkinStateRef, epsilon);
 
     return boundingBox;
 }
@@ -169,26 +168,28 @@ After rendering element pointers in the scratch frame buffer, this routine
 computes the average radiance of the virtual screen
 */
 ColorRgb
-ScratchVisibilityStrategy::scratchRadiance(const ScratchVisibilityWorkspace *scratchWorkspace, const GalerkinState *galerkinState) {
+ScratchVisibilityStrategy::scratchRadiance(const ScratchVisibilityWorkspace *scratchWorkspaceRef, const GalerkinState *galerkinStateRef) {
     double rad[3] = {0.0, 0.0, 0.0};
 
-    const ScratchVisibilityBuffer &scratch = scratchWorkspace->getBuffer();
+    const ScratchVisibilityBuffer &scratch = scratchWorkspaceRef->getBuffer();
     const RasterRectangle2D &viewport = scratch.getViewport();
 
     int nonBackground = 0;
     for ( int y = viewport.getMinY(); y <= viewport.getMaxY(); y++ ) {
         for ( int x = viewport.getMinX(); x <= viewport.getMaxX(); x++ ) {
-            const GalerkinElement *element = scratch.getSample(x, y);
-            if ( element != NULL ) {
-                if ( galerkinState->galerkinIterationMethod == GAUSS_SEIDEL ||
-                     galerkinState->isJacobi() ) {
-                    rad[0] += element->getRadiance()[0].getR();
-                    rad[1] += element->getRadiance()[0].getG();
-                    rad[2] += element->getRadiance()[0].getB();
+            /// BORROW: result of `PolygonVisibilityBuffer::getSample`; valid in this function;
+            /// never deleted here.
+            const GalerkinElement *elementRef = scratch.getSample(x, y);
+            if ( elementRef != NULL ) {
+                if ( galerkinStateRef->getGalerkinIterationMethod() == GAUSS_SEIDEL ||
+                     galerkinStateRef->isJacobi() ) {
+                    rad[0] += elementRef->getRadiance()[0].getR();
+                    rad[1] += elementRef->getRadiance()[0].getG();
+                    rad[2] += elementRef->getRadiance()[0].getB();
                 } else {
-                    rad[0] += element->getUnShotRadiance()[0].getR();
-                    rad[1] += element->getUnShotRadiance()[0].getG();
-                    rad[2] += element->getUnShotRadiance()[0].getB();
+                    rad[0] += elementRef->getUnShotRadiance()[0].getR();
+                    rad[1] += elementRef->getUnShotRadiance()[0].getG();
+                    rad[2] += elementRef->getUnShotRadiance()[0].getB();
                 }
                 nonBackground++;
             }
@@ -205,8 +206,8 @@ ScratchVisibilityStrategy::scratchRadiance(const ScratchVisibilityWorkspace *scr
 
 /** Computes the number of covered samples in the scratch viewport. */
 int
-ScratchVisibilityStrategy::scratchNonBackgroundPixels(const ScratchVisibilityWorkspace *scratchWorkspace) {
-    const ScratchVisibilityBuffer &scratch = scratchWorkspace->getBuffer();
+ScratchVisibilityStrategy::scratchNonBackgroundPixels(const ScratchVisibilityWorkspace *scratchWorkspaceRef) {
+    const ScratchVisibilityBuffer &scratch = scratchWorkspaceRef->getBuffer();
     const RasterRectangle2D &viewport = scratch.getViewport();
     int nonBackground = 0;
 
@@ -225,50 +226,55 @@ Counts, in the workspace, the samples covered by each of the solver's
 top-level surface elements in the last rendering
 */
 void
-ScratchVisibilityStrategy::scratchPixelsPerElement(ScratchVisibilityWorkspace *scratchWorkspace, const GalerkinState *galerkinState) {
-    const ScratchVisibilityBuffer &scratch = scratchWorkspace->getBuffer();
+ScratchVisibilityStrategy::scratchPixelsPerElement(ScratchVisibilityWorkspace *scratchWorkspaceRef, const GalerkinState *galerkinStateRef) {
+    const ScratchVisibilityBuffer &scratch = scratchWorkspaceRef->getBuffer();
     const RasterRectangle2D &viewport = scratch.getViewport();
 
-    scratchWorkspace->startCounting();
+    scratchWorkspaceRef->startCounting();
     // Neighbouring samples mostly show the same element: count runs of equal
     // samples and add each run to its element at once
-    const GalerkinElement *runElement = NULL;
+    /// BORROW: `elementRef`; valid in this function; never deleted here.
+    const GalerkinElement *runElementRef = NULL;
     int runLength = 0;
     for ( int y = viewport.getMinY(); y <= viewport.getMaxY(); y++ ) {
         for ( int x = viewport.getMinX(); x <= viewport.getMaxX(); x++ ) {
-            const GalerkinElement *element = scratch.getSample(x, y);
-            if ( element == runElement ) {
+            /// BORROW: result of `PolygonVisibilityBuffer::getSample`; valid in this function;
+            /// never deleted here.
+            const GalerkinElement *elementRef = scratch.getSample(x, y);
+            if ( elementRef == runElementRef ) {
                 runLength++;
             } else {
-                addSamples(scratchWorkspace, runElement, runLength, galerkinState);
-                runElement = element;
+                addSamples(scratchWorkspaceRef, runElementRef, runLength, galerkinStateRef);
+                runElementRef = elementRef;
                 runLength = 1;
             }
         }
     }
-    addSamples(scratchWorkspace, runElement, runLength, galerkinState);
+    addSamples(scratchWorkspaceRef, runElementRef, runLength, galerkinStateRef);
 }
 
 /** Adds the samples of a run showing the element (none for the background) */
 void
 ScratchVisibilityStrategy::addSamples(
-    ScratchVisibilityWorkspace *scratchWorkspace,
-    const GalerkinElement *element,
+    ScratchVisibilityWorkspace *scratchWorkspaceRef,
+    const GalerkinElement *elementRef,
     int samples,
-    const GalerkinState *galerkinState)
+    const GalerkinState *galerkinStateRef)
 {
-    if ( element == NULL || samples == 0 ) {
+    if ( elementRef == NULL || samples == 0 ) {
         return;
     }
     // Cluster leaves are the same top-level elements bound to the scene faces.
-    GalerkinElement *topLevel = galerkinState->topLevelElement(element->getFaceIndex());
-    scratchWorkspace->addSamples(topLevel, topLevel->getId(), samples);
+    /// BORROW: result of `GalerkinState::topLevelElement`; valid in this function; never deleted
+    /// here.
+    GalerkinElement *topLevelRef = galerkinStateRef->topLevelElement(elementRef->getFaceIndex());
+    scratchWorkspaceRef->addSamples(topLevelRef, topLevelRef->getId(), samples);
 }
 
 /** Area of the virtual screen that one sample of the last rendering covers */
 double
-ScratchVisibilityStrategy::scratchPixelArea(const AxisAlignedBoundingBox &boundingBox, const ScratchVisibilityWorkspace *scratchWorkspace) {
-    const ScratchVisibilityBuffer &scratch = scratchWorkspace->getBuffer();
+ScratchVisibilityStrategy::scratchPixelArea(const AxisAlignedBoundingBox &boundingBox, const ScratchVisibilityWorkspace *scratchWorkspaceRef) {
+    const ScratchVisibilityBuffer &scratch = scratchWorkspaceRef->getBuffer();
     return boundingBox.extent(0) * boundingBox.extent(1) /
         ((double)(scratch.getViewportWidth() * scratch.getViewportHeight()));
 }

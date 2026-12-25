@@ -4,16 +4,16 @@
 #include "app/options/StochasticJacobiOptions.h"
 
 const CommandLineChoice RandomWalkOptions::ESTIMATORS[] = {
-    {"shooting", RW_SHOOTING, "Shooting random walks"},
-    {"gathering", RW_GATHERING, "Gathering random walks"}
+    CommandLineChoice("shooting", RW_SHOOTING, "Shooting random walks"),
+    CommandLineChoice("gathering", RW_GATHERING, "Gathering random walks")
 };
 
 const CommandLineChoice RandomWalkOptions::ESTIMATOR_KINDS[] = {
-    {"collision", RW_COLLISION, "Collision estimator"},
-    {"absorption", RW_ABSORPTION, "Absorption estimator"},
-    {"survival", RW_SURVIVAL, "Survival estimator"},
-    {"last-but-n", RW_LAST_BUT_NTH, "Scores all but the last N collisions"},
-    {"last-n", RW_N_LAST, "Scores the last N collisions"}
+    CommandLineChoice("collision", RW_COLLISION, "Collision estimator"),
+    CommandLineChoice("absorption", RW_ABSORPTION, "Absorption estimator"),
+    CommandLineChoice("survival", RW_SURVIVAL, "Survival estimator"),
+    CommandLineChoice("last-but-n", RW_LAST_BUT_NTH, "Scores all but the last N collisions"),
+    CommandLineChoice("last-n", RW_N_LAST, "Scores the last N collisions")
 };
 
 RandomWalkOptions::RandomWalkOptions(const ChoiceOption &radianceMethod, int randomWalkValue):

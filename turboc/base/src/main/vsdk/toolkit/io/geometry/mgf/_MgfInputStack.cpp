@@ -1,10 +1,10 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/io/geometry/mgf/_MgfInputStack.h"
 
-_MgfInputStack::_MgfInputStack(MgfIncludeResolver *inIncludeResolver):
+_MgfInputStack::_MgfInputStack(MgfIncludeResolver *inIncludeResolverRef):
     current(NULL),
     lastInputId(0),
-    includeResolver(inIncludeResolver)
+    includeResolverRef(inIncludeResolverRef)
 {
 }
 
@@ -21,12 +21,17 @@ _MgfInputStack::getCurrent() const {
 
 MgfIncludeResolver *
 _MgfInputStack::getIncludeResolver() const {
-    return includeResolver;
+    return includeResolverRef;
 }
 
 void
-_MgfInputStack::push(const String &fileName, PersistenceElement *source, BOOLEAN ownsSource) {
-    current = new _MgfInput(fileName, source, ownsSource, ++lastInputId, current);
+_MgfInputStack::push(const String &fileName, PersistenceElement *source) {
+    current = new _MgfInput(fileName, source, source, ++lastInputId, current);
+}
+
+void
+_MgfInputStack::pushReference(const String &fileName, PersistenceElement *sourceRef) {
+    current = new _MgfInput(fileName, NULL, sourceRef, ++lastInputId, current);
 }
 
 void
@@ -34,6 +39,7 @@ _MgfInputStack::pop() {
     if ( current == NULL ) {
         return;
     }
+    /// OWN: input taken out of the stack; deleted in this function.
     _MgfInput *closed = current;
     current = closed->getPrevious();
     delete closed;

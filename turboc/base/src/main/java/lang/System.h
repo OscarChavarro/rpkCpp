@@ -7,6 +7,7 @@
 
 class System {
   public:
+    // Public as in Java, whose programs write to these streams
     static PrintStream out;
     static PrintStream err;
     static void exit(int status);

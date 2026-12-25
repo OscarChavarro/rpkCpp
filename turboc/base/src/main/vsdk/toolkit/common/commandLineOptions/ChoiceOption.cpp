@@ -5,14 +5,14 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineChoiceTable.h"
 
 ChoiceOption::ChoiceOption(
-    const char *name,
-    const char *valueName,
-    const char *description,
-    const CommandLineChoice *choices,
+    const char *nameRef,
+    const char *valueNameRef,
+    const char *descriptionRef,
+    const CommandLineChoice *choicesRef,
     int choiceCount,
     int defaultValue):
-    CommandLineOption(name, 1, valueName, description),
-    choices(choices),
+    CommandLineOption(nameRef, 1, valueNameRef, descriptionRef),
+    choicesRef(choicesRef),
     choiceCount(choiceCount),
     defaultValue(defaultValue),
     value(defaultValue)
@@ -22,7 +22,7 @@ ChoiceOption::ChoiceOption(
 int
 ChoiceOption::findChoice(const String &name) const {
     for ( int i = 0; i < choiceCount; i++ ) {
-        if ( name.equals(choices[i].name) ) {
+        if ( name.equals(choicesRef[i].getName()) ) {
             return i;
         }
     }
@@ -35,23 +35,23 @@ ChoiceOption::appendChoiceNames(StringBuilder &out) const {
         if ( i > 0 ) {
             out.append(", ");
         }
-        out.append(choices[i].name);
+        out.append(choicesRef[i].getName());
     }
 }
 
 BOOLEAN
-ChoiceOption::parseValues(const String *values, CommandLineDiagnostics &diagnostics) {
-    const int index = findChoice(values[0]);
+ChoiceOption::parseValues(const String *valuesRef, CommandLineDiagnostics &diagnostics) {
+    const int index = findChoice(valuesRef[0]);
     if ( index < 0 ) {
         StringBuilder problem;
         problem.append("'");
-        problem.append(values[0]);
+        problem.append(valuesRef[0]);
         problem.append("' is not one of ");
         appendChoiceNames(problem);
         reportValueError(diagnostics, problem.toString());
         return FALSE;
     }
-    value = choices[index].value;
+    value = choicesRef[index].getValue();
     return TRUE;
 }
 
@@ -72,14 +72,14 @@ ChoiceOption::getChoiceCount() const {
 
 const CommandLineChoice &
 ChoiceOption::getChoice(int index) const {
-    return choices[index];
+    return choicesRef[index];
 }
 
 const char *
 ChoiceOption::getChoiceName(int choiceValue) const {
     for ( int i = 0; i < choiceCount; i++ ) {
-        if ( choices[i].value == choiceValue ) {
-            return choices[i].name;
+        if ( choicesRef[i].getValue() == choiceValue ) {
+            return choicesRef[i].getName();
         }
     }
     return NULL;
@@ -87,17 +87,19 @@ ChoiceOption::getChoiceName(int choiceValue) const {
 
 void
 ChoiceOption::appendDefaultValue(StringBuilder &out) const {
-    const char *name = getChoiceName(defaultValue);
-    if ( name != NULL ) {
-        out.append(name);
+    /// BORROW: result of `ChoiceOption::getChoiceName`; valid in this function; never deleted here.
+    const char *nameRef = getChoiceName(defaultValue);
+    if ( nameRef != NULL ) {
+        out.append(nameRef);
     }
 }
 
 void
 ChoiceOption::appendCurrentValue(StringBuilder &out) const {
-    const char *name = getChoiceName(value);
-    if ( name != NULL ) {
-        out.append(name);
+    /// BORROW: result of `ChoiceOption::getChoiceName`; valid in this function; never deleted here.
+    const char *nameRef = getChoiceName(value);
+    if ( nameRef != NULL ) {
+        out.append(nameRef);
     }
 }
 
@@ -107,7 +109,7 @@ description
 */
 void
 ChoiceOption::appendHelpDetails(StringBuilder &out, const String &indent, BOOLEAN markdown) const {
-    CommandLineChoiceTable::append(out, indent, markdown, choices, choiceCount);
+    CommandLineChoiceTable::append(out, indent, markdown, choicesRef, choiceCount);
 }
 
 String
@@ -117,8 +119,8 @@ ChoiceOption::checkDeclaration() const {
     }
     for ( int i = 0; i < choiceCount; i++ ) {
         for ( int j = i + 1; j < choiceCount; j++ ) {
-            if ( strcmp(choices[i].name, choices[j].name) == 0 ) {
-                return String("choice '") + choices[i].name + "' declared twice";
+            if ( strcmp(choicesRef[i].getName(), choicesRef[j].getName()) == 0 ) {
+                return String("choice '") + choicesRef[i].getName() + "' declared twice";
             }
         }
     }

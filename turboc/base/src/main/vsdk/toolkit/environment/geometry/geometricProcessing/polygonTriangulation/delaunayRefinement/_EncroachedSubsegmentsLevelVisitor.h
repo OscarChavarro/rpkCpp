@@ -40,6 +40,7 @@ class _EncroachedSubsegmentsLevelVisitor : public _NullMeshVisitor
 private:
   // C++ port note: it is always empty in afterInsertion, because `beforeInsertion` changes the one
   // of another copy of the visitor (see `_MeshVisitorCopy`). It is the same in cpp.
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
   ArrayList<_DelaunayMeshFaceBase2*> zoneFaces;
   _BadTrianglesLevel& facesMesher;
   _EncroachedSubsegmentsLevelWithClusters& edgesMesher;
@@ -50,6 +51,7 @@ public:
                                      _EncroachedSubsegmentsLevelWithClusters& edges,
                                      _NullMeshVisitor& null);
 
+  /// OWN (return): new object; the caller deletes it.
   virtual _NullMeshVisitor* clone() const;
 
   virtual _NullMeshVisitor& previousLevel() { return nullMeshVisitor; }
@@ -62,8 +64,10 @@ public:
 
   virtual void beforeInsertion(const Edge&, const Point& p, Zone& z);
 
-  /** Restore markers in the star of `v`, and adds its bad faces to the set of their level. */
-  virtual void afterInsertion(const VertexHandle& v);
+  /** Restore markers in the star of `vRef`, and adds its bad faces to the set of their level. */
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  virtual void afterInsertion(const VertexHandle& vRef);
 }; // end class _EncroachedSubsegmentsLevelVisitor
 
 /**
@@ -81,6 +85,7 @@ public:
                             _EncroachedSubsegmentsLevelWithClusters& edges,
                             _NullMeshVisitor& null);
 
+  /// OWN (return): new object; the caller deletes it.
   virtual _NullMeshVisitor* clone() const;
 
   virtual _NullMeshVisitor& previousLevel() { return previous; }

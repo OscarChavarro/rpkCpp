@@ -5,7 +5,8 @@
 #include "vsdk/toolkit/common/linealAlgebra/Matrix2x2.h"
 class Matrix2x2Printer {
   public:
-    static void print(const Matrix2x2 &matrix, PrintStream *stream);
+    /// BORROW: `streamRef`: valid during the call; never deleted here.
+    static void print(const Matrix2x2 &matrix, PrintStream *streamRef);
 };
 
 #endif

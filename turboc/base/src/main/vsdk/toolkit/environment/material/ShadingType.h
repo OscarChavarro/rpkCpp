@@ -17,6 +17,7 @@ public:
     @return the name of the Java enum constant (i.e. "PHONG"), as Java's
     `ShadingType.name()`
     */
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char* name(ShadingType value);
 };
 

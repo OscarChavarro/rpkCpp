@@ -20,10 +20,13 @@ class DoubleOption : public CommandLineOption {
     BOOLEAN bounded;
 
   protected:
-    BOOLEAN parseValues(const String *values, CommandLineDiagnostics &diagnostics);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    BOOLEAN parseValues(const String *valuesRef, CommandLineDiagnostics &diagnostics);
 
   public:
-    DoubleOption(const char *name, const char *valueName, const char *description, double defaultValue);
+    /// BORROW: `nameRef`, `valueNameRef`, `descriptionRef`: valid during the call; never deleted
+    /// here.
+    DoubleOption(const char *nameRef, const char *valueNameRef, const char *descriptionRef, double defaultValue);
 
     /**
     Values outside [minimum, maximum] are errors

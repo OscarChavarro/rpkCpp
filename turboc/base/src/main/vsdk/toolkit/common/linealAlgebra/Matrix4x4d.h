@@ -15,15 +15,18 @@ class Matrix4x4d {
 public:
     Matrix4x4d();
     Matrix4x4d(const Matrix4x4d& other);
-    explicit Matrix4x4d(const double values[4][4]);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    explicit Matrix4x4d(const double valuesRef[4][4]);
 
     static Matrix4x4d copyOf(const Matrix4x4d& other) { return Matrix4x4d(other); }
-    static Matrix4x4d copyOf(const double values[4][4]) { return Matrix4x4d(values); }
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    static Matrix4x4d copyOf(const double valuesRef[4][4]) { return Matrix4x4d(valuesRef); }
     static Matrix4x4d identityMatrix();
 
     Matrix4x4d identity() const;
     double get(int row, int col) const;
     Matrix4x4d withVal(int row, int col, double val) const;
+    /// OWN (return): new array of rows; the caller releases each row and the array with `delete[]`.
     double** toArrayCopy() const;
     Matrix4x4d withoutTranslation() const;
     Vector3Dd extractTranslation() const;
@@ -41,7 +44,8 @@ public:
     Matrix4x4d eulerAnglesRotation(double yaw, double pitch, double roll) const;
     Matrix4x4d axisRotation(double angle, const Vector3Dd& axis) const;
     Matrix4x4d axisRotation(double angle, double x, double y, double z) const;
-    void axisRotationRodrigues(Matrix4x4d *matrixInverse, Vector3Dd *vector);
+    /// BORROW: `matrixInverseRef`, `vectorRef`: valid during the call; never deleted here.
+    void axisRotationRodrigues(Matrix4x4d *matrixInverseRef, Vector3Dd *vectorRef);
 
     Matrix4x4d inverse() const;
     Matrix4x4d invert() const;
@@ -56,10 +60,15 @@ public:
     Matrix4x4d multiply(const Matrix4x4d& second) const;
 
     double determinant() const;
+    /// OWN (return): new object; the caller deletes it.
     String* toString() const;
+    /// OWN (return): new array; the caller releases it with `delete[]`.
     double* exportToDoubleArrayRowOrder() const;
+    /// OWN (return): new array; the caller releases it with `delete[]`.
     float* exportToFloatArrayRowOrder() const;
+    /// OWN (return): new array; the caller releases it with `delete[]`.
     double* exportToDoubleArrayColumnOrder() const;
+    /// OWN (return): new array; the caller releases it with `delete[]`.
     float* exportToFloatArrayColumnOrder() const;
 
     Quaterniond exportToQuaternion() const;
@@ -114,7 +123,7 @@ vsdkEquals(const Matrix4x4d &a, const Matrix4x4d &b)
    `*this` accumulates the composed rotation matrix — the role `matrix` played
    in the legacy code — and `*matrixInverse` accumulates its inverse. */
 inline void
-Matrix4x4d::axisRotationRodrigues(Matrix4x4d *matrixInverse, Vector3Dd *vector)
+Matrix4x4d::axisRotationRodrigues(Matrix4x4d *matrixInverseRef, Vector3Dd *vectorRef)
 {
     Matrix4x4d tempMatrix;
     Vector3Dd radianVector;
@@ -125,7 +134,7 @@ Matrix4x4d::axisRotationRodrigues(Matrix4x4d *matrixInverse, Vector3Dd *vector)
     double siny;
     double sinz;
 
-    radianVector = (*vector).multiply(M_PI / 180.0);
+    radianVector = (*vectorRef).multiply(M_PI / 180.0);
     *this = Matrix4x4d::identityMatrix();
     cosx = cos(radianVector.x());
     sinx = sin(radianVector.x());
@@ -138,7 +147,7 @@ Matrix4x4d::axisRotationRodrigues(Matrix4x4d *matrixInverse, Vector3Dd *vector)
     *this = this->withVal(2, 2, cosx);
     *this = this->withVal(1, 2, sinx);
     *this = this->withVal(2, 1, 0.0 - sinx);
-    *matrixInverse = this->transpose();
+    *matrixInverseRef = this->transpose();
 
     tempMatrix = Matrix4x4d::identityMatrix();
     tempMatrix = tempMatrix.withVal(0, 0, cosy);
@@ -147,7 +156,7 @@ Matrix4x4d::axisRotationRodrigues(Matrix4x4d *matrixInverse, Vector3Dd *vector)
     tempMatrix = tempMatrix.withVal(2, 0, siny);
     *this = this->multiply(tempMatrix);
     tempMatrix = tempMatrix.transpose();
-    *matrixInverse = tempMatrix.multiply(*matrixInverse);
+    *matrixInverseRef = tempMatrix.multiply(*matrixInverseRef);
 
     tempMatrix = Matrix4x4d::identityMatrix();
     tempMatrix = tempMatrix.withVal(0, 0, cosz);
@@ -156,7 +165,7 @@ Matrix4x4d::axisRotationRodrigues(Matrix4x4d *matrixInverse, Vector3Dd *vector)
     tempMatrix = tempMatrix.withVal(1, 0, 0.0 - sinz);
     *this = this->multiply(tempMatrix);
     tempMatrix = tempMatrix.transpose();
-    *matrixInverse = tempMatrix.multiply(*matrixInverse);
+    *matrixInverseRef = tempMatrix.multiply(*matrixInverseRef);
 }
 
 

@@ -14,29 +14,50 @@ may be NULL for the others), is the solver's
 */
 class ClusterTraversalStrategy {
   public:
-    static double srfcPrjctAreaTSmplPnt(const GalerkinElement *receiverElement, double epsilon);
+    /// BORROW: `receiverElementRef`: valid during the call; never deleted here.
+    static double srfcPrjctAreaTSmplPnt(const GalerkinElement *receiverElementRef, double epsilon);
+    /// BORROW: `rcvRef`, `linkRef`, `sourceRadianceRef`: valid during the call; never deleted here.
     static void
-    isotropicGatherRadiance(GalerkinElement *rcv, double areaFactor, const Interaction *link, const ColorRgb *sourceRadiance);
+    isotropicGatherRadiance(GalerkinElement *rcvRef, double areaFactor, const Interaction *linkRef, const ColorRgb *sourceRadianceRef);
 
+    /// BORROW: `leafOperationRef`, `parentElementRef`, `galerkinStateRef`: valid during the call;
+    /// never deleted here.
     static void
     traverseAllLeafElements(
-        ClusterLeafOperation *leafOperation,
-        GalerkinElement *parentElement,
-        GalerkinState *galerkinState,
+        ClusterLeafOperation *leafOperationRef,
+        GalerkinElement *parentElementRef,
+        GalerkinState *galerkinStateRef,
         double epsilon);
 
-    static ColorRgb sourceClusterRadiance(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double epsilon);
-    static double receiverArea(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double epsilon);
-    static void gatherRadiance(Interaction *link, ColorRgb *srcRad, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double epsilon);
-    static BOOLEAN receiverSamples(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double *pixelArea, double epsilon);
+    /// BORROW: `linkRef`, `scratchRef`, `galerkinStateRef`: valid during the call; never deleted
+    /// here.
+    static ColorRgb sourceClusterRadiance(Interaction *linkRef, ScratchVisibilityWorkspace *scratchRef, GalerkinState *galerkinStateRef, double epsilon);
+    /// BORROW: `linkRef`, `scratchRef`, `galerkinStateRef`: valid during the call; never deleted
+    /// here.
+    static double receiverArea(Interaction *linkRef, ScratchVisibilityWorkspace *scratchRef, GalerkinState *galerkinStateRef, double epsilon);
+    /// ARENA: `linkRef`: link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction::release`.
+    /// BORROW: `srcRadRef`: kept in attribute `sourceRadianceRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `scratchRef`, `galerkinStateRef`: valid during the call; never deleted here.
+    static void gatherRadiance(Interaction *linkRef, ColorRgb *srcRadRef, ScratchVisibilityWorkspace *scratchRef, GalerkinState *galerkinStateRef, double epsilon);
+    /// BORROW: `linkRef`, `scratchRef`, `galerkinStateRef`, `pixelAreaRef`: valid during the call;
+    /// never deleted here.
+    static BOOLEAN receiverSamples(Interaction *linkRef, ScratchVisibilityWorkspace *scratchRef, GalerkinState *galerkinStateRef, double *pixelAreaRef, double epsilon);
+    /// BORROW: `linkRef`, `srcRadRef`, `visibleElementsRef`: valid during the call; never deleted
+    /// here.
     static void gatherRadianceFromSamples(
-        Interaction *link,
-        ColorRgb *srcRad,
+        Interaction *linkRef,
+        ColorRgb *srcRadRef,
         double pixelArea,
-        const ElementSamples *visibleElements,
+        const ElementSamples *visibleElementsRef,
         long int numberOfVisibleElements);
-    static ColorRgb maxRadiance(GalerkinElement *cluster, GalerkinState *galerkinState, double epsilon);
-    static ColorRgb clusterRadianceToSamplePoint(GalerkinElement *sourceElement, Vector3Dd samplePoint, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double epsilon);
+    /// BORROW: `clusterRef`, `galerkinStateRef`: valid during the call; never deleted here.
+    static ColorRgb maxRadiance(GalerkinElement *clusterRef, GalerkinState *galerkinStateRef, double epsilon);
+    /// ARENA: `sourceElementRef`: element of the `GalerkinElementTable` of the state; deleted with
+    /// its tree by the solver.
+    /// BORROW: `scratchRef`, `galerkinStateRef`: valid during the call; never deleted here.
+    static ColorRgb clusterRadianceToSamplePoint(GalerkinElement *sourceElementRef, Vector3Dd samplePoint, ScratchVisibilityWorkspace *scratchRef, GalerkinState *galerkinStateRef, double epsilon);
 };
 
 #endif

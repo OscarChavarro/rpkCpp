@@ -41,9 +41,10 @@ class _BinnedSahQueryVisitor {
         return FALSE;
     }
 
-    inline BOOLEAN visitLeaf(const int *order, int first, int count, double &inOutBestT, long int &entryTests)
+    /// BORROW: `orderRef`: primitive order array of the hierarchy; valid during the call.
+    inline BOOLEAN visitLeaf(const int *orderRef, int first, int count, double &inOutBestT, long int &entryTests)
     {
-        return BinnedSahTraversal<_BinnedSahQueryVisitor>::visitPrimitives(*this, order, first, count, inOutBestT, entryTests);
+        return BinnedSahTraversal<_BinnedSahQueryVisitor>::visitPrimitives(*this, orderRef, first, count, inOutBestT, entryTests);
     }
 
     const SpatialQueryResult &getResult() const { return result; }
@@ -83,14 +84,14 @@ BinnedSahSpatialIndex::BinnedSahSpatialIndex(
     const ArrayList<double> &boxes,
     const ArrayList<int> &inUnboundedPrimitives,
     const int maximumLeafSize,
-    ArrayAllocator *inArrayAllocator) :
+    ArrayAllocator *inArrayAllocatorRef) :
     hierarchy(),
     unboundedPrimitives(),
     unbounded(),
     numberOfPrimitives((int)(boxes.size() / 6))
 {
-    if ( inArrayAllocator != 0 ) {
-        hierarchy.setArrayAllocator(inArrayAllocator);
+    if ( inArrayAllocatorRef != 0 ) {
+        hierarchy.setArrayAllocator(inArrayAllocatorRef);
     }
     int i;
     for ( i = 0; i < numberOfPrimitives; i++ ) {
@@ -104,14 +105,20 @@ BinnedSahSpatialIndex::BinnedSahSpatialIndex(
         }
     }
 
-    // An unbounded primitive gets an empty box: the hierarchy never reaches it
+    // The hierarchy has only the bounded primitives, each with its id
     ArrayList<double> boundedBoxes;
+    ArrayList<int> boundedPrimitives;
     for ( i = 0; i < numberOfPrimitives; i++ ) {
-        for ( int k = 0; k < 6; k++ ) {
-            boundedBoxes.add(unbounded.get(i) != 0 ? (k < 3 ? 1.0 : -1.0) : boxes.get(6 * i + k));
+        if ( unbounded.get(i) != 0 ) {
+            continue;
         }
+        for ( int k = 0; k < 6; k++ ) {
+            boundedBoxes.add(boxes.get(6L * i + k));
+        }
+        boundedPrimitives.add(i);
     }
     hierarchy.build(boundedBoxes, maximumLeafSize);
+    hierarchy.renumberPrimitives(boundedPrimitives);
 }
 
 BinnedSahSpatialIndex::~BinnedSahSpatialIndex()

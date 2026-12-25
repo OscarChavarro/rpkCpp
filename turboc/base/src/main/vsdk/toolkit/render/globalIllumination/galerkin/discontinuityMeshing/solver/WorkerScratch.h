@@ -16,8 +16,11 @@ Owned and used by one thread at a time.
 */
 class WorkerScratch {
   private:
+    /// OWN: deleted in `WorkerScratch::~WorkerScratch`.
     GalerkinVisibilityWorkspace *visibilityWorkspace; // Owned
     WeilerAthertonPolygonClipper clipper;
+    /// ARENA: elements of the patch meshes; valid during one refinement round; deleted with their
+    /// patch mesh.
     ArrayList<TriangleElement *> splitRequests;
     long long shadowRays;
     long long linksToRefine;
@@ -27,11 +30,15 @@ class WorkerScratch {
     WorkerScratch &operator=(const WorkerScratch &);
 
   public:
-    explicit WorkerScratch(const GalerkinVisibilityQuery *visibilityQuery);
+    /// BORROW: `visibilityQueryRef`: valid during the call; never deleted here.
+    explicit WorkerScratch(const GalerkinVisibilityQuery *visibilityQueryRef);
     ~WorkerScratch();
 
+    /// BORROW (return): attribute `visibilityWorkspace`; never deleted by the caller.
     GalerkinVisibilityWorkspace *getVisibilityWorkspace();
+    /// BORROW (return): address of `clipper`; never deleted by the caller.
     WeilerAthertonPolygonClipper *getClipper();
+    /// BORROW (return): address of `splitRequests`; never deleted by the caller.
     ArrayList<TriangleElement *> *getSplitRequests();
     long long getShadowRays() const;
     void countShadowRay();

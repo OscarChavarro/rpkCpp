@@ -29,7 +29,7 @@ PatchFrame::toPlane(const Vector3Dd &point) const {
 
 Vector3Dd
 PatchFrame::toSpace(const Vector2Dd &point) const {
-    return origin.add(xAxis.multiply(point.x)).add(yAxis.multiply(point.y));
+    return origin.add(xAxis.multiply(point.x())).add(yAxis.multiply(point.y()));
 }
 
 const Vector3Dd &

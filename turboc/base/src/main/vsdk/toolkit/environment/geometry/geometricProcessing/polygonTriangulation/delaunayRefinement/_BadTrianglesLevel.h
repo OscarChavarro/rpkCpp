@@ -103,7 +103,9 @@ public:
    * proposed in section [RUPP1995].6. When there are not encroached edges, p is always inside of
    * the triangulation (lemma 1 of section [SHEW2002].3.1).
    */
-  virtual Zone conflictsZoneImpl(const Point& p, const FaceHandle& fh);
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  virtual Zone conflictsZoneImpl(const Point& p, const FaceHandle& fhRef);
 
   // C++ port note: in cpp the primitives of the mesher level that are in the other base classes do
   // not have to be repeated.
@@ -118,9 +120,11 @@ public:
     return _NoOwnRefinementPointCheck::checkOwnRefinementPointImpl(p, zone);
   }
 
-  virtual void afterNoInsertionImpl(const FaceHandle& fh, const Point& p, Zone& zone)
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  virtual void afterNoInsertionImpl(const FaceHandle& fhRef, const Point& p, Zone& zone)
   {
-    _NoAfterNoInsertion::afterNoInsertionImpl(fh, p, zone);
+    _NoAfterNoInsertion::afterNoInsertionImpl(fhRef, p, zone);
   }
 
   /** Tells if the queue of bad triangles is empty or not. */
@@ -130,6 +134,8 @@ public:
   }
 
   /** Get the next bad triangle. */
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   virtual FaceHandle getNextElementImpl();
 
   /** Pop the first face of the map. */
@@ -140,9 +146,10 @@ public:
 
   /** Returns the circumcenter of the face, as in the subroutine SplitTri of section
       [RUPP1995].2. */
-  virtual Point refinementPointImpl(const FaceHandle& f)
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  virtual Point refinementPointImpl(const FaceHandle& fRef)
   {
-    Point p = triangulationRefImpl().circumcenter(f);
+    Point p = triangulationRefImpl().circumcenter(fRef);
 
     return p;
   }
@@ -161,17 +168,23 @@ public:
                                    Zone& zone);
 
   /** Second part of the Bowyer-Watson insertion: joins the boundary of the hole with p. */
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   virtual VertexHandle insertImpl(const Point& p, Zone& zone);
 
-  /** Restore markers in the star of `v`. It is the primitive after_insertion of section
+  /** Restore markers in the star of `vRef`. It is the primitive after_insertion of section
       [RINE2007].3.1. */
-  virtual void afterInsertionImpl(const VertexHandle& v);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  virtual void afterInsertionImpl(const VertexHandle& vRef);
 
 private:
   /** \name AUXILIARY FUNCTIONS */
 
   /** Auxiliary function called to put a new face in the map. */
-  void pushInBadTriangles(FaceHandle fh, const Quality& q);
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void pushInBadTriangles(FaceHandle fhRef, const Quality& q);
 
 public:
   /** \name Functions that maintain the map of bad faces. */
@@ -180,18 +193,24 @@ public:
    * Updates the map with faces incident to the vertex \a v. It is public because the visitor of the
    * edges calls it.
    */
-  void computeNewBadTriangles(VertexHandle v);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void computeNewBadTriangles(VertexHandle vRef);
 
   // In the case of locateType == VERTEX
   void computeNewBadTriangles(const Zone::Faces& faces);
 
   /** Auxiliary function called to erase a face handle from the map. */
-  void removeBadTriangle(FaceHandle fh);
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void removeBadTriangle(FaceHandle fhRef);
 
 public:
   /** \name ACCESS FUNCTION */
 
-  _TriangleBadness isBad(const FaceHandle fh, Quality& q) const;
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  _TriangleBadness isBad(const FaceHandle fhRef, Quality& q) const;
   _TriangleBadness isBad(Quality q) const;
 }; // end class _BadTrianglesLevelBase
 

@@ -16,11 +16,16 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 
 PolyhedralBoundedSolidFaceGeometry::PolyhedralBoundedSolidFaceGeometry(
-    _PolyhedralBoundedSolidFace* face)
+    _PolyhedralBoundedSolidFace* faceRef)
 {
-    _PolyhedralBoundedSolidLoop* loop;
-    _PolyhedralBoundedSolidHalfEdge* he;
-    _PolyhedralBoundedSolidHalfEdge* start;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* loopRef;
+    /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* startRef;
     double lowX = HUGE_VAL;
     double lowY = HUGE_VAL;
     double lowZ = HUGE_VAL;
@@ -31,16 +36,16 @@ PolyhedralBoundedSolidFaceGeometry::PolyhedralBoundedSolidFaceGeometry(
     double longest = 0.0;
     long int i;
 
-    plane = face->getContainingPlane();
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        loop = face->boundariesList.get(i);
-        if ( loop == NULL || loop->boundaryStartHalfEdge == NULL ) {
+    plane = faceRef->getContainingPlane();
+    for ( i = 0; i < faceRef->getBoundariesList().size(); i++ ) {
+        loopRef = faceRef->getBoundariesList().get(i);
+        if ( loopRef == NULL || loopRef->getBoundaryStartHalfEdge() == NULL ) {
             continue;
         }
-        start = loop->boundaryStartHalfEdge;
-        he = start;
+        startRef = loopRef->getBoundaryStartHalfEdge();
+        heRef = startRef;
         do {
-            Vector3Dd p = he->startingVertex->position;
+            Vector3Dd p = heRef->getStartingVertex()->getPosition();
             lowX = Math::min(lowX, p.x());
             lowY = Math::min(lowY, p.y());
             lowZ = Math::min(lowZ, p.z());
@@ -51,13 +56,13 @@ PolyhedralBoundedSolidFaceGeometry::PolyhedralBoundedSolidFaceGeometry(
                 deviation = Math::max(deviation,
                     fabs(plane->pointDistance(p)));
             }
-            if ( he->next() == NULL ) {
+            if ( heRef->next() == NULL ) {
                 break;
             }
             longest = Math::max(longest,
-                p.subtract(he->next()->startingVertex->position).length());
-            he = he->next();
-        } while ( he != start );
+                p.subtract(heRef->next()->getStartingVertex()->getPosition()).length());
+            heRef = heRef->next();
+        } while ( heRef != startRef );
     }
     minX = lowX;
     minY = lowY;
@@ -95,23 +100,24 @@ int PolyhedralBoundedSolidFaceGeometry::dominantCoordinateOf(const Vector3Dd& n)
 }
 
 PolyhedralBoundedSolidFaceGeometry* PolyhedralBoundedSolidFaceGeometry::of(
-    _PolyhedralBoundedSolidFace* face)
+    _PolyhedralBoundedSolidFace* faceRef)
 {
+    /// OWN: returned to the caller.
     PolyhedralBoundedSolidFaceGeometry* geometry;
-    geometry = new PolyhedralBoundedSolidFaceGeometry(face);
+    geometry = new PolyhedralBoundedSolidFaceGeometry(faceRef);
     return geometry;
 }
 
-void PolyhedralBoundedSolidFaceGeometry::of(PolyhedralBoundedSolid* solid,
+void PolyhedralBoundedSolidFaceGeometry::of(PolyhedralBoundedSolid* solidRef,
     ArrayList<PolyhedralBoundedSolidFaceGeometry*>& out)
 {
-    long int n = solid->getPolygonsList().size();
+    long int n = solidRef->getPolygonsList().size();
     long int i;
 
     out.clear();
     for ( i = 0; i < n; i++ ) {
         out.add(new PolyhedralBoundedSolidFaceGeometry(
-            solid->getPolygonsList().get(i)));
+            solidRef->getPolygonsList().get(i)));
     }
 }
 
@@ -173,14 +179,14 @@ True when the boxes of the two faces, each grown by `margin`, do not
 overlap.
 */
 BOOLEAN PolyhedralBoundedSolidFaceGeometry::boxSeparatedFrom(
-    const PolyhedralBoundedSolidFaceGeometry* other, double margin) const
+    const PolyhedralBoundedSolidFaceGeometry* otherRef, double margin) const
 {
-    return maxX + margin < other->minX - margin ||
-           other->maxX + margin < minX - margin ||
-           maxY + margin < other->minY - margin ||
-           other->maxY + margin < minY - margin ||
-           maxZ + margin < other->minZ - margin ||
-           other->maxZ + margin < minZ - margin;
+    return maxX + margin < otherRef->minX - margin ||
+           otherRef->maxX + margin < minX - margin ||
+           maxY + margin < otherRef->minY - margin ||
+           otherRef->maxY + margin < minY - margin ||
+           maxZ + margin < otherRef->minZ - margin ||
+           otherRef->maxZ + margin < minZ - margin;
 }
 
 /**

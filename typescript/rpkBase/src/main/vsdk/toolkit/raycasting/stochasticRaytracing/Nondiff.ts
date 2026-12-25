@@ -136,7 +136,7 @@ export class Nondiff {
       const pdf = lightSelectionPdf * pointSelectionPdf[0]! * dirSelectionPdf[0]!;
       const outCos = ray.getDirection().dotProduct(lightPatch.getNormal());
       const receivedRadiosity = new ColorRgbMutable();
-      const rd = McradP.topLevelStochasticRadiosityElement(hitPatch).Rd;
+      const rd = McradP.topLevelStochasticRadiosityElement(hitPatch).getRd();
       receivedRadiosity.scaledCopy(outCos / (globalThis.Math.PI * hitPatch.getArea() * pdf * Nondiff.numberOfSamples), rad);
       receivedRadiosity.selfScalarProduct(rd);
       topPatchRad[0]!.add(topPatchRad[0]!, receivedRadiosity);

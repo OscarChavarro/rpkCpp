@@ -49,8 +49,8 @@ export class Kernel2D {
     const nyMaxV = [0];
     const addCol = new ColorRgbMutable();
 
-    screen.getPixel(point.x - this.kernelSize, point.y - this.kernelSize, nxMinV, nyMinV);
-    screen.getPixel(point.x + this.kernelSize, point.y + this.kernelSize, nxMaxV, nyMaxV);
+    screen.getPixel(point.x() - this.kernelSize, point.y() - this.kernelSize, nxMinV, nyMinV);
+    screen.getPixel(point.x() + this.kernelSize, point.y() + this.kernelSize, nxMaxV, nyMaxV);
 
     const nxMin = nxMinV[0]!;
     const nxMax = nxMaxV[0]!;
@@ -86,7 +86,7 @@ export class Kernel2D {
 
     let h: number;
 
-    const fe = ref.getBiLinear(center.x, center.y);
+    const fe = ref.getBiLinear(center.x(), center.y());
 
     const avgFe = fe.average();
     const avgG = color.average();

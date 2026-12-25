@@ -52,9 +52,9 @@ MgfMaterialConverter::setMgfNotesPhongExponent(BOOLEAN value) {
 }
 
 void
-MgfMaterialConverter::warn(MgfWarningReporter *warnings, const char *message) {
-    if ( warnings != NULL ) {
-        warnings->warning(message);
+MgfMaterialConverter::warn(MgfWarningReporter *warningsRef, const char *messageRef) {
+    if ( warningsRef != NULL ) {
+        warningsRef->warning(messageRef);
     }
 }
 
@@ -63,12 +63,12 @@ Returns true if the color was desaturated during clipping against the
 monitor gamut
 */
 BOOLEAN
-MgfMaterialConverter::clipGamut(double *rgb) {
+MgfMaterialConverter::clipGamut(double *rgbRef) {
     // Really SHOULD desaturate instead of just clipping!
     BOOLEAN desaturated = FALSE;
     for ( int i = 0; i < 3; i++ ) {
-        if ( rgb[i] < 0.0 ) {
-            rgb[i] = 0.0;
+        if ( rgbRef[i] < 0.0 ) {
+            rgbRef[i] = 0.0;
             desaturated = TRUE;
         }
     }
@@ -111,13 +111,13 @@ MgfMaterialConverter::phongExponent(double roughness) const {
 Lumens per watt of an emittance of the given color
 */
 double
-MgfMaterialConverter::edEfficacyInLumensPerWatt(const MgfColor &color, MgfWarningReporter *warnings) const {
+MgfMaterialConverter::edEfficacyInLumensPerWatt(const MgfColor &color, MgfWarningReporter *warningsRef) const {
     if ( !emittanceByColorEfficacy ) {
         return colorSpace.getEfficacyInLumensPerWatt();
     }
     const double efficacyInLumensPerWatt = color.withRepresentation(MgfColor::EFFICACY_IS_SET).getEfficacyInLumensPerWatt();
     if ( efficacyInLumensPerWatt <= epsilon ) {
-        warn(warnings, "emittance color without luminous efficacy ... using the color space's");
+        warn(warningsRef, "emittance color without luminous efficacy ... using the color space's");
         return colorSpace.getEfficacyInLumensPerWatt();
     }
     return efficacyInLumensPerWatt;
@@ -127,7 +127,7 @@ MgfMaterialConverter::edEfficacyInLumensPerWatt(const MgfColor &color, MgfWarnin
 The RGB of an MGF color of the given value
 */
 ColorRgb
-MgfMaterialConverter::convertColor(const MgfColor &color, double intensity, MgfWarningReporter *warnings) const {
+MgfMaterialConverter::convertColor(const MgfColor &color, double intensity, MgfWarningReporter *warningsRef) const {
     double xyz[3];
     double rgb[3];
 
@@ -137,14 +137,14 @@ MgfMaterialConverter::convertColor(const MgfColor &color, double intensity, MgfW
         xyz[1] = 1.0 * intensity;
         xyz[2] = (1.0 - xy.getChromaticityX() - xy.getChromaticityY()) / xy.getChromaticityY() * intensity;
     } else {
-        warn(warnings, "invalid color specification (Y<=0) ... setting to black");
+        warn(warningsRef, "invalid color specification (Y<=0) ... setting to black");
         xyz[0] = 0.0;
         xyz[1] = 0.0;
         xyz[2] = 0.0;
     }
 
     if ( xyz[0] < 0.0 || xyz[1] < 0.0 || xyz[2] < 0.0 ) {
-        warn(warnings, "invalid color specification (negative CIE XYZ components) ... clipping to zero");
+        warn(warningsRef, "invalid color specification (negative CIE XYZ components) ... clipping to zero");
         for ( int i = 0; i < 3; i++ ) {
             if ( xyz[i] < 0.0 ) {
                 xyz[i] = 0.0;
@@ -154,7 +154,7 @@ MgfMaterialConverter::convertColor(const MgfColor &color, double intensity, MgfW
 
     colorSpace.transformColorFromXYZ2RGB(xyz, rgb);
     if ( clipGamut(rgb) ) {
-        warn(warnings, "color desaturated during gamut clipping");
+        warn(warningsRef, "color desaturated during gamut clipping");
     }
     return ColorRgb(rgb[0], rgb[1], rgb[2]);
 }
@@ -166,21 +166,21 @@ MgfMaterialConverter::grayOf(const ColorRgb &color) const {
 }
 
 PhongMaterial *
-MgfMaterialConverter::convert(const MgfMaterialDefinition *definition, MgfWarningReporter *warnings) const {
-    const MgfMaterial &material = definition->getMaterial();
+MgfMaterialConverter::convert(const MgfMaterialDefinition *definitionRef, MgfWarningReporter *warningsRef) const {
+    const MgfMaterial &material = definitionRef->getMaterial();
 
     // Intensities and chromaticities to RGB: "ed" is in lumens / m^2, the
     // reflectances and transmittances have no units
-    ColorRgb edInLumensPerSquareMeter = convertColor(material.getDiffuseEmission().getColor(), material.getDiffuseEmission().getValue(), warnings);
-    ColorRgb Rd = convertColor(material.getDiffuseReflection().getColor(), material.getDiffuseReflection().getValue(), warnings);
-    ColorRgb Td = convertColor(material.getDiffuseTransmission().getColor(), material.getDiffuseTransmission().getValue(), warnings);
-    ColorRgb Rs = convertColor(material.getSpecularReflection().getColor(), material.getSpecularReflection().getValue(), warnings);
-    ColorRgb Ts = convertColor(material.getSpecularTransmission().getColor(), material.getSpecularTransmission().getValue(), warnings);
+    ColorRgb edInLumensPerSquareMeter = convertColor(material.getDiffuseEmission().getColor(), material.getDiffuseEmission().getValue(), warningsRef);
+    ColorRgb Rd = convertColor(material.getDiffuseReflection().getColor(), material.getDiffuseReflection().getValue(), warningsRef);
+    ColorRgb Td = convertColor(material.getDiffuseTransmission().getColor(), material.getDiffuseTransmission().getValue(), warningsRef);
+    ColorRgb Rs = convertColor(material.getSpecularReflection().getColor(), material.getSpecularReflection().getValue(), warningsRef);
+    ColorRgb Ts = convertColor(material.getSpecularTransmission().getColor(), material.getSpecularTransmission().getValue(), warningsRef);
 
     // Check/correct range of reflectances and transmittances
     double a = colorMax(Rd.add(Rs));
     if ( a > 1.0 - epsilon ) {
-        warn(warnings, "invalid material specification: total reflectance shall be < 1");
+        warn(warningsRef, "invalid material specification: total reflectance shall be < 1");
         a = (1.0 - epsilon) / a;
         Rd = Rd.multiply(a);
         Rs = Rs.multiply(a);
@@ -188,7 +188,7 @@ MgfMaterialConverter::convert(const MgfMaterialDefinition *definition, MgfWarnin
 
     a = colorMax(Td.add(Ts));
     if ( a > 1.0 - epsilon ) {
-        warn(warnings, "invalid material specification: total transmittance shall be < 1");
+        warn(warningsRef, "invalid material specification: total transmittance shall be < 1");
         a = (1.0 - epsilon) / a;
         Td = Td.multiply(a);
         Ts = Ts.multiply(a);
@@ -196,7 +196,7 @@ MgfMaterialConverter::convert(const MgfMaterialDefinition *definition, MgfWarnin
 
     // Convert lumen / m^2 to W / m^2
     ColorRgb edInWattsPerSquareMeter = edInLumensPerSquareMeter.multiply(
-        1.0 / edEfficacyInLumensPerWatt(material.getDiffuseEmission().getColor(), warnings));
+        1.0 / edEfficacyInLumensPerWatt(material.getDiffuseEmission().getColor(), warningsRef));
 
     ColorRgb esInWattsPerSquareMeter(0.0, 0.0, 0.0);
 
@@ -209,16 +209,19 @@ MgfMaterialConverter::convert(const MgfMaterialDefinition *definition, MgfWarnin
         Ts = grayOf(Ts);
     }
 
+    /// OWN: handed to `emission`.
     PhongLobe *emission = NULL;
     if ( !edInWattsPerSquareMeter.isBlack() || !esInWattsPerSquareMeter.isBlack() ) {
         emission = new PhongLobe(edInWattsPerSquareMeter, esInWattsPerSquareMeter, 0.0);
     }
 
+    /// OWN: handed to `reflection`.
     PhongLobe *reflection = NULL;
     if ( !Rd.isBlack() || !Rs.isBlack() ) {
         reflection = new PhongLobe(Rd, Rs, phongExponent(material.getSpecularReflection().getRoughness()));
     }
 
+    /// OWN: handed to `transmission`.
     PhongLobe *transmission = NULL;
     double refractionIndexReal = 1.0;
     double refractionIndexImaginary = 0.0;
@@ -229,12 +232,12 @@ MgfMaterialConverter::convert(const MgfMaterialDefinition *definition, MgfWarnin
     }
 
     return new PhongMaterial(
-        definition->getName().c_str(),
+        definitionRef->getName().c_str(),
         reflection,
         transmission,
         emission,
         NULL,
-        definition->isSided(),
+        definitionRef->isSided(),
         refractionIndexReal,
         refractionIndexImaginary);
 }

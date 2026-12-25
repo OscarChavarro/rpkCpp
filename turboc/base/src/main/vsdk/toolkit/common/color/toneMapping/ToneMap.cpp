@@ -4,12 +4,15 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 
-ToneMap *ToneMap::activeToneMap = NULL;
+ToneMap *ToneMap::activeToneMapRef = NULL;
 
 ToneMap::ToneMap(): colorSpace() {
 }
 
 ToneMap::~ToneMap() {
+    if ( activeToneMapRef == this ) {
+        activeToneMapRef = NULL;
+    }
 }
 
 /**
@@ -30,17 +33,17 @@ ToneMap::gammaTableEntry(double x) {
 ColorRgb
 ToneMap::toneMappingGammaCorrection(const ColorRgb &rgb, const ToneMappingContext &toneMapOptions) {
     return ColorRgb(
-        toneMapOptions.gammaTab[0][gammaTableEntry((double)(rgb.getR()))],
-        toneMapOptions.gammaTab[1][gammaTableEntry((double)(rgb.getG()))],
-        toneMapOptions.gammaTab[2][gammaTableEntry((double)(rgb.getB()))]);
+        toneMapOptions.getGammaTab(0, gammaTableEntry((double)(rgb.getR()))),
+        toneMapOptions.getGammaTab(1, gammaTableEntry((double)(rgb.getG()))),
+        toneMapOptions.getGammaTab(2, gammaTableEntry((double)(rgb.getB()))));
 }
 
 ColorRgb
 ToneMap::toneMapScaleForDisplay(const ColorRgb &radiance) {
-    if ( activeToneMap == NULL ) {
+    if ( activeToneMapRef == NULL ) {
         Logger::reportMessage("ToneMap", Logger::FATAL_ERROR, "ToneMap::toneMapScaleForDisplay", "No active tone map");
     }
-    return activeToneMap->scaleForDisplay(radiance);
+    return activeToneMapRef->scaleForDisplay(radiance);
 }
 
 double
@@ -60,9 +63,9 @@ ToneMap::recomputeGammaTable(ToneMappingContext &toneMapOptions, int index, doub
         gamma = 1.0;
     }
     for ( i = 0; i <= (1 << ToneMappingContext::GAMMA_TABLE_BITS); i++ ) {
-        toneMapOptions.gammaTab[index][i] =
+        toneMapOptions.setGammaTab(index, i,
             (double)(Math::pow((double)(i) / (double)(1 << ToneMappingContext::GAMMA_TABLE_BITS),
-            1.0 / gamma));
+            1.0 / gamma)));
     }
 }
 
@@ -77,13 +80,13 @@ ToneMap::recomputeGammaTables(ToneMappingContext &toneMapOptions, ColorRgb gamma
 }
 
 void
-ToneMap::setActiveToneMap(ToneMap *toneMap) {
-    activeToneMap = toneMap;
+ToneMap::setActiveToneMap(ToneMap *toneMapRef) {
+    activeToneMapRef = toneMapRef;
 }
 
 ColorRgb
 ToneMap::radianceToRgb(const ColorRgb &color, const ToneMappingContext &toneMapOptions) {
-    const ColorRgb scaled = toneMapScaleForDisplay(color.multiply(toneMapOptions.powBrightnessAdjust));
+    const ColorRgb scaled = toneMapScaleForDisplay(color.multiply(toneMapOptions.getPowBrightnessAdjust()));
     const double r = scaled.getR();
     const double g = scaled.getG();
     const double b = scaled.getB();

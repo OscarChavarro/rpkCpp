@@ -31,10 +31,14 @@ class CoordinateSystem {
     void setYAxis(const Vector3Dd &inY);
     void setZAxis(const Vector3Dd &inZ);
 
-    void setFromZAxis(const Vector3Dd *inZ, double epsilon);
-    void rectangularToSphericalCoord(const Vector3Dd *C, double *phi, double *theta, double epsilon) const;
-    Vector3Dd sampleHemisphereCosTheta(double xi1, double xi2, double *probabilityDensityFunction) const;
-    Vector3Dd sampleHemisphereCosNTheta(double n, double xi1, double xi2, double *probabilityDensityFunction) const;
+    /// BORROW: `inZRef`: valid during the call; never deleted here.
+    void setFromZAxis(const Vector3Dd *inZRef, double epsilon);
+    /// BORROW: `C_REF`, `phiRef`, `thetaRef`: valid during the call; never deleted here.
+    void rectangularToSphericalCoord(const Vector3Dd *C_REF, double *phiRef, double *thetaRef, double epsilon) const;
+    /// BORROW: `probabilityDensityFunctionRef`: valid during the call; never deleted here.
+    Vector3Dd sampleHemisphereCosTheta(double xi1, double xi2, double *probabilityDensityFunctionRef) const;
+    /// BORROW: `probabilityDensityFunctionRef`: valid during the call; never deleted here.
+    Vector3Dd sampleHemisphereCosNTheta(double n, double xi1, double xi2, double *probabilityDensityFunctionRef) const;
 };
 
 inline const Vector3Dd &

@@ -139,8 +139,8 @@ pathNodesVisible : send a shadow ray
         ray = ray.withOrigin(node1.hit.getPoint());
         ray = ray.withDirection(dir);
 
-        cosRay1 = dir.dotProduct(node1.normal);
-        cosRay2 = -dir.dotProduct(node2.normal);
+        cosRay1 = dir.dotProduct(node1.getNormal());
+        cosRay2 = -dir.dotProduct(node2.getNormal());
 
         doTest = false;
 
@@ -260,8 +260,8 @@ Can the eye see the node ?  If so, pix_x and pix_y are filled in
                     ray = ray.withOrigin(eyeNode.hit.getPoint());
                     ray = ray.withDirection(dir);
 
-                    cosRayEye = dir.dotProduct(eyeNode.normal);
-                    cosRayLight = -dir.dotProduct(node.normal);
+                    cosRayEye = dir.dotProduct(eyeNode.getNormal());
+                    cosRayLight = -dir.dotProduct(node.getNormal());
 
                     if ((cosRayLight > 0) && (cosRayEye > 0)) {
                         fDistance[0] = (double)dist;

@@ -15,9 +15,9 @@ EntityControlAccessor::isInstance(const Entity &entity, const Class &type)
 }
 
 BOOLEAN
-EntityControlValue::parse(const String &text, double *outValue)
+EntityControlValue::parse(const String &text, double *outValueRef)
 {
-    return Double::parseDouble(text, outValue);
+    return Double::parseDouble(text, outValueRef);
 }
 
 String
@@ -27,9 +27,9 @@ EntityControlValue::toString(double value)
 }
 
 BOOLEAN
-EntityControlValue::parse(const String &text, float *outValue)
+EntityControlValue::parse(const String &text, float *outValueRef)
 {
-    return Float::parseFloat(text, outValue);
+    return Float::parseFloat(text, outValueRef);
 }
 
 String
@@ -39,9 +39,9 @@ EntityControlValue::toString(float value)
 }
 
 BOOLEAN
-EntityControlValue::parse(const String &text, int *outValue)
+EntityControlValue::parse(const String &text, int *outValueRef)
 {
-    return Integer::parseInt(text, outValue);
+    return Integer::parseInt(text, outValueRef);
 }
 
 String
@@ -52,9 +52,9 @@ EntityControlValue::toString(int value)
 
 #ifdef VSDK_HAS_LONG_LONG
 BOOLEAN
-EntityControlValue::parse(const String &text, long long *outValue)
+EntityControlValue::parse(const String &text, long long *outValueRef)
 {
-    return Long::parseLong(text, outValue);
+    return Long::parseLong(text, outValueRef);
 }
 
 String
@@ -65,7 +65,7 @@ EntityControlValue::toString(long long value)
 #endif
 
 BOOLEAN
-EntityControlValue::parse(const String &text, long *outValue)
+EntityControlValue::parse(const String &text, long *outValueRef)
 {
     long long value = 0;
     if ( !Long::parseLong(text, &value) ||
@@ -73,7 +73,7 @@ EntityControlValue::parse(const String &text, long *outValue)
          value > LONG_MAX ) {
         return FALSE;
     }
-    *outValue = ((long)(value));
+    *outValueRef = ((long)(value));
     return TRUE;
 }
 

@@ -39,20 +39,21 @@ template <class T>
 class _CompactContainerIterator
 {
 public:
-  _CompactContainerIterator() : element(NULL) {}
-  explicit _CompactContainerIterator(T* e) : element(e) {}
+  _CompactContainerIterator() : elementRef(NULL) {}
+  /// ARENA: `eRef`: place of a block of the `_CompactContainer`; valid until the element is erased.
+  explicit _CompactContainerIterator(T* eRef) : elementRef(eRef) {}
 
   // Moves to the next element, or to the end of the container.
   _CompactContainerIterator& operator++()
   {
     while(TRUE) {
-      ++element;
-      switch(element->getContainerMark()) {
+      ++elementRef;
+      switch(elementRef->getContainerMark()) {
       case USED_PLACE:
       case START_END:
         return *this;
       case BLOCK_BOUNDARY:
-        element = (T*)element->forCompactContainer();
+        elementRef = (T*)elementRef->forCompactContainer();
         break;
       default: // FREE_PLACE
         break;
@@ -60,27 +61,32 @@ public:
     }
   }
 
-  T& operator*() const { return *element; }
-  T* operator->() const { return element; }
-  operator T*() const { return element; }
+  T& operator*() const { return *elementRef; }
+  /// ARENA (return): place of a block of the `_CompactContainer`; valid until the element is
+  /// erased.
+  T* operator->() const { return elementRef; }
+  /// BORROW (return): attribute `elementRef`; never deleted by the caller.
+  operator T*() const { return elementRef; }
 
-  BOOLEAN operator==(const _CompactContainerIterator& other) const { return element == other.element; }
-  BOOLEAN operator!=(const _CompactContainerIterator& other) const { return element != other.element; }
+  BOOLEAN operator==(const _CompactContainerIterator& other) const { return elementRef == other.elementRef; }
+  BOOLEAN operator!=(const _CompactContainerIterator& other) const { return elementRef != other.elementRef; }
 
 private:
-  T* element;
+  /// ARENA: place of a block of the `_CompactContainer`; valid until the element is erased.
+  T* elementRef;
 };
 
 // Order of two handles: the one in which the places of the elements were used
 // for the first time. It does not depend on their addresses.
 //
 // C++ port note: a function, as the handles are pointers.
+/// BORROW: `elementRef`, `otherRef`: valid during the call; never deleted here.
 template <class T>
-BOOLEAN isHandleLess(T* element, T* other)
+BOOLEAN isHandleLess(T* elementRef, T* otherRef)
 {
-  if(element == NULL || other == NULL)
-    return element == NULL && other != NULL;
-  return element->getTimeStamp() < other->getTimeStamp();
+  if(elementRef == NULL || otherRef == NULL)
+    return elementRef == NULL && otherRef != NULL;
+  return elementRef->getTimeStamp() < otherRef->getTimeStamp();
 }
 
 // Block with a place before the first element and another one after the last
@@ -91,18 +97,26 @@ BOOLEAN isHandleLess(T* element, T* other)
 template <class T>
 class _CompactContainerBlock
 {
-public:
+private:
+  /// OWN: memory of the block; released in `_CompactContainer::clear`, also called by the
+  /// destructor.
   T* items;
   long size;
 
+public:
   // Only used by ArrayList
   _CompactContainerBlock() : items(NULL), size(0) {}
-  _CompactContainerBlock(T* i, long s) : items(i), size(s) {}
+  /// BORROW: `iRef`: kept in attribute `items` (see its owner); never deleted here.
+  _CompactContainerBlock(T* iRef, long s) : items(iRef), size(s) {}
+
+  /// BORROW (return): attribute `items`; deleted only by `_CompactContainer::clear`.
+  T* getItems() const { return items; }
 
   BOOLEAN operator==(const _CompactContainerBlock& other) const { return items == other.items; }
 };
 
 // C++ port note: see newArrayListStorage in ArrayList.txx.
+/// OWN (return): new object; the caller deletes it.
 template <class T>
 T* newCompactContainerStorage(T*, long count)
 {
@@ -134,12 +148,12 @@ public:
   {
     if(empty())
       return end();
-    _CompactContainerIterator<T> first(firstItem);
+    _CompactContainerIterator<T> first(firstItemRef);
     ++first;
     return first;
   }
 
-  _CompactContainerIterator<T> end() { return _CompactContainerIterator<T>(lastItem); }
+  _CompactContainerIterator<T> end() { return _CompactContainerIterator<T>(lastItemRef); }
 
   long size() const { return numberOfElements; }
   BOOLEAN empty() const { return numberOfElements == 0; }
@@ -147,18 +161,19 @@ public:
   // Stores a copy of a new element in a place.
   _CompactContainerIterator<T> emplace(const T& element)
   {
-    if(freeList == NULL)
+    if(freeListRef == NULL)
       allocateNewBlock();
 
-    T* place = freeList;
-    freeList = (T*)place->forCompactContainer();
-    const long stamp = place->getTimeStamp();
+    /// BORROW: `freeListRef`; valid in this function; never deleted here.
+    T* placeRef = freeListRef;
+    freeListRef = (T*)placeRef->forCompactContainer();
+    const long stamp = placeRef->getTimeStamp();
 
-    *place = element;
-    place->setContainerMark(USED_PLACE);
-    place->setTimeStamp(stamp == UNUSED_PLACE ? placesUsed++ : stamp);
+    *placeRef = element;
+    placeRef->setContainerMark(USED_PLACE);
+    placeRef->setTimeStamp(stamp == UNUSED_PLACE ? placesUsed++ : stamp);
     ++numberOfElements;
-    return _CompactContainerIterator<T>(place);
+    return _CompactContainerIterator<T>(placeRef);
   }
 
   void erase(_CompactContainerIterator<T> position)
@@ -170,7 +185,7 @@ public:
   void clear()
   {
     for(long i = 0; i < blocks.size(); ++i) {
-      delete[] blocks.get(i).items;
+      delete[] blocks.get(i).getItems();
     }
     init();
   }
@@ -185,10 +200,11 @@ private:
   _CompactContainer(const _CompactContainer&);
   _CompactContainer& operator=(const _CompactContainer&);
 
-  static void setType(T* place, T* pointer, int mark)
+  /// BORROW: `placeRef`, `pointerRef`: valid during the call; never deleted here.
+  static void setType(T* placeRef, T* pointerRef, int mark)
   {
-    place->forCompactContainer(pointer);
-    place->setContainerMark(mark);
+    placeRef->forCompactContainer(pointerRef);
+    placeRef->setContainerMark(mark);
   }
 
   void init()
@@ -197,37 +213,39 @@ private:
     blockSize = FIRST_BLOCK_SIZE;
     numberOfElements = 0;
     placesUsed = 0;
-    freeList = NULL;
-    firstItem = NULL;
-    lastItem = NULL;
+    freeListRef = NULL;
+    firstItemRef = NULL;
+    lastItemRef = NULL;
   }
 
-  void putOnFreeList(T* place)
+  /// ARENA: `placeRef`: place of a block of this container; released in `_CompactContainer::clear`.
+  void putOnFreeList(T* placeRef)
   {
-    setType(place, freeList, FREE_PLACE);
-    freeList = place;
+    setType(placeRef, freeListRef, FREE_PLACE);
+    freeListRef = placeRef;
   }
 
   void allocateNewBlock()
   {
-    T* items = newCompactContainerStorage((T*)NULL, blockSize + 2);
-    blocks.add(_CompactContainerBlock<T>(items, blockSize));
+    /// BORROW: result of `operator new`; valid in this function; never deleted here.
+    T* itemsRef = newCompactContainerStorage((T*)NULL, blockSize + 2);
+    blocks.add(_CompactContainerBlock<T>(itemsRef, blockSize));
 
-    if(lastItem == NULL) {
-      firstItem = items;
-      setType(firstItem, NULL, START_END);
+    if(lastItemRef == NULL) {
+      firstItemRef = itemsRef;
+      setType(firstItemRef, NULL, START_END);
     }
     else {
-      setType(lastItem, items, BLOCK_BOUNDARY);
-      setType(items, lastItem, BLOCK_BOUNDARY);
+      setType(lastItemRef, itemsRef, BLOCK_BOUNDARY);
+      setType(itemsRef, lastItemRef, BLOCK_BOUNDARY);
     }
-    lastItem = items + blockSize + 1;
-    setType(lastItem, NULL, START_END);
+    lastItemRef = itemsRef + blockSize + 1;
+    setType(lastItemRef, NULL, START_END);
 
     // In reverse order, so that the order of insertion is the one of iteration.
     for(long i = blockSize; i >= 1; --i) {
-      items[i].setTimeStamp(UNUSED_PLACE);
-      putOnFreeList(items + i);
+      itemsRef[i].setTimeStamp(UNUSED_PLACE);
+      putOnFreeList(itemsRef + i);
     }
     blockSize += BLOCK_SIZE_INCREMENT;
   }
@@ -236,9 +254,12 @@ private:
   long blockSize;
   long numberOfElements;
   long placesUsed;
-  T* freeList;
-  T* firstItem;
-  T* lastItem;
+  /// ARENA: first free place of the blocks, null when there is none; released with its block.
+  T* freeListRef;
+  /// ARENA: first place of the first block; released with its block.
+  T* firstItemRef;
+  /// ARENA: last place of the last block; released with its block.
+  T* lastItemRef;
 };
 
 #endif // CGAL_COMPACT_CONTAINER_H

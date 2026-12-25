@@ -29,7 +29,7 @@ PhotonMapImportance::hasDiffuseOrGlossy(SimpleRaytracingPathNode *node, double e
 
 bool
 PhotonMapImportance::bounceDiffuseOrGlossy(const SimpleRaytracingPathNode *node) {
-    return node->usedComponents & (ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY);
+    return node->getUsedComponents() & (ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY);
 }
 
 bool
@@ -41,7 +41,7 @@ PhotonMapImportance::doImportanceStore(ImportanceMap *map, SimpleRaytracingPathN
         // Compute footprint
         double footprintF = 1.0;
 
-        Importon importon(node->hit.getPoint(), importanceF, potentialF, footprintF, node->inDirF);
+        Importon importon(node->hit.getPoint(), importanceF, potentialF, footprintF, node->getInDirF());
 
         return map->addPhoton(importon, node->hit.getNormal(), 0);
     } else {
@@ -73,7 +73,7 @@ PhotonMapImportance::tracePotentialPath(
     ColorRgb accImportance(1.0, 1.0, 1.0);  // Track importance along the ray
 
     // Adjust importance for eye ray
-    double factor = ((double)(path->geometricFactor / path->pdfFromPrev));
+    double factor = ((double)(path->getGeometricFactor() / path->getPdfFromPrev()));
     accImportance = ColorRgb(
         factor * accImportance.getR(),
         factor * accImportance.getG(),
@@ -109,7 +109,7 @@ PhotonMapImportance::tracePotentialPath(
 
         // Determine scatter type
         bool didDG = PhotonMapImportance::bounceDiffuseOrGlossy(prev);
-        bool tooClose = (node->geometricFactor > photonMapState.gThreshold);
+        bool tooClose = (node->getGeometricFactor() > photonMapState.gThreshold);
 
         if ( didDG && !tooClose ) {
             indirectImportance = true;
@@ -117,10 +117,10 @@ PhotonMapImportance::tracePotentialPath(
 
         // Adjust importance
         accImportance = ColorRgb(
-            accImportance.getR() * prev->bsdfEval.getR(),
-            accImportance.getG() * prev->bsdfEval.getG(),
-            accImportance.getB() * prev->bsdfEval.getB());
-        factor = ((double)(node->geometricFactor / node->pdfFromPrev));
+            accImportance.getR() * prev->getBsdfEval().getR(),
+            accImportance.getG() * prev->getBsdfEval().getG(),
+            accImportance.getB() * prev->getBsdfEval().getB());
+        factor = ((double)(node->getGeometricFactor() / node->getPdfFromPrev()));
         accImportance = ColorRgb(
             factor * accImportance.getR(),
             factor * accImportance.getG(),

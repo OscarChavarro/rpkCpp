@@ -61,7 +61,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
     const dst = copy.asArray();
 
     for (let i = 0; i < src.length && i < dst.length; i++) {
-      dst[i]!.set(src[i]!.red, src[i]!.green, src[i]!.blue);
+      dst[i]!.set(src[i]!.getRed(), src[i]!.getGreen(), src[i]!.getBlue());
     }
 
     return copy;
@@ -76,7 +76,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
     const dst = destination.asArray();
 
     for (let i = 0; i < src.length && i < dst.length; i++) {
-      dst[i]!.set(src[i]!.red, src[i]!.green, src[i]!.blue);
+      dst[i]!.set(src[i]!.getRed(), src[i]!.getGreen(), src[i]!.getBlue());
     }
   }
 
@@ -382,7 +382,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
     const endingMaterial: PhongMaterial | null = path.eyeEndNode.hit.getMaterial();
     const endingEdf: PhongMaterial | null = endingMaterial !== null && endingMaterial.hasEmission() ? endingMaterial : null;
 
-    const endingInEnvironment = path.eyeEndNode.rayType === PathRayType.ENVIRONMENT;
+    const endingInEnvironment = path.eyeEndNode.getRayType() === PathRayType.ENVIRONMENT;
     const hasEnvironmentBackground = endingInEnvironment && sceneBackground !== null;
 
     const oldBsdfEval = new ColorRgbMutable();
@@ -412,14 +412,14 @@ export class BidirectionalPathRaytracer extends RayTracer {
 
       eyePrevNode = eyeEndNode.previous() as SimpleRaytracingPathNode;
 
-      oldBsdfEval.set(eyeEndNode.bsdfEval.red, eyeEndNode.bsdfEval.green, eyeEndNode.bsdfEval.blue);
+      oldBsdfEval.set(eyeEndNode.getBsdfEval().getRed(), eyeEndNode.getBsdfEval().getGreen(), eyeEndNode.getBsdfEval().getBlue());
       oldBsdfComp = BidirectionalPathRaytracer.copyBsdfComp(eyeEndNode.bsdfComp);
-      oldPDFLightEval = eyeEndNode.pdfFromNext;
+      oldPDFLightEval = eyeEndNode.getPdfFromNext();
 
-      oldPDFDirEval = eyePrevNode.pdfFromNext;
+      oldPDFDirEval = eyePrevNode.getPdfFromNext();
 
-      oldRRPDFLightEval = eyeEndNode.rrPdfFromNext;
-      oldRRPDFDirEval = eyePrevNode.rrPdfFromNext;
+      oldRRPDFLightEval = eyeEndNode.getRrPdfFromNext();
+      oldRRPDFDirEval = eyePrevNode.getRrPdfFromNext();
 
       oldPdfLNE = path.pdfLNE;
 
@@ -429,33 +429,33 @@ export class BidirectionalPathRaytracer extends RayTracer {
         const shadingPointOk = [false];
         const endShadingPoint = eyeEndNode.hit.shadingPoint(shadingPointOk, epsilon);
         if (!shadingPointOk[0]) {
-          eyeEndNode.bsdfEval = new ColorRgbMutable(0.0, 0.0, 0.0);
+          eyeEndNode.setBsdfEval(new ColorRgbMutable(0.0, 0.0, 0.0));
         }
         else {
-          eyeEndNode.bsdfEval = new ColorRgbMutable(endingEdf.emissionEvaluate(endShadingPoint, eyeEndNode.inDirF, ScatteringComponent.ALL, null));
+          eyeEndNode.setBsdfEval(new ColorRgbMutable(endingEdf.emissionEvaluate(endShadingPoint, eyeEndNode.getInDirF(), ScatteringComponent.ALL, null)));
         }
 
         eyeEndNode.bsdfComp.Fill(
-          eyeEndNode.bsdfEval,
+          eyeEndNode.getBsdfEval(),
           ScatteringComponent.REFLECTION_DIFFUSE
         );
 
         if (config.lightConfig.maxDepth > 0) {
-          eyeEndNode.pdfFromNext = (config.lightConfig.pointSampler as Sampler).evalPDF(camera, eyeEndNode, eyeEndNode, epsilon);
-          eyeEndNode.rrPdfFromNext = 1.0;
+          eyeEndNode.setPdfFromNext((config.lightConfig.pointSampler as Sampler).evalPDF(camera, eyeEndNode, eyeEndNode, epsilon));
+          eyeEndNode.setRrPdfFromNext(1.0);
         }
         else {
-          eyeEndNode.pdfFromNext = 0.0;
-          eyeEndNode.rrPdfFromNext = 0.0;
+          eyeEndNode.setPdfFromNext(0.0);
+          eyeEndNode.setRrPdfFromNext(0.0);
         }
 
         if (config.lightConfig.maxDepth > 1) {
-          eyePrevNode.pdfFromNext = (config.lightConfig.dirSampler as Sampler).evalPDF(camera, eyeEndNode, eyePrevNode, epsilon);
-          eyePrevNode.rrPdfFromNext = 1.0;
+          eyePrevNode.setPdfFromNext((config.lightConfig.dirSampler as Sampler).evalPDF(camera, eyeEndNode, eyePrevNode, epsilon));
+          eyePrevNode.setRrPdfFromNext(1.0);
         }
         else {
-          eyePrevNode.pdfFromNext = 0.0;
-          eyePrevNode.rrPdfFromNext = 0.0;
+          eyePrevNode.setPdfFromNext(0.0);
+          eyePrevNode.setRrPdfFromNext(0.0);
         }
 
         if (
@@ -466,28 +466,28 @@ export class BidirectionalPathRaytracer extends RayTracer {
           pdfLNE = (config.eyeConfig.neSampler as Sampler).evalPDF(camera, eyePrevNode, eyeEndNode, epsilon);
         }
         else {
-          pdfLNE = eyeEndNode.pdfFromNext;
+          pdfLNE = eyeEndNode.getPdfFromNext();
         }
 
         path.pdfLNE = pdfLNE;
       }
       else if (hasEnvironmentBackground) {
-        eyeEndNode.bsdfEval = RpkBackground.backgroundRadiance(
+        eyeEndNode.setBsdfEval(RpkBackground.backgroundRadiance(
           sceneBackground,
           eyeEndNode.hit.getPoint(),
-          eyeEndNode.inDirF,
+          eyeEndNode.getInDirF(),
           null
-        );
+        ));
         eyeEndNode.bsdfComp.Fill(
-          eyeEndNode.bsdfEval,
+          eyeEndNode.getBsdfEval(),
           ScatteringComponent.REFLECTION_DIFFUSE
         );
 
-        eyeEndNode.pdfFromNext = 0.0;
-        eyeEndNode.rrPdfFromNext = 0.0;
+        eyeEndNode.setPdfFromNext(0.0);
+        eyeEndNode.setRrPdfFromNext(0.0);
 
-        eyePrevNode.pdfFromNext = 0.0;
-        eyePrevNode.rrPdfFromNext = 0.0;
+        eyePrevNode.setPdfFromNext(0.0);
+        eyePrevNode.setRrPdfFromNext(0.0);
 
         path.pdfLNE = 0.0;
       }
@@ -546,12 +546,12 @@ export class BidirectionalPathRaytracer extends RayTracer {
       }
 
       path.pdfLNE = oldPdfLNE;
-      eyeEndNode.bsdfEval.set(oldBsdfEval.red, oldBsdfEval.green, oldBsdfEval.blue);
+      eyeEndNode.getBsdfEval().set(oldBsdfEval.getRed(), oldBsdfEval.getGreen(), oldBsdfEval.getBlue());
       BidirectionalPathRaytracer.assignBsdfComp(eyeEndNode.bsdfComp, oldBsdfComp);
-      eyeEndNode.pdfFromNext = oldPDFLightEval;
-      eyePrevNode.pdfFromNext = oldPDFDirEval;
-      eyeEndNode.rrPdfFromNext = oldRRPDFLightEval;
-      eyePrevNode.rrPdfFromNext = oldRRPDFDirEval;
+      eyeEndNode.setPdfFromNext(oldPDFLightEval);
+      eyePrevNode.setPdfFromNext(oldPDFDirEval);
+      eyeEndNode.setRrPdfFromNext(oldRRPDFLightEval);
+      eyePrevNode.setRrPdfFromNext(oldRRPDFDirEval);
     }
   }
 
@@ -578,26 +578,26 @@ export class BidirectionalPathRaytracer extends RayTracer {
     let oldRRPdfLP = 0.0;
     let oldRRPdfEP = 0.0;
 
-    oldBsdfL.set(lightEndNode.bsdfEval.red, lightEndNode.bsdfEval.green, lightEndNode.bsdfEval.blue);
+    oldBsdfL.set(lightEndNode.getBsdfEval().getRed(), lightEndNode.getBsdfEval().getGreen(), lightEndNode.getBsdfEval().getBlue());
     const oldBsdfCompL = BidirectionalPathRaytracer.copyBsdfComp(lightEndNode.bsdfComp);
 
-    oldBsdfE.set(eyeEndNode.bsdfEval.red, eyeEndNode.bsdfEval.green, eyeEndNode.bsdfEval.blue);
+    oldBsdfE.set(eyeEndNode.getBsdfEval().getRed(), eyeEndNode.getBsdfEval().getGreen(), eyeEndNode.getBsdfEval().getBlue());
     const oldBsdfCompE = BidirectionalPathRaytracer.copyBsdfComp(eyeEndNode.bsdfComp);
 
-    const oldPdfL = lightEndNode.pdfFromNext;
-    const oldRRPdfL = lightEndNode.rrPdfFromNext;
+    const oldPdfL = lightEndNode.getPdfFromNext();
+    const oldRRPdfL = lightEndNode.getRrPdfFromNext();
 
     if (lightPrevNode !== null) {
-      oldPdfLP = lightPrevNode.pdfFromNext;
-      oldRRPdfLP = lightPrevNode.rrPdfFromNext;
+      oldPdfLP = lightPrevNode.getPdfFromNext();
+      oldRRPdfLP = lightPrevNode.getRrPdfFromNext();
     }
 
-    const oldPdfE = eyeEndNode.pdfFromNext;
-    const oldRRPdfE = eyeEndNode.rrPdfFromNext;
+    const oldPdfE = eyeEndNode.getPdfFromNext();
+    const oldRRPdfE = eyeEndNode.getRrPdfFromNext();
 
     if (eyePrevNode !== null) {
-      oldPdfEP = eyePrevNode.pdfFromNext;
-      oldRRPdfEP = eyePrevNode.rrPdfFromNext;
+      oldPdfEP = eyePrevNode.getPdfFromNext();
+      oldRRPdfEP = eyePrevNode.getRrPdfFromNext();
     }
 
     path.geomConnect = SamplerConfig.pathNodeConnect(
@@ -634,26 +634,26 @@ export class BidirectionalPathRaytracer extends RayTracer {
       f.scale(factor);
     }
 
-    lightEndNode.bsdfEval.set(oldBsdfL.red, oldBsdfL.green, oldBsdfL.blue);
+    lightEndNode.getBsdfEval().set(oldBsdfL.getRed(), oldBsdfL.getGreen(), oldBsdfL.getBlue());
     BidirectionalPathRaytracer.assignBsdfComp(lightEndNode.bsdfComp, oldBsdfCompL);
 
-    eyeEndNode.bsdfEval.set(oldBsdfE.red, oldBsdfE.green, oldBsdfE.blue);
+    eyeEndNode.getBsdfEval().set(oldBsdfE.getRed(), oldBsdfE.getGreen(), oldBsdfE.getBlue());
     BidirectionalPathRaytracer.assignBsdfComp(eyeEndNode.bsdfComp, oldBsdfCompE);
 
-    lightEndNode.pdfFromNext = oldPdfL;
-    lightEndNode.rrPdfFromNext = oldRRPdfL;
+    lightEndNode.setPdfFromNext(oldPdfL);
+    lightEndNode.setRrPdfFromNext(oldRRPdfL);
 
     if (lightPrevNode !== null) {
-      lightPrevNode.pdfFromNext = oldPdfLP;
-      lightPrevNode.rrPdfFromNext = oldRRPdfLP;
+      lightPrevNode.setPdfFromNext(oldPdfLP);
+      lightPrevNode.setRrPdfFromNext(oldRRPdfLP);
     }
 
-    eyeEndNode.pdfFromNext = oldPdfE;
-    eyeEndNode.rrPdfFromNext = oldRRPdfE;
+    eyeEndNode.setPdfFromNext(oldPdfE);
+    eyeEndNode.setRrPdfFromNext(oldRRPdfE);
 
     if (eyePrevNode !== null) {
-      eyePrevNode.pdfFromNext = oldPdfEP;
-      eyePrevNode.rrPdfFromNext = oldRRPdfEP;
+      eyePrevNode.setPdfFromNext(oldPdfEP);
+      eyePrevNode.setRrPdfFromNext(oldRRPdfEP);
     }
 
     return f;
@@ -700,8 +700,8 @@ export class BidirectionalPathRaytracer extends RayTracer {
 
       path.lightPath = newLightNode;
 
-      newLightNode.pdfFromPrev = 0.0;
-      newLightNode.pdfFromNext = 0.0;
+      newLightNode.setPdfFromPrev(0.0);
+      newLightNode.setPdfFromNext(0.0);
 
       // The C++ port passes drand48() twice as arguments and gcc evaluates
       // function arguments right to left, so the first draw is the x2
@@ -725,8 +725,8 @@ export class BidirectionalPathRaytracer extends RayTracer {
       }
 
       oldPdfLNE = path.pdfLNE;
-      path.pdfLNE = newLightNode.pdfFromPrev;
-      newLightNode.pdfFromPrev = (config.lightConfig.pointSampler as Sampler).evalPDF(camera, newLightNode, newLightNode, epsilon);
+      path.pdfLNE = newLightNode.getPdfFromPrev();
+      newLightNode.setPdfFromPrev((config.lightConfig.pointSampler as Sampler).evalPDF(camera, newLightNode, newLightNode, epsilon));
 
       path.lightEndNode = newLightNode;
     }
@@ -793,7 +793,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
     }
 
     const oldPdfLNE = path.pdfLNE;
-    path.pdfLNE = config.lightPath.pdfFromPrev;
+    path.pdfLNE = config.lightPath.getPdfFromPrev();
 
     const pixX = [0.0];
     const pixY = [0.0];
@@ -866,7 +866,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
         );
       }
       else {
-        config.pdfLNE = lightPath!.pdfFromPrev;
+        config.pdfLNE = lightPath!.getPdfFromPrev();
       }
     }
     else {
@@ -988,11 +988,11 @@ export class BidirectionalPathRaytracer extends RayTracer {
       if (config.eyeConfig.maxDepth > 1) {
         stratifiedSampling2D.sample(x1, x2);
 
-        config.eyePath.rayType = PathRayType.STARTS;
+        config.eyePath.setRayType(PathRayType.STARTS);
 
         const tmpVec2D = config.screen.getPixelCenter(globalThis.Math.trunc(x1[0]!), globalThis.Math.trunc(x2[0]!));
-        config.xSample = tmpVec2D.x;
-        config.ySample = tmpVec2D.y;
+        config.xSample = tmpVec2D.x();
+        config.ySample = tmpVec2D.y();
 
         if ((config.eyeConfig.dirSampler as Sampler).sample(
           camera,
@@ -1010,7 +1010,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
         }
       }
       else {
-        config.eyePath.rayType = PathRayType.STOPS;
+        config.eyePath.setRayType(PathRayType.STOPS);
       }
 
       if (config.lightConfig.maxDepth > 0) {
@@ -1036,7 +1036,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
       src = config.screen.get(nx, ny);
     }
 
-    result.set(src.red, src.green, src.blue);
+    result.set(src.getRed(), src.getGreen(), src.getBlue());
     return result;
   }
 

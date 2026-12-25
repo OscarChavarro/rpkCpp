@@ -7,6 +7,7 @@
 
 class StringBuilder : public Appendable {
   private:
+/// OWN: deleted in `StringBuilder::dispose`, `StringBuilder::ensureCapacity`.
 char *value;
 int lengthValue;
 int capacity;
@@ -14,8 +15,9 @@ int capacity;
 void
 ensureCapacity(int requiredLength);
 
+/// BORROW: `textRef`: valid during the call; never deleted here.
 void
-assignText(const char *text, int textLength);
+assignText(const char *textRef, int textLength);
 
   protected:
 void
@@ -54,6 +56,7 @@ string).
 void
 setLength(int newLength);
 
+/// BORROW (return): this object; never deleted by the caller.
 StringBuilder *
 asStringBuilder();
 
@@ -67,11 +70,13 @@ Appends the characters of `text` from `start` to `end` (not included).
 StringBuilder &
 append(const String &text, int start, int end);
 
+/// BORROW: `textRef`: valid during the call; never deleted here.
 StringBuilder &
-append(const char *text);
+append(const char *textRef);
 
+/// BORROW: `textRef`: valid during the call; never deleted here.
 StringBuilder &
-append(const char *text, int offset, int textLength);
+append(const char *textRef, int offset, int textLength);
 
 StringBuilder &
 append(char ch);

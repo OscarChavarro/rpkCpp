@@ -1,6 +1,7 @@
 #ifndef K_D_TREE__
 #define K_D_TREE__
 
+#include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/common/dataStructures/KDQuery.h"
 #include "vsdk/toolkit/common/dataStructures/KDTreeNode.h"
@@ -25,34 +26,56 @@ class KDTree {
   private:
     int numberOfNodes;
     int unbalancedCount;
+    /// OWN: root of the unbalanced part; deleted with all its nodes in `deleteNodes`, called by the
+    /// destructor.
     KDTreeNode<T> *root;
     int balancedCount;
     int firstLeaf;
+    /// OWN: array of nodes; deleted in `deleteBNodes`, called by the destructor and by `balance`.
     BalancedKDTreeNode<T> *balancedRootNode;
+    /// OWN: copies of the data made by `addPoint`, empty when the tree refers to the data of the
+    /// caller (`copyData` false in the constructor); elements deleted in the destructor.
+    ArrayList<T*> ownedData;
     bool copyData;
 
-    static double coordinate(const T *data, int axis) {
-        const Vector3Dd &position = data->getKDPosition();
+    /// BORROW: `dataRef`: valid during the call; never deleted here.
+    static double coordinate(const T *dataRef, int axis) {
+        const Vector3Dd &position = dataRef->getKDPosition();
         return position.component(axis);
     }
-    static double sqrDistance3D(const T *data, const double *point);
+    /// BORROW: `dataRef`, `pointRef`: valid during the call; never deleted here.
+    static double sqrDistance3D(const T *dataRef, const double *pointRef);
     static void fixUp(KDQuery<T> &queryData);
-    static void mhInsert(KDQuery<T> &queryData, T *data, double dist);
+    /// BORROW: `dataRef`: element of the tree, kept in the results of the query; never deleted
+    /// here.
+    static void mhInsert(KDQuery<T> &queryData, T *dataRef, double dist);
     static void fixDown(KDQuery<T> &queryData);
-    static void mhReplaceMax(KDQuery<T> &queryData, T *data, double dist);
-    static void bkdswap(BalancedKDTreeNode<T> root[], int a, int b);
-    static double bkdval(BalancedKDTreeNode<T> root[], int index, int discr);
-    static void eSwap(BalancedKDTreeNode<T> root[], int a, int b);
-    static double eVal(BalancedKDTreeNode<T> root[], int index, int discr);
+    /// BORROW: `dataRef`: element of the tree, kept in the results of the query; never deleted
+    /// here.
+    static void mhReplaceMax(KDQuery<T> &queryData, T *dataRef, double dist);
+    /// BORROW: `rootRef`: valid during the call; never deleted here.
+    static void bkdswap(BalancedKDTreeNode<T> rootRef[], int a, int b);
+    /// BORROW: `rootRef`: valid during the call; never deleted here.
+    static double bkdval(BalancedKDTreeNode<T> rootRef[], int index, int discr);
+    /// BORROW: `rootRef`: valid during the call; never deleted here.
+    static void eSwap(BalancedKDTreeNode<T> rootRef[], int a, int b);
+    /// BORROW: `rootRef`: valid during the call; never deleted here.
+    static double eVal(BalancedKDTreeNode<T> rootRef[], int index, int discr);
     static int getBalancedMedian(int low, int high);
-    static int quickSelect(BalancedKDTreeNode<T> root[], int low, int high, int discr);
-    static void copyUnbalancedRec(KDTreeNode<T> *node, BalancedKDTreeNode<T> *root, int *index);
-    static int bestDiscriminator(BalancedKDTreeNode<T> root[], int low, int high);
-    void deleteNodes(KDTreeNode<T> *node, bool deleteData);
-    void deleteBNodes(bool deleteData);
-    void queryRec(const KDTreeNode<T> *node, KDQuery<T> &queryData);
+    /// BORROW: `rootRef`: valid during the call; never deleted here.
+    static int quickSelect(BalancedKDTreeNode<T> rootRef[], int low, int high, int discr);
+    /// BORROW: `nodeRef`, `rootRef`, `indexRef`: valid during the call; never deleted here.
+    static void copyUnbalancedRec(KDTreeNode<T> *nodeRef, BalancedKDTreeNode<T> *rootRef, int *indexRef);
+    /// BORROW: `rootRef`: valid during the call; never deleted here.
+    static int bestDiscriminator(BalancedKDTreeNode<T> rootRef[], int low, int high);
+    /// OWN: `node`: deleted by the callee.
+    void deleteNodes(KDTreeNode<T> *node);
+    void deleteBNodes();
+    /// BORROW: `nodeRef`: valid during the call; never deleted here.
+    void queryRec(const KDTreeNode<T> *nodeRef, KDQuery<T> &queryData);
     void balancedQueryRec(int node, KDQuery<T> &queryData);
-    void balanceRec(BalancedKDTreeNode<T> root[], BalancedKDTreeNode<T> dest[], int index, int low, int high);
+    /// BORROW: `rootRef`, `destRef`: valid during the call; never deleted here.
+    void balanceRec(BalancedKDTreeNode<T> rootRef[], BalancedKDTreeNode<T> destRef[], int index, int low, int high);
 
     KDTree(const KDTree &);
     KDTree &operator=(const KDTree &);
@@ -60,10 +83,16 @@ class KDTree {
   public:
     explicit KDTree(bool copyData = true);
     ~KDTree();
-    void addPoint(T *data, short flags);
+    /// BORROW: `dataRef`: element of the caller; the tree keeps its own copy if `copyData`, or this
+    /// pointer, which must then outlive the tree.
+    void addPoint(T *dataRef, short flags);
     void balance();
     void iterateNodes(KDTreeVisitor<T> &visitor);
-    int query(const Vector3Dd &position, int count, T **results, double *distances = NULL,
+    /// BORROW: `resultsRef`: array of the caller, filled with data that stays in the tree; valid
+    /// during the call; never deleted here.
+    /// BORROW: `distancesRef`: array of the caller to fill, or null; valid during the call; never
+    /// deleted here.
+    int query(const Vector3Dd &position, int count, T **resultsRef, double *distancesRef = NULL,
               double radius = KD_MAX_RADIUS, short excludeFlags = 0);
     int getBalancedCount() const { return balancedCount; }
     int getUnbalancedCount() const { return unbalancedCount; }

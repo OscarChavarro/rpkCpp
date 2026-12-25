@@ -5,11 +5,11 @@
 WrlNodeType::WrlNodeType(
     const String &inName,
     const ArrayList<WrlFieldDeclaration> &inDeclarations,
-    const WrlPrototype *inPrototype,
+    const WrlPrototype *inPrototypeRef,
     BOOLEAN inScript):
     name(inName),
     declarations(inDeclarations),
-    prototype(inPrototype),
+    prototypeRef(inPrototypeRef),
     script(inScript)
 {
 }
@@ -53,13 +53,13 @@ WrlNodeType::findEventOut(const String &eventName) const
 const WrlPrototype *
 WrlNodeType::getPrototype() const
 {
-    return prototype;
+    return prototypeRef;
 }
 
 BOOLEAN
 WrlNodeType::isBuiltIn() const
 {
-    return prototype == NULL;
+    return prototypeRef == NULL;
 }
 
 BOOLEAN
@@ -82,14 +82,15 @@ WrlNodeType::findIn(const ArrayList<WrlFieldDeclaration> &list, const String &fi
 const WrlFieldDeclaration *
 WrlNodeType::findEventInIn(const ArrayList<WrlFieldDeclaration> &list, const String &eventName)
 {
-    const WrlFieldDeclaration *declaration = findIn(list, eventName);
-    if ( declaration != NULL && declaration->receivesEvents() ) {
-        return declaration;
+    /// BORROW: result of `WrlNodeType::findIn`; valid in this function; never deleted here.
+    const WrlFieldDeclaration *declarationRef = findIn(list, eventName);
+    if ( declarationRef != NULL && declarationRef->receivesEvents() ) {
+        return declarationRef;
     }
     if ( eventName.startsWith("set_") ) {
-        declaration = findIn(list, eventName.substring(4));
-        if ( declaration != NULL && declaration->getAccess() == WRL_EXPOSED_FIELD ) {
-            return declaration;
+        declarationRef = findIn(list, eventName.substring(4));
+        if ( declarationRef != NULL && declarationRef->getAccess() == WRL_EXPOSED_FIELD ) {
+            return declarationRef;
         }
     }
     return NULL;
@@ -98,15 +99,16 @@ WrlNodeType::findEventInIn(const ArrayList<WrlFieldDeclaration> &list, const Str
 const WrlFieldDeclaration *
 WrlNodeType::findEventOutIn(const ArrayList<WrlFieldDeclaration> &list, const String &eventName)
 {
-    const WrlFieldDeclaration *declaration = findIn(list, eventName);
-    if ( declaration != NULL && declaration->sendsEvents() ) {
-        return declaration;
+    /// BORROW: result of `WrlNodeType::findIn`; valid in this function; never deleted here.
+    const WrlFieldDeclaration *declarationRef = findIn(list, eventName);
+    if ( declarationRef != NULL && declarationRef->sendsEvents() ) {
+        return declarationRef;
     }
     const String suffix("_changed");
     if ( eventName.endsWith(suffix) && eventName.length() > suffix.length() ) {
-        declaration = findIn(list, eventName.substring(0, eventName.length() - suffix.length()));
-        if ( declaration != NULL && declaration->getAccess() == WRL_EXPOSED_FIELD ) {
-            return declaration;
+        declarationRef = findIn(list, eventName.substring(0, eventName.length() - suffix.length()));
+        if ( declarationRef != NULL && declarationRef->getAccess() == WRL_EXPOSED_FIELD ) {
+            return declarationRef;
         }
     }
     return NULL;

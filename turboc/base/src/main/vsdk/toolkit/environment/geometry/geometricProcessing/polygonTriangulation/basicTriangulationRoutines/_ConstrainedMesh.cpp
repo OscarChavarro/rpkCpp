@@ -10,25 +10,28 @@
 void insertBoundary(const ArrayList<_BoundaryEdge>& boundary, double edgeLength, _ConstrainedMesh& mesh)
 {
     for (long edge = 0; edge < boundary.size(); ++edge) {
-        const Vector2Dd& a = boundary.get(edge).start;
-        const Vector2Dd& b = boundary.get(edge).end;
+        const Vector2Dd& a = boundary.get(edge).getStart();
+        const Vector2Dd& b = boundary.get(edge).getEnd();
         int pieces = 1;
         if (edgeLength > 0.0) {
             const double length = Math::sqrt(_PlanarConstructions::squaredDistance(a, b));
             pieces = Math::max(1, (int)Math::round(length / edgeLength));
         }
-        _ConstrainedMesh::VertexHandle previous = mesh.insert(a);
+        /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+        _ConstrainedMesh::VertexHandle previousRef = mesh.insert(a);
         for (int i = 1; i <= pieces; ++i) {
             const double t = (double)i / pieces;
-            Vector2Dd point(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
+            Vector2Dd point(a.x() + t * (b.x() - a.x()), a.y() + t * (b.y() - a.y()));
             if (i == pieces) {
                 point = b;
             }
-            const _ConstrainedMesh::VertexHandle current = mesh.insert(point);
-            if (current != previous) {
-                mesh.insertConstraint(previous, current);
+            /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is
+            /// erased.
+            const _ConstrainedMesh::VertexHandle currentRef = mesh.insert(point);
+            if (currentRef != previousRef) {
+                mesh.insertConstraint(previousRef, currentRef);
             }
-            previous = current;
+            previousRef = currentRef;
         }
     }
 }
@@ -46,11 +49,11 @@ static BOOLEAN isInside(const ArrayList<_BoundaryEdge>& boundary, const Vector2D
 {
     BOOLEAN inside = FALSE;
     for (long i = 0; i < boundary.size(); ++i) {
-        const Vector2Dd& a = boundary.get(i).start;
-        const Vector2Dd& b = boundary.get(i).end;
-        if ((a.y > point.y) != (b.y > point.y)) {
+        const Vector2Dd& a = boundary.get(i).getStart();
+        const Vector2Dd& b = boundary.get(i).getEnd();
+        if ((a.y() > point.y()) != (b.y() > point.y())) {
             const int side = _PlanarPredicates::orientation(a, b, point);
-            if ((b.y > a.y && side > 0) || (b.y < a.y && side < 0)) {
+            if ((b.y() > a.y() && side > 0) || (b.y() < a.y() && side < 0)) {
                 inside = !inside;
             }
         }
@@ -63,46 +66,53 @@ static void markRegionsInDomain(const ArrayList<_BoundaryEdge>& boundary, _Const
     const _Triangulation2::AllFaceHandles allFaces = mesh.allFaceHandles();
     const _Triangulation2::AllFaceHandleIterator allEnd = allFaces.end();
     for (_Triangulation2::AllFaceHandleIterator all = allFaces.begin(); all != allEnd; ++all) {
-        _ConstrainedMesh::FaceHandle const face = *all;
-        face->setInDomain(FALSE);
+        /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+        _ConstrainedMesh::FaceHandle const faceRef = *all;
+        faceRef->setInDomain(FALSE);
     }
     _HandleMap<_DelaunayMeshFaceBase2*, BOOLEAN> visited(FALSE);
     const _Triangulation2::FiniteFaceHandles faces = mesh.finiteFaceHandles();
     const _Triangulation2::FiniteFaceHandleIterator end = faces.end();
     for (_Triangulation2::FiniteFaceHandleIterator it = faces.begin(); it != end; ++it) {
-        _ConstrainedMesh::FaceHandle const start = *it;
-        if (visited.get(start)) {
+        /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+        _ConstrainedMesh::FaceHandle const startRef = *it;
+        if (visited.get(startRef)) {
             continue;
         }
-        visited.get(start) = TRUE;
+        visited.get(startRef) = TRUE;
         ArrayList<_DelaunayMeshFaceBase2*> region;
         ArrayList<_DelaunayMeshFaceBase2*> pending;
-        pending.add(start);
+        pending.add(startRef);
         BOOLEAN isUnbounded = FALSE;
-        _ConstrainedMesh::FaceHandle largest = start;
+        /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+        _ConstrainedMesh::FaceHandle largestRef = startRef;
         while (!pending.isEmpty()) {
-            _ConstrainedMesh::FaceHandle const face = pending.get(pending.size() - 1);
+            /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is
+            /// erased.
+            _ConstrainedMesh::FaceHandle const faceRef = pending.get(pending.size() - 1);
             pending.remove(pending.size() - 1);
-            region.add(face);
-            if (signedArea(mesh, face) > signedArea(mesh, largest)) {
-                largest = face;
+            region.add(faceRef);
+            if (signedArea(mesh, faceRef) > signedArea(mesh, largestRef)) {
+                largestRef = faceRef;
             }
             for (int i = 0; i < 3; ++i) {
-                _ConstrainedMesh::FaceHandle const neighbor = face->neighbor(i);
-                if (face->isConstrained(i)) {
+                /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is
+                /// erased.
+                _ConstrainedMesh::FaceHandle const neighborRef = faceRef->neighbor(i);
+                if (faceRef->isConstrained(i)) {
                     continue;
                 }
-                if (mesh.isInfinite(neighbor)) {
+                if (mesh.isInfinite(neighborRef)) {
                     isUnbounded = TRUE;
                 }
-                else if (!visited.get(neighbor)) {
-                    visited.get(neighbor) = TRUE;
-                    pending.add(neighbor);
+                else if (!visited.get(neighborRef)) {
+                    visited.get(neighborRef) = TRUE;
+                    pending.add(neighborRef);
                 }
             }
         }
-        if (isUnbounded || !isInside(boundary, _PlanarConstructions::centroid(largest->vertex(0)->point(),
-                largest->vertex(1)->point(), largest->vertex(2)->point()))) {
+        if (isUnbounded || !isInside(boundary, _PlanarConstructions::centroid(largestRef->vertex(0)->point(),
+                largestRef->vertex(1)->point(), largestRef->vertex(2)->point()))) {
             continue;
         }
         for (long i = 0; i < region.size(); ++i) {
@@ -122,11 +132,11 @@ void markDomain(const ArrayList<_BoundaryEdge>& boundary, const _InteriorConstra
     }
 }
 
-double signedArea(const _ConstrainedMesh& mesh, _ConstrainedMesh::FaceHandle face)
+double signedArea(const _ConstrainedMesh& mesh, _ConstrainedMesh::FaceHandle faceRef)
 {
-    const _PlanarTriangle triangle = mesh.triangle(face);
+    const _PlanarTriangle triangle = mesh.triangle(faceRef);
     return _PlanarConstructions::signedArea(
-        triangle.corners[0], triangle.corners[1], triangle.corners[2]);
+        triangle.getCorners()[0], triangle.getCorners()[1], triangle.getCorners()[2]);
 }
 
 double interiorArea(const _ConstrainedMesh& mesh)
@@ -135,9 +145,10 @@ double interiorArea(const _ConstrainedMesh& mesh)
     _Triangulation2::FiniteFaceHandles faces = mesh.finiteFaceHandles();
     _Triangulation2::FiniteFaceHandleIterator end = faces.end();
     for (_Triangulation2::FiniteFaceHandleIterator it = faces.begin(); it != end; ++it) {
-        const _ConstrainedMesh::FaceHandle face = *it;
-        if (face->isInDomain()) {
-            area += signedArea(mesh, face);
+        /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+        const _ConstrainedMesh::FaceHandle faceRef = *it;
+        if (faceRef->isInDomain()) {
+            area += signedArea(mesh, faceRef);
         }
     }
     return area;

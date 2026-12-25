@@ -20,6 +20,7 @@
 
 Sphere::Sphere(double r) : radius(r), radiusSquared(r * r) {
     // Turbo C++ 3.0 crashes with the new of a template class as an argument
+    /// OWN: handed to list `controlAccessors`.
     MemberEntityControlAccessor<Sphere, double> *radiusAccessor =
         new MemberEntityControlAccessor<Sphere, double>(
             &Sphere::getRadius, &Sphere::setRadius);
@@ -37,51 +38,51 @@ Sphere::doIntersectionFirstHit(const Ray& inoutRay) const {
 }
 
 BOOLEAN
-Sphere::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
+Sphere::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const {
     return doIntersectionFirstHit(inRay,
-        RayCrossingQuery(0, Double::POSITIVE_INFINITY), outHit);
+        RayCrossingQuery(0, Double::POSITIVE_INFINITY), outHitRef);
 }
 
 BOOLEAN
 Sphere::doIntersectionFirstHit(const Ray& inRay, const RayCrossingQuery& query,
-    RayHit* outHit) const {
+    RayHit* outHitRef) const {
     double t, farT;
     if (intersectionRoots(inRay.getOrigin(), inRay.getDirection(), radius,
             query, t, farT) == 0) {
         return FALSE;
     }
 
-    if (outHit != NULL) {
-        if (outHit->shouldStoreRay() || outHit->needsAnySurfaceData()) {
+    if (outHitRef != NULL) {
+        if (outHitRef->shouldStoreRay() || outHitRef->needsAnySurfaceData()) {
             Ray hitRay = inRay.withT(t);
-            outHit->setRay(hitRay);
-            if (outHit->needsAnySurfaceData()) {
-                doExtraInformation(hitRay, t, outHit);
-                outHit->setRay(hitRay);
+            outHitRef->setRay(hitRay);
+            if (outHitRef->needsAnySurfaceData()) {
+                doExtraInformation(hitRay, t, outHitRef);
+                outHitRef->setRay(hitRay);
             }
         }
         else {
-            outHit->setHitDistance(t);
+            outHitRef->setHitDistance(t);
         }
     }
     return TRUE;
 }
 
 void
-Sphere::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const {
-    fillSurfaceDetail(inRay, inT, outData);
+Sphere::doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const {
+    fillSurfaceDetail(inRay, inT, outDataRef);
 }
 
 void
-Sphere::fillSurfaceDetail(const Ray& inRay, double inT, RayHit* outData) const {
-    if (outData == NULL) {
+Sphere::fillSurfaceDetail(const Ray& inRay, double inT, RayHit* outDataRef) const {
+    if (outDataRef == NULL) {
         return;
     }
 
-    outData->beginDetailEvaluation();
+    outDataRef->beginDetailEvaluation();
     RaytraceStatistics::recordGeometryDetailComputation();
-    BOOLEAN needsNormalVector = outData->needsNormal() || outData->needsTextureCoordinates() || outData->needsTangent();
-    if (!outData->needsPoint() && !needsNormalVector) {
+    BOOLEAN needsNormalVector = outDataRef->needsNormal() || outDataRef->needsTextureCoordinates() || outDataRef->needsTangent();
+    if (!outDataRef->needsPoint() && !needsNormalVector) {
         return;
     }
 
@@ -90,10 +91,10 @@ Sphere::fillSurfaceDetail(const Ray& inRay, double inT, RayHit* outData) const {
         inRay.getOrigin().y() + inT * inRay.getDirection().y(),
         inRay.getOrigin().z() + inT * inRay.getDirection().z());
 
-    if (outData->needsPoint()) {
-        outData->point = point;
+    if (outDataRef->needsPoint()) {
+        outDataRef->setPoint(point);
         if (Double::isFinite(point.x()) && Double::isFinite(point.y()) && Double::isFinite(point.z()))
-            outData->markDetailAvailable(RayHit::DETAIL_POINT);
+            outDataRef->markDetailAvailable(RayHit::DETAIL_POINT);
     }
 
     Vector3Dd normal;
@@ -105,16 +106,16 @@ Sphere::fillSurfaceDetail(const Ray& inRay, double inT, RayHit* outData) const {
             normal = point.multiply(1.0 / Math::sqrt(pointSquared));
         else
             normal = point.normalized();
-        if (outData->needsNormal()) {
-            outData->normal = normal;
+        if (outDataRef->needsNormal()) {
+            outDataRef->setNormal(normal);
             const double normalSquared = normal.dotProduct(normal);
             if (Double::isFinite(normalSquared) && normalSquared > 0 &&
                 Double::isFinite(normal.x()) && Double::isFinite(normal.y()) && Double::isFinite(normal.z()))
-                outData->markDetailAvailable(RayHit::DETAIL_NORMAL);
+                outDataRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
         }
     }
 
-    if (!outData->needsTextureCoordinates() && !outData->needsTangent()) {
+    if (!outDataRef->needsTextureCoordinates() && !outDataRef->needsTangent()) {
         return;
     }
 
@@ -143,19 +144,19 @@ Sphere::fillSurfaceDetail(const Ray& inRay, double inT, RayHit* outData) const {
         theta = Double::NaN;
     }
 
-    if (outData->needsTextureCoordinates()) {
-        outData->u = ((theta + M_PI / 2) / (2 * M_PI));
-        outData->v = 1 - (phi / M_PI);
-        if (Double::isFinite(outData->u) && Double::isFinite(outData->v))
-            outData->markDetailAvailable(RayHit::DETAIL_UV);
+    if (outDataRef->needsTextureCoordinates()) {
+        outDataRef->setU(((theta + M_PI / 2) / (2 * M_PI)));
+        outDataRef->setV(1 - (phi / M_PI));
+        if (Double::isFinite(outDataRef->getU()) && Double::isFinite(outDataRef->getV()))
+            outDataRef->markDetailAvailable(RayHit::DETAIL_UV);
     }
-    if (outData->needsTangent()) {
-        outData->tangent = Vector3Dd(
+    if (outDataRef->needsTangent()) {
+        outDataRef->setTangent(Vector3Dd(
             sin(theta - M_PI / 2),
             -cos(theta - M_PI / 2),
-            0);
-        if (Double::isFinite(outData->tangent.x()) && Double::isFinite(outData->tangent.y()))
-            outData->markDetailAvailable(RayHit::DETAIL_TANGENT);
+            0));
+        if (Double::isFinite(outDataRef->getTangent().x()) && Double::isFinite(outDataRef->getTangent().y()))
+            outDataRef->markDetailAvailable(RayHit::DETAIL_TANGENT);
     }
 }
 
@@ -234,6 +235,7 @@ Sphere::doContainmentTest(const Vector3Dd& p, double distanceTolerance) {
 
 double*
 Sphere::getMinMax() const {
+    /// OWN: returned to the caller.
     double* minmax = new double[6];
     int i;
     for (i = 0; i < 3; i++) {
@@ -276,6 +278,7 @@ PolyhedralBoundedSolid* Sphere::buildPolyhedralBoundedSolid(int nmeridians, int 
     int i, base2, base1;
     Vector3Dd pos;
 
+    /// OWN: handed to `parentSolidRef`, returned to the caller.
     PolyhedralBoundedSolid* solid;
 
     solid = new PolyhedralBoundedSolid();
@@ -396,21 +399,21 @@ int Sphere::intersectionRoots(const Vector3Dd& p, const Vector3Dd& d,
     double radius, const RayCrossingQuery& query, double& nearT, double& farT)
 {
     const double lengthSquared = d.dotProduct(d);
-    if (!(lengthSquared > 0.0) || query.minT > query.maxT) return 0;
+    if (!(lengthSquared > 0.0) || query.getMinT() > query.getMaxT()) return 0;
     const double directionLength = sqrt(lengthSquared);
     const Vector3Dd unitDirection = d.multiply(1.0 / directionLength);
     const double radiusSquared = radius * radius;
     const double ocSquared = p.dotProduct(p);
     const BOOLEAN inside = ocSquared < radiusSquared;
     const double closest = -p.dotProduct(unitDirection);
-    if (!inside && closest < query.minimumExteriorApproach) return 0;
+    if (!inside && closest < query.getMinimumExteriorApproach()) return 0;
     const double chordSquared = radiusSquared - ocSquared + closest * closest;
-    if (chordSquared < query.minimumChordSquared) return 0;
+    if (chordSquared < query.getMinimumChordSquared()) return 0;
     const double halfChord = sqrt(chordSquared);
     farT = (closest + halfChord) / directionLength;
     nearT = (closest - halfChord) / directionLength;
-    const BOOLEAN nearValid = nearT >= query.minT && nearT <= query.maxT;
-    const BOOLEAN farValid = farT >= query.minT && farT <= query.maxT;
+    const BOOLEAN nearValid = nearT >= query.getMinT() && nearT <= query.getMaxT();
+    const BOOLEAN farValid = farT >= query.getMinT() && farT <= query.getMaxT();
     if (!nearValid && !farValid) return 0;
     if (!nearValid) nearT = farT;
     if (!farValid) farT = nearT;
@@ -446,8 +449,8 @@ RaySolidQueryStatus::Value Sphere::classifyRay(const Ray& ray,
     const double infinity = Double::POSITIVE_INFINITY;
     // Surface compatibility cutoffs may discard genuine boundaries and cannot
     // define a solid classification. Applications apply those to surface queries.
-    if (Double::isNaN(query.minT) || Double::isNaN(query.maxT) || query.minT >= query.maxT ||
-        query.minimumChordSquared != 0.0 || query.minimumExteriorApproach != -infinity ||
+    if (Double::isNaN(query.getMinT()) || Double::isNaN(query.getMaxT()) || query.getMinT() >= query.getMaxT() ||
+        query.getMinimumChordSquared() != 0.0 || query.getMinimumExteriorApproach() != -infinity ||
         !Double::isFinite(radius) || radius <= 0.0 ||
         !Double::isFinite(origin.x()) || !Double::isFinite(origin.y()) || !Double::isFinite(origin.z()) ||
         !Double::isFinite(direction.x()) || !Double::isFinite(direction.y()) || !Double::isFinite(direction.z()) ||
@@ -472,21 +475,21 @@ RaySolidQueryStatus::Value Sphere::classifyRay(const Ray& ray,
         return RaySolidQueryStatus::Indeterminate;
     }
     if (count < 2) {
-        if (!result.insideSegments.add(FALSE)) {
+        if (!result.getInsideSegments().add(FALSE)) {
             result.clear(); return RaySolidQueryStatus::Indeterminate;
         }
         return RaySolidQueryStatus::Supported; // Miss or point tangency (IN/OUT).
     }
-    if (!result.insideSegments.add(query.minT > nearT && query.minT <= farT)) {
+    if (!result.getInsideSegments().add(query.getMinT() > nearT && query.getMinT() <= farT)) {
         result.clear(); return RaySolidQueryStatus::Indeterminate;
     }
-    if (nearT >= query.minT && nearT <= query.maxT) {
-        if (!result.boundaries.add(RaySolidBoundary(nearT, this)) || !result.insideSegments.add(TRUE)) {
+    if (nearT >= query.getMinT() && nearT <= query.getMaxT()) {
+        if (!result.getBoundaries().add(RaySolidBoundary(nearT, this)) || !result.getInsideSegments().add(TRUE)) {
             result.clear(); return RaySolidQueryStatus::Indeterminate;
         }
     }
-    if (farT >= query.minT && farT <= query.maxT) {
-        if (!result.boundaries.add(RaySolidBoundary(farT, this)) || !result.insideSegments.add(FALSE)) {
+    if (farT >= query.getMinT() && farT <= query.getMaxT()) {
+        if (!result.getBoundaries().add(RaySolidBoundary(farT, this)) || !result.getInsideSegments().add(FALSE)) {
             result.clear(); return RaySolidQueryStatus::Indeterminate;
         }
     }
@@ -507,9 +510,9 @@ BOOLEAN Sphere::validateSurfaceQuery(const Ray& ray, const RayCrossingQuery& que
 {
     const Vector3Dd& p = ray.getOrigin();
     const Vector3Dd& d = ray.getDirection();
-    if (Double::isNaN(query.minT) || Double::isNaN(query.maxT) ||
-        query.minT > query.maxT || !Double::isFinite(query.minimumChordSquared) ||
-        query.minimumChordSquared < 0 || Double::isNaN(query.minimumExteriorApproach) ||
+    if (Double::isNaN(query.getMinT()) || Double::isNaN(query.getMaxT()) ||
+        query.getMinT() > query.getMaxT() || !Double::isFinite(query.getMinimumChordSquared()) ||
+        query.getMinimumChordSquared() < 0 || Double::isNaN(query.getMinimumExteriorApproach()) ||
         !Double::isFinite(radius) || radius <= 0 ||
         !Double::isFinite(p.x()) || !Double::isFinite(p.y()) || !Double::isFinite(p.z()) ||
         !Double::isFinite(d.x()) || !Double::isFinite(d.y()) || !Double::isFinite(d.z()) ||
@@ -524,10 +527,10 @@ BOOLEAN Sphere::validateSurfaceQuery(const Ray& ray, const RayCrossingQuery& que
 }
 
 RayFirstHitStatus::Value Sphere::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* result, RayBoundary* boundary) const
+    RayHit* resultRef, RayBoundary* boundaryRef) const
 {
-    if (result) result->clear();
-    if (boundary) *boundary = RayBoundary();
+    if (resultRef) resultRef->clear();
+    if (boundaryRef) *boundaryRef = RayBoundary();
     const Vector3Dd& p = ray.getOrigin();
     const Vector3Dd& d = ray.getDirection();
     RayFirstHitStatus::Value failure;
@@ -535,15 +538,15 @@ RayFirstHitStatus::Value Sphere::queryFirstHit(const Ray& ray, const RayCrossing
     double nearT, farT;
     if (intersectionRoots(p, d, radius, query, nearT, farT) == 0) return RayFirstHitStatus::Miss;
     if (!Double::isFinite(nearT)) return RayFirstHitStatus::Indeterminate;
-    if (boundary) *boundary = RayBoundary(nearT, this);
-    if (result) {
-        result->setHitDistance(nearT);
-        if (result->shouldStoreRay() || result->needsAnySurfaceData()) {
+    if (boundaryRef) *boundaryRef = RayBoundary(nearT, this);
+    if (resultRef) {
+        resultRef->setHitDistance(nearT);
+        if (resultRef->shouldStoreRay() || resultRef->needsAnySurfaceData()) {
             const Ray hitRay = ray.withT(nearT);
-            result->setRay(hitRay);
-            if (result->needsAnySurfaceData()) {
-                fillSurfaceDetail(hitRay, nearT, result);
-                result->setRay(hitRay);
+            resultRef->setRay(hitRay);
+            if (resultRef->needsAnySurfaceData()) {
+                fillSurfaceDetail(hitRay, nearT, resultRef);
+                resultRef->setRay(hitRay);
             }
         }
     }

@@ -30,11 +30,11 @@ AxisAlignedBoundingBox AxisAlignedBoundingBox::intersection(const AxisAlignedBou
 }
 
 AxisAlignedBoundingBox AxisAlignedBoundingBox::fromTransformedCorners(
-    const Vector3Dd &lo, const Vector3Dd &hi, const Matrix4x4d *matrix)
+    const Vector3Dd &lo, const Vector3Dd &hi, const Matrix4x4d *matrixRef)
 {
     GeometryBounds local;
     if (!local.setFinite(lo, hi)) return unbounded();
-    const GeometryBounds result = matrix ? local.transformed(*matrix) : local;
+    const GeometryBounds result = matrixRef ? local.transformed(*matrixRef) : local;
     if (result.getKind() != GeometryBounds::Kind::Finite) return unbounded();
     return AxisAlignedBoundingBox(result.getMinimum(), result.getMaximum());
 }

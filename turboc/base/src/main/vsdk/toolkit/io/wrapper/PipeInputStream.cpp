@@ -7,13 +7,13 @@
 Starts the command with its standard input inherited, as `popen(command,
 "r")` does. DOS has no pipes: there the stream is never open.
 */
-PipeInputStream::PipeInputStream(const char *command):
+PipeInputStream::PipeInputStream(const char *commandRef):
     process(NULL)
 {
 #ifndef __TURBOC__
-    if ( command != NULL && command[0] != '\0' ) {
+    if ( commandRef != NULL && commandRef[0] != '\0' ) {
         try {
-            ProcessBuilder processBuilder(command);
+            ProcessBuilder processBuilder(commandRef);
             processBuilder.redirectInput(ProcessBuilder::Redirect::INHERIT);
             process = processBuilder.start();
         }
@@ -44,19 +44,19 @@ PipeInputStream::read() {
 }
 
 int
-PipeInputStream::read(unsigned char *buffer, int offset, int length) {
+PipeInputStream::read(unsigned char *bufferRef, int offset, int length) {
     if ( process == NULL ) {
         return -1;
     }
     // As Java, a range outside the buffer reads nothing (the length of the
     // buffer is unknown here: only a null buffer and negative values)
-    if ( buffer == NULL || offset < 0 || length < 0 ) {
+    if ( bufferRef == NULL || offset < 0 || length < 0 ) {
         return -1;
     }
     if ( length == 0 ) {
         return 0;
     }
-    return process->getInputStream()->read(buffer, offset, length);
+    return process->getInputStream()->read(bufferRef, offset, length);
 }
 
 void

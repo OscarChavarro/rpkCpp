@@ -44,20 +44,20 @@ BiPath::evalRadiance() const {
     node = eyePath;
 
     for ( i = 0; i < eyeSize; i++ ) {
-        r *= node->bsdfEval.getR();
-        g *= node->bsdfEval.getG();
-        b *= node->bsdfEval.getB();
-        factor *= node->geometricFactor;
+        r *= node->getBsdfEval().getR();
+        g *= node->getBsdfEval().getG();
+        b *= node->getBsdfEval().getB();
+        factor *= node->getGeometricFactor();
         node = node->next();
     }
 
     node = lightPath;
 
     for ( i = 0; i < lightSize; i++ ) {
-        r *= node->bsdfEval.getR();
-        g *= node->bsdfEval.getG();
-        b *= node->bsdfEval.getB();
-        factor *= node->geometricFactor;
+        r *= node->getBsdfEval().getR();
+        g *= node->getBsdfEval().getG();
+        b *= node->getBsdfEval().getB();
+        factor *= node->getGeometricFactor();
         node = node->next();
     }
 
@@ -79,14 +79,14 @@ BiPath::computeTotalGeomFactor() const {
     int i;
 
     for ( i = 0; i < eyeSize; i++ ) {
-        factor *= node->geometricFactor;
+        factor *= node->getGeometricFactor();
         node = node->next();
     }
 
     node = lightPath;
 
     for ( i = 0; i < lightSize; i++ ) {
-        factor *= node->geometricFactor;
+        factor *= node->getGeometricFactor();
         node = node->next();
     }
 
@@ -107,14 +107,14 @@ BiPath::evalPdfAcc() const {
     node = eyePath;
 
     for ( i = 0; i < eyeSize; i++ ) {
-        pdfAcc *= node->pdfFromPrev;
+        pdfAcc *= node->getPdfFromPrev();
         node = node->next();
     }
 
     node = lightPath;
 
     for ( i = 0; i < lightSize; i++ ) {
-        pdfAcc *= node->pdfFromPrev;
+        pdfAcc *= node->getPdfFromPrev();
         node = node->next();
     }
 
@@ -161,7 +161,7 @@ BiPath::evalPdfAndWeight(
 
     if ( lightSize == 1 ) {
         // Account for the importance sampling of the light point
-        realPdf = pdfAcc * pdfLNE / lightEndNode->pdfFromPrev;
+        realPdf = pdfAcc * pdfLNE / lightEndNode->getPdfFromPrev();
     } else {
         realPdf = pdfAcc;
     }
@@ -178,12 +178,12 @@ BiPath::evalPdfAndWeight(
     {
         currentConnect++; // Handle next N.E.E.
 
-        newPdf = currentPdf * nextNode->pdfFromNext / nextNode->pdfFromPrev;
+        newPdf = currentPdf * nextNode->getPdfFromNext() / nextNode->getPdfFromPrev();
 
         if ( currentConnect - 1 >=
              baseConfig->minimumPathDepth ) {
             // At this light depth, RR is applied
-            newPdf *= nextNode->rrPdfFromNext;
+            newPdf *= nextNode->getRrPdfFromNext();
         }
 
         if ( currentConnect == 1 ) {
@@ -194,7 +194,7 @@ BiPath::evalPdfAndWeight(
 
         if ( currentConnect == eyeSize + lightSize - 1 ) {
             // Account for light importance sampling pdf
-            tmpPdf = newPdf * pdfLNE / nextNode->previous()->pdfFromPrev;
+            tmpPdf = newPdf * pdfLNE / nextNode->previous()->getPdfFromPrev();
         } else {
             tmpPdf = newPdf;
         }
@@ -215,12 +215,12 @@ BiPath::evalPdfAndWeight(
     {
         currentConnect--; // Handle next N.E.E.
 
-        newPdf = currentPdf * nextNode->pdfFromNext / nextNode->pdfFromPrev;
+        newPdf = currentPdf * nextNode->getPdfFromNext() / nextNode->getPdfFromPrev();
 
         if ( eyeSize + lightSize - 2 - currentConnect >=
              baseConfig->minimumPathDepth ) {
             // At this light depth, RR is applied
-            newPdf *= nextNode->rrPdfFromNext;
+            newPdf *= nextNode->getRrPdfFromNext();
         }
 
         if ( currentConnect == 1 ) {
@@ -234,7 +234,7 @@ BiPath::evalPdfAndWeight(
             // This code is only reached for X_0 paths !
             // A path that ends in the background can not be generated from
             // a light: its pdfFromNext is 0
-            tmpPdf = nextNode->pdfFromNext > 0.0 ? newPdf * pdfLNE / nextNode->pdfFromNext : 0.0;
+            tmpPdf = nextNode->getPdfFromNext() > 0.0 ? newPdf * pdfLNE / nextNode->getPdfFromNext() : 0.0;
         } else {
             tmpPdf = newPdf;
         }

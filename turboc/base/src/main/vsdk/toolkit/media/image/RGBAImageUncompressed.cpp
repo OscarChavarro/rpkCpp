@@ -20,9 +20,9 @@ int RGBAImageUncompressed::getSizeInBytes() const {
     return xSize * ySize * 4 + 2 * INT_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES;
 }
 
-void RGBAImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+void RGBAImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocatorRef)
 {
-    Image::setArrayAllocator(inArrayAllocator);
+    Image::setArrayAllocator(inArrayAllocatorRef);
     ArrayList<char> moved;
     getArrayAllocator()->allocateUint8Buffer(moved, data.size());
     for (long int i = 0; i < data.size(); i++) {
@@ -94,38 +94,40 @@ void RGBAImageUncompressed::putPixelA(int x, int y, char r, char g, char b, char
     putPixel(x, y, r, g, b, a);
 }
 
-void RGBAImageUncompressed::putPixel(int x, int y, const RGBAPixel* p) {
+void RGBAImageUncompressed::putPixel(int x, int y, const RGBAPixel* pRef) {
     int index = pixelBaseIndex(x, y);
-    data.get(index) = p->r;
-    data.get(index + 1) = p->g;
-    data.get(index + 2) = p->b;
-    data.get(index + 3) = p->a;
+    data.get(index) = pRef->getR();
+    data.get(index + 1) = pRef->getG();
+    data.get(index + 2) = pRef->getB();
+    data.get(index + 3) = pRef->getA();
 }
 
-void RGBAImageUncompressed::putPixelRgb(int x, int y, RGBPixel* p) {
+void RGBAImageUncompressed::putPixelRgb(int x, int y, RGBPixel* pRef) {
     int index = pixelBaseIndex(x, y);
-    data.get(index) = p->r;
-    data.get(index + 1) = p->g;
-    data.get(index + 2) = p->b;
+    data.get(index) = pRef->getR();
+    data.get(index + 1) = pRef->getG();
+    data.get(index + 2) = pRef->getB();
     data.get(index + 3) = (char)255;
 }
 
 RGBAPixel* RGBAImageUncompressed::getPixel(int x, int y) const {
+    /// OWN: returned to the caller.
     RGBAPixel* p = new RGBAPixel();
     int index = pixelBaseIndex(x, y);
-    p->r = data.get(index);
-    p->g = data.get(index + 1);
-    p->b = data.get(index + 2);
-    p->a = data.get(index + 3);
+    p->setR(data.get(index));
+    p->setG(data.get(index + 1));
+    p->setB(data.get(index + 2));
+    p->setA(data.get(index + 3));
     return p;
 }
 
 RGBPixel* RGBAImageUncompressed::getPixelRgb(int x, int y) const {
+    /// OWN: returned to the caller.
     RGBPixel* p = new RGBPixel();
     int index = pixelBaseIndex(x, y);
-    p->r = data.get(index);
-    p->g = data.get(index + 1);
-    p->b = data.get(index + 2);
+    p->setR(data.get(index));
+    p->setG(data.get(index + 1));
+    p->setB(data.get(index + 2));
     return p;
 }
 
@@ -133,19 +135,19 @@ RGBAPixel* RGBAImageUncompressed::getPixelRgba(int x, int y) const {
     return getPixel(x, y);
 }
 
-void RGBAImageUncompressed::getPixelRgb(int x, int y, RGBPixel* p) const {
+void RGBAImageUncompressed::getPixelRgb(int x, int y, RGBPixel* pRef) const {
     int index = pixelBaseIndex(x, y);
-    p->r = data.get(index);
-    p->g = data.get(index + 1);
-    p->b = data.get(index + 2);
+    pRef->setR(data.get(index));
+    pRef->setG(data.get(index + 1));
+    pRef->setB(data.get(index + 2));
 }
 
-void RGBAImageUncompressed::getPixelRgba(int x, int y, RGBAPixel* p) const {
+void RGBAImageUncompressed::getPixelRgba(int x, int y, RGBAPixel* pRef) const {
     int index = pixelBaseIndex(x, y);
-    p->r = data.get(index);
-    p->g = data.get(index + 1);
-    p->b = data.get(index + 2);
-    p->a = data.get(index + 3);
+    pRef->setR(data.get(index));
+    pRef->setG(data.get(index + 1));
+    pRef->setB(data.get(index + 2));
+    pRef->setA(data.get(index + 3));
 }
 
 int RGBAImageUncompressed::getXSize() const {
@@ -160,6 +162,7 @@ char* RGBAImageUncompressed::getRawImage() const {
     if (data.size() == 0) {
         return NULL;
     }
+    /// OWN: returned to the caller.
     char* copy = new char[xSize * ySize * BYTES_PER_PIXEL];
     for (int i = 0; i < xSize * ySize * BYTES_PER_PIXEL; i++) {
         copy[i] = data.get(i);
@@ -167,16 +170,16 @@ char* RGBAImageUncompressed::getRawImage() const {
     return copy;
 }
 
-void RGBAImageUncompressed::setRawImage(int width, int height, char* imageData) {
+void RGBAImageUncompressed::setRawImage(int width, int height, char* imageDataRef) {
     xSize = width;
     ySize = height;
 
     data = ArrayList<char>();
-    if (imageData != NULL) {
+    if (imageDataRef != NULL) {
         int size = width * height * BYTES_PER_PIXEL;
         getArrayAllocator()->allocateUint8Buffer(data, size);
         for (int i = 0; i < size; i++) {
-            data.get(i) = imageData[i];
+            data.get(i) = imageDataRef[i];
         }
     } else {
         data = ArrayList<char>();
@@ -184,6 +187,7 @@ void RGBAImageUncompressed::setRawImage(int width, int height, char* imageData) 
 }
 
 RGBAImageUncompressed* RGBAImageUncompressed::clone() const {
+    /// OWN: returned to the caller.
     RGBAImageUncompressed* copy = new RGBAImageUncompressed();
     int xxSize = getXSize();
     int yySize = getYSize();
@@ -191,6 +195,7 @@ RGBAImageUncompressed* RGBAImageUncompressed::clone() const {
 
     for (int x = 0; x < xxSize; x++) {
         for (int y = 0; y < yySize; y++) {
+            /// OWN: deleted in this function.
             RGBAPixel* pixel = getPixel(x, y);
             copy->putPixel(x, y, pixel);
             delete pixel;

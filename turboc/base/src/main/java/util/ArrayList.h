@@ -14,9 +14,12 @@ private:
     long int increaseChunk;
     long int currentSize;
     long int maxSize;
+    /// OWN: deleted in `ArrayList::add`, `ArrayList::assignFrom`, `ArrayList::dispose`.
     T *Data;
 
-    void mergeSort(T *buffer, long int from, long int to,
+    /// BORROW: `bufferRef`: workspace made and deleted by `sort`; valid during the call; never
+    /// deleted here.
+    void mergeSort(T *bufferRef, long int from, long int to,
                    const Comparator<T> &comparator);
 
     void init();
@@ -25,8 +28,10 @@ private:
     void removeAt(long int pos);
 
     // The functions of `iterator()`
-    static long iteratorSize(const void *list);
-    static const T &iteratorElement(const void *list, long index);
+    /// BORROW: `listRef`: valid during the call; never deleted here.
+    static long iteratorSize(const void *listRef);
+    /// BORROW: `listRef`: valid during the call; never deleted here.
+    static const T &iteratorElement(const void *listRef, long index);
     void assignFrom(const ArrayList& other);
 
 public:

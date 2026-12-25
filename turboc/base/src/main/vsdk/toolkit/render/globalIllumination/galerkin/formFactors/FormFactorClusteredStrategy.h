@@ -21,37 +21,43 @@ class FormFactorClusteredStrategy {
     cluster element, if any) or, when node is -1, the face set of an entry of
     a candidate list (entry of candidates)
     */
+    /// BORROW: `shadowCacheRef`, `candidatesRef`, `rayRef`, `galerkinStateRef`: valid during the
+    /// call; never deleted here.
     static double
     occluderMultiResVis(
-        ShadowCache *shadowCache,
+        ShadowCache *shadowCacheRef,
         int node,
-        const GalerkinCandidateList *candidates,
+        const GalerkinCandidateList *candidatesRef,
         int entry,
-        Ray *ray,
+        Ray *rayRef,
         double rcvDist,
         double srcSize,
         double minimumFeatureSize,
-        const GalerkinState *galerkinState,
+        const GalerkinState *galerkinStateRef,
         const GalerkinRayExclusions &exclusions,
         double epsilon);
 
   public:
+    /// BORROW: `linkRef`, `cubatureRuleRcvRef`, `cubatureRuleSrcRef`, `GxyRef`: valid during the
+    /// call; never deleted here.
     static void
     doConstantAreaToAreaFormFactor(
-        Interaction *link,
-        const CubatureRule *cubatureRuleRcv,
-        const CubatureRule *cubatureRuleSrc,
-        double Gxy[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES]);
+        Interaction *linkRef,
+        const CubatureRule *cubatureRuleRcvRef,
+        const CubatureRule *cubatureRuleSrcRef,
+        double GxyRef[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES]);
 
+    /// BORROW: `geometryOccluderListRef`, `shadowCacheRef`, `rayRef`, `galerkinStateRef`: valid
+    /// during the call; never deleted here.
     static double
     geomListMultiResVis(
-        const GalerkinCandidateList *geometryOccluderList,
-        ShadowCache *shadowCache,
-        Ray *ray,
+        const GalerkinCandidateList *geometryOccluderListRef,
+        ShadowCache *shadowCacheRef,
+        Ray *rayRef,
         double rcvDist,
         double srcSize,
         double minimumFeatureSize,
-        const GalerkinState *galerkinState,
+        const GalerkinState *galerkinStateRef,
         const GalerkinRayExclusions &exclusions,
         double epsilon);
 };

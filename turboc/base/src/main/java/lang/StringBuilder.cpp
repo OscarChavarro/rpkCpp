@@ -14,6 +14,7 @@ StringBuilder::ensureCapacity(int requiredLength) {
     while ( newCapacity < requiredLength + 1 ) {
         newCapacity *= 2;
     }
+    /// OWN: handed to `value`.
     char *newValue = new char[((size_t)(newCapacity))];
     if ( value == NULL ) {
         newValue[0] = '\0';
@@ -27,10 +28,10 @@ StringBuilder::ensureCapacity(int requiredLength) {
 }
 
 void
-StringBuilder::assignText(const char *text, int textLength) {
+StringBuilder::assignText(const char *textRef, int textLength) {
     ensureCapacity(textLength);
     if ( textLength > 0 ) {
-        memcpy(value, text, ((size_t)(textLength)));
+        memcpy(value, textRef, ((size_t)(textLength)));
     }
     value[textLength] = '\0';
     lengthValue = textLength;
@@ -146,29 +147,29 @@ StringBuilder::asStringBuilder() {
 }
 
 StringBuilder &
-StringBuilder::append(const char *text) {
-    if ( text == NULL ) {
+StringBuilder::append(const char *textRef) {
+    if ( textRef == NULL ) {
         return *this;
     }
-    const int textLength = ((int)(strlen(text)));
+    const int textLength = ((int)(strlen(textRef)));
     if ( textLength <= 0 ) {
         return *this;
     }
     ensureCapacity(lengthValue + textLength);
     // Copied at the known end (`strcat` would scan the whole text on each
     // append, making long builders quadratic)
-    memcpy(value + lengthValue, text, ((size_t)(textLength)) + 1);
+    memcpy(value + lengthValue, textRef, ((size_t)(textLength)) + 1);
     lengthValue += textLength;
     return *this;
 }
 
 StringBuilder &
-StringBuilder::append(const char *text, int offset, int textLength) {
-    if ( text == NULL || textLength <= 0 ) {
+StringBuilder::append(const char *textRef, int offset, int textLength) {
+    if ( textRef == NULL || textLength <= 0 ) {
         return *this;
     }
     ensureCapacity(lengthValue + textLength);
-    memcpy(value + lengthValue, text + offset, ((size_t)(textLength)));
+    memcpy(value + lengthValue, textRef + offset, ((size_t)(textLength)));
     lengthValue += textLength;
     value[lengthValue] = '\0';
     return *this;

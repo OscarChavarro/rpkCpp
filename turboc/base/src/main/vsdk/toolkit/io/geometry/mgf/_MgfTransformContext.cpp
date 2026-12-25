@@ -9,7 +9,7 @@ _MgfTransformContext::_MgfTransformContext(const ArrayList<String> &inArguments,
     transform(),
     reversed(FALSE),
     id(0),
-    previous(NULL)
+    previousRef(NULL)
 {
 }
 
@@ -56,10 +56,10 @@ _MgfTransformContext::setTransform(const _MgfTransform &inTransform, BOOLEAN inR
 
 _MgfTransformContext *
 _MgfTransformContext::getPrevious() const {
-    return previous;
+    return previousRef;
 }
 
 void
-_MgfTransformContext::setPrevious(_MgfTransformContext *context) {
-    previous = context;
+_MgfTransformContext::setPrevious(_MgfTransformContext *contextRef) {
+    previousRef = contextRef;
 }

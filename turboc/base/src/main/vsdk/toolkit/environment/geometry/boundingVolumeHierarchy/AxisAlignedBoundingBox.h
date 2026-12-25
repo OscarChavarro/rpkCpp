@@ -22,10 +22,11 @@ class AxisAlignedBoundingBox {
     Vector3Dd min;
     Vector3Dd max;
 
+    /// BORROW: `nearDistanceRef`, `farDistanceRef`: valid during the call; never deleted here.
     static BOOLEAN clipAxisSlab(
         double minimumBound, double maximumBound,
         double origin, double direction, double toleranceScale,
-        double *nearDistance, double *farDistance);
+        double *nearDistanceRef, double *farDistanceRef);
 
   public:
     // Only used by ArrayList
@@ -52,7 +53,8 @@ class AxisAlignedBoundingBox {
     /** The eight corners, x varying fastest, then y, then z:
     `(min.x, min.y, min.z)`, `(max.x, min.y, min.z)`, `(min.x, max.y, min.z)`,
     ..., `(max.x, max.y, max.z)`. */
-    void corners(Vector3Dd out[8]) const;
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    void corners(Vector3Dd outRef[8]) const;
     /** True if the boxes share no point; boxes that only touch are not
     disjoint. */
     BOOLEAN isDisjointFrom(const AxisAlignedBoundingBox &other) const;
@@ -63,10 +65,11 @@ class AxisAlignedBoundingBox {
     BOOLEAN isBehindPlane(const Vector3Dd &normal, double distance) const;
 
     /** World box around the eight corners of `[lo, hi]` transformed by
-    `matrix` (column vectors, as `GeometryBounds::transformed`); without a
+    `matrixRef` (column vectors, as `GeometryBounds::transformed`); without a
     matrix, the box `[lo, hi]` itself. */
+    /// BORROW: `matrixRef`: valid during the call; never deleted here.
     static AxisAlignedBoundingBox fromTransformedCorners(
-        const Vector3Dd &lo, const Vector3Dd &hi, const Matrix4x4d *matrix);
+        const Vector3Dd &lo, const Vector3Dd &hi, const Matrix4x4d *matrixRef);
     /** Box of finite geometry bounds; any other kind (empty, unbounded,
     indeterminate, unsupported) gives the unbounded box, which is always
     conservative. */
@@ -82,7 +85,8 @@ class AxisAlignedBoundingBox {
     /** `intersectsRayBefore` for a row of a table of boxes (minimum x, y, z
     and maximum x, y, z), with the reciprocals of the ray direction computed
     beforehand. */
-    static BOOLEAN intersectsRayBefore(const double *box, const Vector3Dd &origin,
+    /// BORROW: `boxRef`: valid during the call; never deleted here.
+    static BOOLEAN intersectsRayBefore(const double *boxRef, const Vector3Dd &origin,
         const RaySlabReciprocals &reciprocals, double maxT);
     /** Clips the ray parameter interval `[*tMin, *tMax]` against the box,
     with the far end of each slab scaled by `1 + epsilon` as tolerance; a
@@ -93,7 +97,8 @@ class AxisAlignedBoundingBox {
     or starts after the given `*tMin` and before the given `*tMax`. Otherwise
     the result is false; a box that contains the whole interval gives false
     too, so callers use it for a segment whose start lies outside the box. */
-    BOOLEAN clipRaySegment(const Ray &ray, double *tMin, double *tMax, double epsilon) const;
+    /// BORROW: `tMinRef`, `tMaxRef`: valid during the call; never deleted here.
+    BOOLEAN clipRaySegment(const Ray &ray, double *tMinRef, double *tMaxRef, double epsilon) const;
 
     BOOLEAN containsPointWithTolerance(const Vector3Dd &point, double tolerance) const;
 };
@@ -225,16 +230,16 @@ inline double AxisAlignedBoundingBox::maxExtent() const
     return dx > dy ? (dx > dz ? dx : dz) : (dy > dz ? dy : dz);
 }
 
-inline void AxisAlignedBoundingBox::corners(Vector3Dd out[8]) const
+inline void AxisAlignedBoundingBox::corners(Vector3Dd outRef[8]) const
 {
-    out[0] = Vector3Dd(min.x(), min.y(), min.z());
-    out[1] = Vector3Dd(max.x(), min.y(), min.z());
-    out[2] = Vector3Dd(min.x(), max.y(), min.z());
-    out[3] = Vector3Dd(max.x(), max.y(), min.z());
-    out[4] = Vector3Dd(min.x(), min.y(), max.z());
-    out[5] = Vector3Dd(max.x(), min.y(), max.z());
-    out[6] = Vector3Dd(min.x(), max.y(), max.z());
-    out[7] = Vector3Dd(max.x(), max.y(), max.z());
+    outRef[0] = Vector3Dd(min.x(), min.y(), min.z());
+    outRef[1] = Vector3Dd(max.x(), min.y(), min.z());
+    outRef[2] = Vector3Dd(min.x(), max.y(), min.z());
+    outRef[3] = Vector3Dd(max.x(), max.y(), min.z());
+    outRef[4] = Vector3Dd(min.x(), min.y(), max.z());
+    outRef[5] = Vector3Dd(max.x(), min.y(), max.z());
+    outRef[6] = Vector3Dd(min.x(), max.y(), max.z());
+    outRef[7] = Vector3Dd(max.x(), max.y(), max.z());
 }
 
 inline BOOLEAN AxisAlignedBoundingBox::isDisjointFrom(const AxisAlignedBoundingBox &other) const
@@ -292,7 +297,7 @@ inline BOOLEAN AxisAlignedBoundingBox::intersectsRayBefore(const Ray &ray, doubl
         tMax >= 0.0;
 }
 
-inline BOOLEAN AxisAlignedBoundingBox::intersectsRayBefore(const double *box, const Vector3Dd &origin,
+inline BOOLEAN AxisAlignedBoundingBox::intersectsRayBefore(const double *boxRef, const Vector3Dd &origin,
     const RaySlabReciprocals &reciprocals, double maxT)
 {
     double tMin = 0.0;
@@ -300,18 +305,18 @@ inline BOOLEAN AxisAlignedBoundingBox::intersectsRayBefore(const double *box, co
 
     return
         aabbUpdateSlabAxis(origin.x(), reciprocals.getInverseX(), reciprocals.isDegenerateX(),
-                   box[0], box[3], tMin, tMax) &&
+                   boxRef[0], boxRef[3], tMin, tMax) &&
         aabbUpdateSlabAxis(origin.y(), reciprocals.getInverseY(), reciprocals.isDegenerateY(),
-                   box[1], box[4], tMin, tMax) &&
+                   boxRef[1], boxRef[4], tMin, tMax) &&
         aabbUpdateSlabAxis(origin.z(), reciprocals.getInverseZ(), reciprocals.isDegenerateZ(),
-                   box[2], box[5], tMin, tMax) &&
+                   boxRef[2], boxRef[5], tMin, tMax) &&
         tMax >= 0.0;
 }
 
 inline BOOLEAN AxisAlignedBoundingBox::clipAxisSlab(
     double minimumBound, double maximumBound,
     double origin, double direction, double toleranceScale,
-    double *nearDistance, double *farDistance)
+    double *nearDistanceRef, double *farDistanceRef)
 {
     if (direction == 0.0) {
         return !(origin < minimumBound || origin > maximumBound);
@@ -324,26 +329,26 @@ inline BOOLEAN AxisAlignedBoundingBox::clipAxisSlab(
         entryDistance = exitDistance;
         exitDistance = tmp;
     }
-    if (exitDistance < *nearDistance) {
+    if (exitDistance < *nearDistanceRef) {
         return FALSE;
     }
-    if (entryDistance > *nearDistance) {
-        *nearDistance = entryDistance;
+    if (entryDistance > *nearDistanceRef) {
+        *nearDistanceRef = entryDistance;
     }
-    if (exitDistance < *farDistance) {
-        *farDistance = exitDistance;
+    if (exitDistance < *farDistanceRef) {
+        *farDistanceRef = exitDistance;
     }
-    return *nearDistance <= *farDistance * toleranceScale;
+    return *nearDistanceRef <= *farDistanceRef * toleranceScale;
 }
 
 inline BOOLEAN AxisAlignedBoundingBox::clipRaySegment(
-    const Ray &ray, double *tMin, double *tMax, double epsilon) const
+    const Ray &ray, double *tMinRef, double *tMaxRef, double epsilon) const
 {
-    if (tMin == NULL || tMax == NULL) {
+    if (tMinRef == NULL || tMaxRef == NULL) {
         return FALSE;
     }
-    const double minimumDistance = *tMin;
-    const double maximumDistance = *tMax;
+    const double minimumDistance = *tMinRef;
+    const double maximumDistance = *tMaxRef;
     double nearDistance = minimumDistance;
     double farDistance = maximumDistance;
     const double toleranceScale = 1.0 + epsilon;
@@ -359,8 +364,8 @@ inline BOOLEAN AxisAlignedBoundingBox::clipRaySegment(
         return FALSE;
     }
 
-    *tMin = nearDistance;
-    *tMax = farDistance;
+    *tMinRef = nearDistance;
+    *tMaxRef = farDistance;
     if (nearDistance == minimumDistance) {
         return farDistance < maximumDistance;
     }

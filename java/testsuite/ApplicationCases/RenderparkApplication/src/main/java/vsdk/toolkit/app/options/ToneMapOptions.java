@@ -104,26 +104,26 @@ public class ToneMapOptions extends CommandLineOptionGroup {
     */
     public void applyTo(ToneMappingContext context, double epsilon) {
         if ( brightness.isGiven() ) {
-            context.brightnessAdjust = brightness.getValue();
-            context.powBrightnessAdjust = Math.pow(2.0, context.brightnessAdjust);
+            context.setBrightnessAdjust(brightness.getValue());
+            context.setPowBrightnessAdjust(Math.pow(2.0, context.getBrightnessAdjust()));
         }
         if ( adaptation.isGiven() ) {
-            context.staticAdaptationMethod = ToneMapAdaptationMethod.values()[adaptation.getValue()];
+            context.setStaticAdaptationMethod(ToneMapAdaptationMethod.values()[adaptation.getValue()]);
         }
         if ( worldAdaptationLuminance.isGiven() ) {
-            context.realWorldAdaptionLuminance = worldAdaptationLuminance.getValue();
+            context.setRealWorldAdaptionLuminance(worldAdaptationLuminance.getValue());
         }
         if ( maximumDisplayLuminance.isGiven() ) {
-            context.maximumDisplayLuminance = maximumDisplayLuminance.getValue();
+            context.setMaximumDisplayLuminance(maximumDisplayLuminance.getValue());
         }
         if ( maximumDisplayContrast.isGiven() ) {
-            context.maximumDisplayContrast = maximumDisplayContrast.getValue();
+            context.setMaximumDisplayContrast(maximumDisplayContrast.getValue());
         }
         if ( gamma.isGiven() ) {
-            context.gamma = new ColorRgb(gamma.getValue(), gamma.getValue(), gamma.getValue());
+            context.setGamma(new ColorRgb(gamma.getValue(), gamma.getValue(), gamma.getValue()));
         }
         if ( gammaRgb.isGiven() ) {
-            context.gamma = gammaRgb.getValue();
+            context.setGamma(gammaRgb.getValue());
         }
         if ( red.isGiven() || green.isGiven() || blue.isGiven() || white.isGiven() ) {
             final Cie c = context.getColorSpace();
@@ -136,6 +136,6 @@ public class ToneMapOptions extends CommandLineOptionGroup {
                 white.isGiven() ? white.getValue().x() : c.getWhiteX(),
                 white.isGiven() ? white.getValue().y() : c.getWhiteY()));
         }
-        ToneMap.recomputeGammaTables(context, context.gamma, epsilon);
+        ToneMap.recomputeGammaTables(context, context.getGamma(), epsilon);
     }
 }

@@ -35,13 +35,18 @@ public:
   typedef _DelaunayMeshVertexBase2*       VertexHandle;
 
 private:
-  VertexHandle center;
-  FaceHandle    pos;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle centerRef;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle    posRef;
 
 public:
 
-  _TriangulationDsFaceCirculator2(VertexHandle v,
-                                  FaceHandle f = NULL);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  _TriangulationDsFaceCirculator2(VertexHandle vRef,
+                                  FaceHandle fRef = NULL);
 
   FaceCirculator& operator++();
   FaceCirculator operator++(int);
@@ -54,13 +59,17 @@ public:
   // C++ port note: it is also the comparison with a null pointer of cpp.
   BOOLEAN isEmpty() const;
 
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   Face*
   operator->() const
   {
-    return pos;
+    return posRef;
   }
 
-  operator FaceHandle() const {return pos;}
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  operator FaceHandle() const {return posRef;}
 };
 
 class _TriangulationDsEdgeCirculator2 :
@@ -74,17 +83,22 @@ public:
 
 private:
   int edgeIndex;
-  VertexHandle center;
-  FaceHandle  pos;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle centerRef;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle  posRef;
   Edge edge;
 
 public:
   _TriangulationDsEdgeCirculator2()
-    : edgeIndex(0), center(NULL), pos(NULL)
+    : edgeIndex(0), centerRef(NULL), posRef(NULL)
   {}
 
-  _TriangulationDsEdgeCirculator2( VertexHandle v,
-                                   FaceHandle f = NULL);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  _TriangulationDsEdgeCirculator2( VertexHandle vRef,
+                                   FaceHandle fRef = NULL);
 
   EdgeCirculator& operator++();
   EdgeCirculator operator++(int);
@@ -94,11 +108,13 @@ public:
   // C++ port note: in cpp it is the comparison with a null pointer.
   BOOLEAN isEmpty() const;
 
+  /// BORROW (return): address of the attribute `edge`; valid until the circulator moves or dies.
   Edge*  operator->() const {
-    Edge* result = &((EdgeCirculator*)this)->edge;
-    result->first=pos;
-    result->second= edgeIndex;
-    return result;
+    /// BORROW: a member, `edge`; valid in this function; never deleted here.
+    Edge* resultRef = &((EdgeCirculator*)this)->edge;
+    resultRef->setFirst(posRef);
+    resultRef->setSecond(edgeIndex);
+    return resultRef;
   }
 
   Edge& operator*() const {

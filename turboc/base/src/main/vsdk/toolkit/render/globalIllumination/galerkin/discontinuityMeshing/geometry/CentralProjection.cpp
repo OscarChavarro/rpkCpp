@@ -7,9 +7,9 @@ CentralProjection::clipByPlane(
     const Vector3Dd &normal,
     double constant,
     double minimumDistance,
-    ArrayList<Vector3Dd> *clipped)
+    ArrayList<Vector3Dd> *clippedRef)
 {
-    clipped->clear();
+    clippedRef->clear();
     const long n = polygon.size();
     for ( long i = 0; i < n; i++ ) {
         const Vector3Dd &s = polygon.get(i);
@@ -17,11 +17,11 @@ CentralProjection::clipByPlane(
         const double fs = normal.dotProduct(s) + constant - minimumDistance;
         const double ft = normal.dotProduct(t) + constant - minimumDistance;
         if ( fs >= 0.0 ) {
-            clipped->add(s);
+            clippedRef->add(s);
         }
         if ( (fs >= 0.0) != (ft >= 0.0) ) {
             const double u = fs / (fs - ft);
-            clipped->add(s.add(t.subtract(s).multiply(u)));
+            clippedRef->add(s.add(t.subtract(s).multiply(u)));
         }
     }
 }

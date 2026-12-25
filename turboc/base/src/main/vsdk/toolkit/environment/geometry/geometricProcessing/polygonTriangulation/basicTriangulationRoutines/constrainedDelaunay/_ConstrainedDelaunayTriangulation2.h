@@ -103,35 +103,65 @@ public:
   virtual ~_ConstrainedDelaunayTriangulation2() {}
 
   // FLIPS
-  BOOLEAN isFlippable(FaceHandle f, int i, BOOLEAN perturb = TRUE) const;
-  void flip(FaceHandle f, int i);
-  void flipAround(VertexHandle va);
-  void flipSuspectEdgesWithStack(FaceHandle f,int i);
-  void flipSuspectEdge(FaceHandle f,int i, int depth=0);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  BOOLEAN isFlippable(FaceHandle fRef, int i, BOOLEAN perturb = TRUE) const;
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  void flip(FaceHandle fRef, int i);
+  /// ARENA: `vaRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void flipAround(VertexHandle vaRef);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  void flipSuspectEdgesWithStack(FaceHandle fRef,int i);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  void flipSuspectEdge(FaceHandle fRef,int i, int depth=0);
 
-  BOOLEAN testConflict(const Point& p, FaceHandle fh) const;
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  BOOLEAN testConflict(const Point& p, FaceHandle fhRef) const;
 
   // INSERTION-REMOVAL
-  VertexHandle insert(const Point & a, FaceHandle start = NULL);
+  /// ARENA: `startRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  VertexHandle insert(const Point & a, FaceHandle startRef = NULL);
+  /// ARENA: `locRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle insert(const Point& p,
                       LocateType lt,
-                      FaceHandle loc, int li );
+                      FaceHandle locRef, int li );
 
-  void remove(VertexHandle v);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void remove(VertexHandle vRef);
 
-  void insertConstraint(VertexHandle va, VertexHandle  vb)
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  void insertConstraint(VertexHandle vaRef, VertexHandle  vbRef)
   {
-    _ConstrainedTriangulation2::insertConstraint(va,vb);
+    _ConstrainedTriangulation2::insertConstraint(vaRef,vbRef);
   }
 
 protected:
+  /// ARENA: `startRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   virtual VertexHandle virtualInsert(const Point & a,
-                                     FaceHandle start = NULL);
+                                     FaceHandle startRef = NULL);
+  /// ARENA: `locRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   virtual VertexHandle virtualInsert(const Point& a,
                                      LocateType lt,
-                                     FaceHandle loc,
+                                     FaceHandle locRef,
                                      int li );
-  void remove2D(VertexHandle v );
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void remove2D(VertexHandle vRef );
   virtual void triangulateHole(ListFaces& intersectedFaces,
                                ListEdges& conflictBoundaryAb,
                                ListEdges& conflictBoundaryBa);
@@ -147,19 +177,23 @@ public:
    * [SHEW2002].3.1. Adds to `faces` the ones in conflict with p, and to `boundary` the edges of the
    * boundary of the hole that they form, seen from the outside. `starHole` is the second part.
    */
+  /// ARENA: `startRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   void
   getConflictsAndBoundary(const Point& p,
                           ListFaces& faces,
                           ListEdges& boundary,
-                          FaceHandle start = NULL) const;
+                          FaceHandle startRef = NULL) const;
 
 public:
 // made  public for the need of mesh2
 // but not documented
   /** The same as `propagateConflicts`, with a stack for the deep recursions. */
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   void
   nonRecursivePropagateConflicts (const Point  &p,
-                                  FaceHandle fh,
+                                  FaceHandle fhRef,
                                   int i,
                                   ListFaces& faces,
                                   ListEdges& boundary)  const;
@@ -170,9 +204,11 @@ public:
    * a subsegment occludes the visibility between the vertex and the triangle" (section
    * [SHEW2002].3.1).
    */
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   void
   propagateConflicts (const Point  &p,
-                      FaceHandle fh,
+                      FaceHandle fhRef,
                       int i,
                       ListFaces& faces,
                       ListEdges& boundary,
@@ -186,26 +222,30 @@ public:
    * C++ port note: it is public for the overload that gives its natural order.
    */
   class PositionedEdge {
-  public:
+  private:
     Edge edge;
     Point first;
     Point second;
 
+  public:
     // Only used by ArrayList
     PositionedEdge() { }
 
     explicit PositionedEdge(const Edge& e)
       : edge(e)
-      , first(e.first->vertex(_TriangulationCwCcw2::ccw(e.second))->point())
-      , second(e.first->vertex(_TriangulationCwCcw2::cw(e.second))->point())
+      , first(e.getFirst()->vertex(_TriangulationCwCcw2::ccw(e.getSecond()))->point())
+      , second(e.getFirst()->vertex(_TriangulationCwCcw2::cw(e.getSecond()))->point())
     { }
+
+    const Edge& getEdge() const { return edge; }
 
     int compareTo(const PositionedEdge& other) const;
   };
 
 private:
   // The edge as seen from one of its two faces, always the same one.
-  PositionedEdge canonicalEdge(FaceHandle f, int i) const;
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  PositionedEdge canonicalEdge(FaceHandle fRef, int i) const;
 
 public:
  /**

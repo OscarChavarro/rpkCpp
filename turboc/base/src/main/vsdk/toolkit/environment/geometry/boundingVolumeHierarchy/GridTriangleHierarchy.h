@@ -36,6 +36,8 @@ class GridTriangleHierarchy : public TriangleAccelerationStructure {
   private:
     /** Padded triangle boxes, six values per triangle, kept for `copy` */
     ArrayList<double> triangleBoxes;
+    /// OWN: deleted in `GridTriangleHierarchy::buildIndex`,
+    /// `GridTriangleHierarchy::~GridTriangleHierarchy`.
     GridSpatialIndex *index;
 
     void buildIndex();
@@ -61,10 +63,12 @@ class GridTriangleHierarchy : public TriangleAccelerationStructure {
         return TriangleAccelerationStructure::firstHit(ray, positions, indexes,
             outT, outU, outV, outTriangle);
     }
+    /// BORROW: `workspaceRef`: valid during the call; never deleted here.
     BOOLEAN firstHit(const Ray &ray, const ArrayList<double> &positions,
         const ArrayList<int> &indexes,
         double &outT, double &outU, double &outV, int &outTriangle,
-        RayQueryWorkspace *workspace) const;
+        RayQueryWorkspace *workspaceRef) const;
+    /// OWN (return): new object; the caller deletes it.
     TriangleAccelerationStructure *copy() const;
     /** Number of grids (one for a mesh) */
     long int getNodeCount() const;

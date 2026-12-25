@@ -15,12 +15,14 @@ class _CFormatter {
     As `vsnprintf`.
     @return the length of the whole formatted text, or -1 on errors
     */
-    static int vformat(char *buffer, int bufferSize, const char *format, va_list arguments);
+    /// BORROW: `bufferRef`, `formatRef`: valid during the call; never deleted here.
+    static int vformat(char *bufferRef, int bufferSize, const char *formatRef, va_list arguments);
 
     /**
     @return the formatted text (empty on errors)
     */
-    static String toString(const char *format, va_list arguments);
+    /// BORROW: `formatRef`: valid during the call; never deleted here.
+    static String toString(const char *formatRef, va_list arguments);
 
   private:
     _CFormatter();

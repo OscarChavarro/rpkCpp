@@ -44,6 +44,7 @@ public:
     };
 
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
 private:
@@ -141,8 +142,9 @@ private:
     */
     int surfaceAt(const Vector3Dd& p) const;
 
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
     void fillSurfaceData(const Ray& ray, double t, int surface,
-        RayHit* outData) const;
+        RayHit* outDataRef) const;
 
     /**
     C++ port style of `Tube::validateQuery`.
@@ -152,6 +154,7 @@ private:
     BOOLEAN validateQuery(const Ray& ray, const RayCrossingQuery& query,
         RayFirstHitStatus::Value& failure) const;
 
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid();
 
 public:
@@ -169,6 +172,7 @@ public:
     Prism(const ArrayList<Vector2Dd>& base, double height);
     virtual ~Prism() {}
 
+    /// OWN (return): new object; the caller deletes it.
     virtual Geometry* copyGeometry() const;
 
     //= Parameters ======================================================
@@ -197,19 +201,24 @@ public:
     int triangulateBase(ArrayList<int>& outTriangles) const;
 
     //= Classic ray intersection interface ==============================
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
     virtual void doExtraInformation(const Ray& inRay, double inT,
-        RayHit* outData) const;
+        RayHit* outDataRef) const;
 
     //= Ray crossing and classification interface ======================
     virtual RayCrossingSupport::Value emitRayCrossings(const Ray& ray,
         const RayCrossingQuery& query, RayCrossingSink& sink) const;
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value queryFirstHit(const Ray& ray,
-        const RayCrossingQuery& query, RayHit* result,
-        RayBoundary* boundary = NULL) const;
+        const RayCrossingQuery& query, RayHit* resultRef,
+        RayBoundary* boundaryRef = NULL) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray,
-        const RayBoundary& boundary, RayHit* hit) const;
+        const RayBoundary& boundary, RayHit* hitRef) const;
 
     /**
     Classifies the ray against the interior of the prism, following the
@@ -234,6 +243,7 @@ public:
 
     /** Finite bounds: the box of the base, and 0 <= z <= height. */
     virtual void getBounds(GeometryBounds& result) const;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 
     //= Boundary representation =========================================
@@ -243,6 +253,8 @@ public:
     whose face 1 (looking to +Z) is swept `height` units along +Z.
     @return a new boundary representation of the prism, owned by the caller
     */
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid();
 };
 

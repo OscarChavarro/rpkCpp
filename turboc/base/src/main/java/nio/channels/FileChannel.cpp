@@ -7,15 +7,15 @@
 
 BOOLEAN
 FileChannel::isOpen() const {
-    return stream != NULL;
+    return streamRef != NULL;
 }
 
 long
 FileChannel::position() {
-    if ( stream == NULL ) {
+    if ( streamRef == NULL ) {
         throw IOException("Stream Closed");
     }
-    const long here = ftell(stream);
+    const long here = ftell(streamRef);
     if ( here < 0 ) {
         throw IOException("Illegal seek");
     }
@@ -27,10 +27,10 @@ FileChannel::position(long newPosition) {
     if ( newPosition < 0 ) {
         throw IllegalArgumentException("Negative position");
     }
-    if ( stream == NULL ) {
+    if ( streamRef == NULL ) {
         throw IOException("Stream Closed");
     }
-    if ( fseek(stream, newPosition, SEEK_SET) != 0 ) {
+    if ( fseek(streamRef, newPosition, SEEK_SET) != 0 ) {
         throw IOException("Illegal seek");
     }
     return this;
@@ -39,11 +39,11 @@ FileChannel::position(long newPosition) {
 long
 FileChannel::size() {
     const long here = position();
-    if ( fseek(stream, 0, SEEK_END) != 0 ) {
+    if ( fseek(streamRef, 0, SEEK_END) != 0 ) {
         throw IOException("Illegal seek");
     }
-    const long end = ftell(stream);
-    fseek(stream, here, SEEK_SET);
+    const long end = ftell(streamRef);
+    fseek(streamRef, here, SEEK_SET);
     if ( end < 0 ) {
         throw IOException("Illegal seek");
     }

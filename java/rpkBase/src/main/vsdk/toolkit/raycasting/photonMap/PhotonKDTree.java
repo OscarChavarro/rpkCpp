@@ -62,7 +62,7 @@ public final class PhotonKDTree {
     }
     private void normalQueryRec(int index, NormalSearch query) {
         BalancedKDTreeNode<IrrPhoton> node = irradiancePhotons.getBalancedNode(index);
-        Vector3Dd position = node.data.pos();
+        Vector3Dd position = node.getData().pos();
         if (index < irradiancePhotons.getFirstLeaf()) {
             int axis = node.discriminator();
             double d = position.component(axis) - query.point.component(axis);
@@ -77,9 +77,9 @@ public final class PhotonKDTree {
         double distance = d * d;
         d = position.y() - query.point.y(); distance += d * d;
         d = position.z() - query.point.z(); distance += d * d;
-        if (distance < query.maximumDistance && node.data.Normal().dotProduct(query.normal) > query.threshold) {
+        if (distance < query.maximumDistance && node.getData().Normal().dotProduct(query.normal) > query.threshold) {
             query.maximumDistance = distance;
-            query.photon = node.data;
+            query.photon = node.getData();
         }
     }
 }

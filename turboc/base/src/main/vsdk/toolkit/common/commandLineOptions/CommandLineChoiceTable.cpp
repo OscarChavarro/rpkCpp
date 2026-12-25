@@ -5,20 +5,20 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatter.h"
 
 /**
-Appends the words of `description`, the first one at the current `column`,
+Appends the words of `descriptionRef`, the first one at the current `column`,
 wrapped at the width of the help into lines that start at `wrapColumn`
 */
 void
-CommandLineChoiceTable::appendDescription(StringBuilder &out, const char *description, int column, int wrapColumn) {
+CommandLineChoiceTable::appendDescription(StringBuilder &out, const char *descriptionRef, int column, int wrapColumn) {
     int position = 0;
-    const int length = (int)(strlen(description));
+    const int length = (int)(strlen(descriptionRef));
     BOOLEAN firstWord = TRUE;
     while ( position < length ) {
-        while ( position < length && description[position] == ' ' ) {
+        while ( position < length && descriptionRef[position] == ' ' ) {
             position++;
         }
         int end = position;
-        while ( end < length && description[end] != ' ' ) {
+        while ( end < length && descriptionRef[end] != ' ' ) {
             end++;
         }
         if ( end == position ) {
@@ -36,7 +36,7 @@ CommandLineChoiceTable::appendDescription(StringBuilder &out, const char *descri
             column++;
         }
         for ( int c = position; c < end; c++ ) {
-            out.append(description[c]);
+            out.append(descriptionRef[c]);
         }
         column += wordLength;
         firstWord = FALSE;
@@ -50,13 +50,13 @@ CommandLineChoiceTable::append(
     StringBuilder &out,
     const String &indent,
     BOOLEAN markdown,
-    const CommandLineChoice *choices,
+    const CommandLineChoice *choicesRef,
     int choiceCount)
 {
     int width = 0;
     int i;
     for ( i = 0; i < choiceCount; i++ ) {
-        const int length = (int)(strlen(choices[i].name));
+        const int length = (int)(strlen(choicesRef[i].getName()));
         if ( length > width ) {
             width = length;
         }
@@ -67,21 +67,23 @@ CommandLineChoiceTable::append(
         descriptionColumn = indent.length() + DESCRIPTION_UNDER_NAME_INDENT;
     }
     for ( i = 0; i < choiceCount; i++ ) {
-        const char *description = choices[i].description;
-        const BOOLEAN described = description != NULL && description[0] != '\0';
+        /// BORROW: result of `CommandLineChoice::getDescription`; valid in this function; never
+        /// deleted here.
+        const char *descriptionRef = choicesRef[i].getDescription();
+        const BOOLEAN described = descriptionRef != NULL && descriptionRef[0] != '\0';
         out.append(indent);
         if ( markdown ) {
             out.append('`');
-            out.append(choices[i].name);
+            out.append(choicesRef[i].getName());
             out.append('`');
             if ( described ) {
                 out.append(": ");
-                out.append(description);
+                out.append(descriptionRef);
             }
             out.append('\n');
             continue;
         }
-        out.append(choices[i].name);
+        out.append(choicesRef[i].getName());
         if ( !described ) {
             out.append('\n');
         } else if ( underName ) {
@@ -89,12 +91,12 @@ CommandLineChoiceTable::append(
             for ( int c = 0; c < descriptionColumn; c++ ) {
                 out.append(' ');
             }
-            appendDescription(out, description, descriptionColumn, descriptionColumn);
+            appendDescription(out, descriptionRef, descriptionColumn, descriptionColumn);
         } else {
-            for ( int pad = (int)(strlen(choices[i].name)); pad < width + 2; pad++ ) {
+            for ( int pad = (int)(strlen(choicesRef[i].getName())); pad < width + 2; pad++ ) {
                 out.append(' ');
             }
-            appendDescription(out, description, descriptionColumn, descriptionColumn);
+            appendDescription(out, descriptionRef, descriptionColumn, descriptionColumn);
         }
     }
 }

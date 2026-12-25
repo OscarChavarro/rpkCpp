@@ -34,16 +34,17 @@
 
 /** Filter of the edges around a vertex: only the constrained ones are part of the clusters. */
 class _IsEdgeConstrained {
-  const _ConstrainedMesh* triangulation;
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
+  const _ConstrainedMesh* triangulationRef;
 public:
   typedef _TriangulationDsEdgeCirculator2 EdgeCirculator;
 
-  _IsEdgeConstrained(const _ConstrainedMesh& tr) : triangulation(&tr)
+  _IsEdgeConstrained(const _ConstrainedMesh& tr) : triangulationRef(&tr)
   {}
 
   BOOLEAN operator()(const EdgeCirculator& ec) const
   {
-    return triangulation->isConstrained(*ec);
+    return triangulationRef->isConstrained(*ec);
   }
 };
 
@@ -92,10 +93,11 @@ public:
    * `_EncroachedSubsegmentsLevelBaseWithClusters`).
    */
   class Cluster {
-  public:
+  private:
     BOOLEAN reduced ; ///< Is the cluster reduced?
 
     /// the two vertices defining the smallest angle in the cluster.
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
     _HandlePair<_DelaunayMeshVertexBase2*, _DelaunayMeshVertexBase2*> smallestAngle;
 
     /**
@@ -106,31 +108,61 @@ public:
     double squaredRmin; // squaredRmin has no meaning if reduced=false
     double minimumSquaredLength; ///< Of the edges of the cluster.
 
+  public:
     /** Vertex of the cluster. */
     class Member {
-    public:
-      VertexHandle vertex;
+    private:
+      /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+      VertexHandle vertexRef;
       BOOLEAN reduced; ///< Has the corresponding segment already been split?
 
+    public:
       // Only used by ArrayList
-      Member() : vertex(NULL), reduced(FALSE) {}
-      Member(VertexHandle v, BOOLEAN b) : vertex(v), reduced(b) {}
+      Member() : vertexRef(NULL), reduced(FALSE) {}
+      /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+      /// erased.
+      Member(VertexHandle vRef, BOOLEAN b) : vertexRef(vRef), reduced(b) {}
+
+      /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+      /// erased.
+      const VertexHandle &getVertex() const { return vertexRef; }
+      /// ARENA: `valueRef`: vertex of the `_CompactContainer` of the triangulation; valid until it
+      /// is erased.
+      void setVertex(const VertexHandle &valueRef) { vertexRef = valueRef; }
+      BOOLEAN isReduced() const { return reduced; }
+      void setReduced(BOOLEAN value) { reduced = value; }
     };
+  private:
     ArrayList<_SubsegmentClusters::Cluster::Member> members;
 
+  public:
     Cluster() : reduced(FALSE), squaredRmin(0), minimumSquaredLength(0) {}
 
-    /** Position of `v` among the members, or -1 if it is not one of them. */
-    long indexOf(const VertexHandle v) const;
+    /** Position of `vRef` among the members, or -1 if it is not one of them. */
+    /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
+    long indexOf(const VertexHandle vRef) const;
 
-    /** Adds `v` if it is not a member yet. */
-    void setReduced(const VertexHandle v, const BOOLEAN b);
+    /** Adds `vRef` if it is not a member yet. */
+    /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
+    void setReduced(const VertexHandle vRef, const BOOLEAN b);
 
     BOOLEAN areAllMembersReduced() const;
 
     BOOLEAN isReduced() const {
       return reduced;
     }
+
+    void setReduced(BOOLEAN value) { reduced = value; }
+    const _HandlePair<_DelaunayMeshVertexBase2*, _DelaunayMeshVertexBase2*> &getSmallestAngle() const { return smallestAngle; }
+    _HandlePair<_DelaunayMeshVertexBase2*, _DelaunayMeshVertexBase2*> &getSmallestAngle() { return smallestAngle; }
+    double getSquaredRmin() const { return squaredRmin; }
+    void setSquaredRmin(double value) { squaredRmin = value; }
+    double getMinimumSquaredLength() const { return minimumSquaredLength; }
+    void setMinimumSquaredLength(double value) { minimumSquaredLength = value; }
+    const ArrayList<_SubsegmentClusters::Cluster::Member> &getMembers() const { return members; }
+    ArrayList<_SubsegmentClusters::Cluster::Member> &getMembers() { return members; }
   };
 private:
   /** \name Clusters associated types */
@@ -158,16 +190,20 @@ public:
 
 private:
   /**
-   * Computes clusters of the vertex `v`, using the auxiliary function
+   * Computes clusters of the vertex `vRef`, using the auxiliary function
    * constructCluster().
    */
-  void createClustersOfVertex(const VertexHandle v);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void createClustersOfVertex(const VertexHandle vRef);
 
   /**
    * Adds the sequence `[begin, end]` to the cluster `c` and adds it
-   * to the clusters of the vertex `v`.
+   * to the clusters of the vertex `vRef`.
    */
-  void constructCluster(const VertexHandle v,
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void constructCluster(const VertexHandle vRef,
                         const ConstrainedEdgeCirculator& begin,
                         const ConstrainedEdgeCirculator& end,
                         Cluster c);
@@ -176,20 +212,24 @@ public:
   /** \name Functions to manage clusters during the refinement process. */
 
   /**
-   * Updates the cluster of `[va,vb]`, putting `vm` instead of `vb`.
+   * Updates the cluster of `[va,vb]`, putting `vmRef` instead of `vbRef`.
    * If reduction=false, the edge [va,vm] is not set reduced.
    */
+  /// ARENA: `vaRef`, `vbRef`, `vmRef`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
   void updateCluster(Cluster& c, long it,
-                     const VertexHandle va, const VertexHandle vb,
-                     const VertexHandle vm,
+                     const VertexHandle vaRef, const VertexHandle vbRef,
+                     const VertexHandle vmRef,
                      BOOLEAN reduction = TRUE);
 
   /**
    * Returns the cluster of `[va,vb]` in `c` and return true
    * if it is in a cluster. Returns also in `it` its position
-   * among the clusters of `va`.
+   * among the clusters of `vaRef`.
    */
-  BOOLEAN getCluster(const VertexHandle va, const VertexHandle vb,
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  BOOLEAN getCluster(const VertexHandle vaRef, const VertexHandle vbRef,
                   Cluster& c, long& it);
 
   /** \name Auxiliary functions that return a boolean. */
@@ -212,9 +252,11 @@ private:
                                     const Point& pmiddle,
                                     const Point& pright) const;
 
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle target(const EdgeCirculator& ec) const
   {
-    return ec->first->vertex(triangulation.ccw(ec->second));
+    return ec->getFirst()->vertex(triangulation.ccw(ec->getSecond()));
   }
 }; // end class Clusters
 

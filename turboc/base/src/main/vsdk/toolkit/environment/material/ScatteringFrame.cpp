@@ -39,7 +39,7 @@ ScatteringFrame::ScatteringFrame(const Vector3Dd &unitZ) :
 }
 
 Vector3Dd
-ScatteringFrame::sampleCosine(const double xi1, const double xi2, double *density) const {
+ScatteringFrame::sampleCosine(const double xi1, const double xi2, double *densityRef) const {
     // [ARVO1995b] section 2: (xi1, xi2) in [0,1]^2 mapped to azimuth and polar angle
     const double phi = 2.0 * (double)M_PI * (double)xi1;
     const double cosPhi = Math::cos(phi);
@@ -48,12 +48,12 @@ ScatteringFrame::sampleCosine(const double xi1, const double xi2, double *densit
     const double sinTheta = (double)Math::sqrt(xi2);
 
     const Vector3Dd planar = scatteringArithmetic::combine(cosPhi, x, sinPhi, y);
-    *density = cosTheta / M_PI;
+    *densityRef = cosTheta / M_PI;
     return scatteringArithmetic::combine(sinTheta, planar, cosTheta, z);
 }
 
 Vector3Dd
-ScatteringFrame::samplePhong(const double n, const double xi1, const double xi2, double *density) const {
+ScatteringFrame::samplePhong(const double n, const double xi1, const double xi2, double *densityRef) const {
     // [ARVO1995b] section 2: the same mapping with the radial distribution of cos^n
     const double phi = 2.0 * (double)M_PI * (double)xi1;
     const double cosPhi = Math::cos(phi);
@@ -62,7 +62,7 @@ ScatteringFrame::samplePhong(const double n, const double xi1, const double xi2,
     const double sinTheta = (double)Math::sqrt(1.0 - cosTheta * cosTheta);
 
     const Vector3Dd planar = scatteringArithmetic::combine(cosPhi, x, sinPhi, y);
-    *density = (n + 1.0) * Math::pow((double)cosTheta, n) / (2.0 * M_PI);
+    *densityRef = (n + 1.0) * Math::pow((double)cosTheta, n) / (2.0 * M_PI);
     return scatteringArithmetic::combine(sinTheta, planar, cosTheta, z);
 }
 
@@ -81,17 +81,17 @@ ScatteringFrame::idealRefraction(
     const Vector3Dd &normal,
     const double inIndex,
     const double outIndex,
-    BOOLEAN *totalInternalReflection)
+    BOOLEAN *totalInternalReflectionRef)
 {
     // [GLAS1989]: real part of the indices only
     const double ratio = inIndex / outIndex;
     const double cosIncident = -scatteringArithmetic::dot(in, normal);
     const double cosTransmitted2 = 1 + ratio * ratio * (cosIncident * cosIncident - 1);
     if ( cosTransmitted2 < 0 ) {
-        *totalInternalReflection = TRUE;
+        *totalInternalReflectionRef = TRUE;
         return idealReflection(in, normal);
     }
-    *totalInternalReflection = FALSE;
+    *totalInternalReflectionRef = FALSE;
     const double cosTransmitted = Math::sqrt(cosTransmitted2);
     const double normalScale = ratio * cosIncident - cosTransmitted;
     const Vector3Dd scaled = scatteringArithmetic::scale(ratio, in);

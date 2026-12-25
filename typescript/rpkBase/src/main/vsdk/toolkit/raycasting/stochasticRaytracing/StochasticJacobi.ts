@@ -114,7 +114,7 @@ Compute (un-normalised) stochasticJacobiProbability of shooting a ray from elem
     if (StochasticJacobi.getRadianceCallback !== null) {
       const callbackRadiance = StochasticJacobi.getRadianceCallback(elem)!;
       const radiance = new ColorRgbMutable();
-      radiance.set(callbackRadiance[0]!.red, callbackRadiance[0]!.green, callbackRadiance[0]!.blue);
+      radiance.set(callbackRadiance[0]!.getRed(), callbackRadiance[0]!.getGreen(), callbackRadiance[0]!.getBlue());
       if (StochasticRelaxation.activeState().constantControlVariate !== 0) {
         radiance.subtract(radiance, StochasticRelaxation.activeState().controlRadiance);
       }
@@ -583,8 +583,8 @@ Determines uniform (u,v) parameters of hit point on hit patch
 */
   private static stochasticJacobiUniformHitCoordinates(hit: RpkRayHit, uHit: number[], vHit: number[], epsilon: number): void {
     if ((hit.getFlags() & RayHitFlag.UV) !== 0) {
-      uHit[0] = hit.getUvParameters().x;
-      vHit[0] = hit.getUvParameters().y;
+      uHit[0] = hit.getUvParameters().x();
+      vHit[0] = hit.getUvParameters().y();
       if (hit.getPatch()!.getFace().hasJacobian()) {
         hit.getPatch()!.biLinearToUniform(uHit, vHit);
       }
@@ -808,7 +808,7 @@ approximation of total and un-shot radiance and importance
   private static stochasticJacobiPush(parent: StochasticRadiosityElement, child: StochasticRadiosityElement): void {
     if (StochasticJacobi.getRadianceCallback !== null) {
       if (parent.isCluster() && !child.isCluster()) {
-        const rad = new ColorRgbMutable(parent.getReceivedRadiance()![0]!.red, parent.getReceivedRadiance()![0]!.green, parent.getReceivedRadiance()![0]!.blue);
+        const rad = new ColorRgbMutable(parent.getReceivedRadiance()![0]!.getRed(), parent.getReceivedRadiance()![0]!.getGreen(), parent.getReceivedRadiance()![0]!.getBlue());
         const Rd = child.getRd();
         rad.selfScalarProduct(Rd);
         StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(parent, child, [rad], child.getReceivedRadiance()!);

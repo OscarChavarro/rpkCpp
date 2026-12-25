@@ -3,21 +3,21 @@
 #include "app/options/StochasticRaytracingOptions.h"
 
 const CommandLineChoice StochasticRaytracingOptions::RADIANCE_MODES[] = {
-    {"none", STORED_NONE, "No stored radiance: pure stochastic raytracing"},
-    {"direct", STORED_DIRECT, "Stored direct illumination and final gathers"},
-    {"indirect", STORED_INDIRECT, "Stored indirect illumination and final gathers"},
-    {"photon-map", STORED_PHOTON_MAP, "Photon map radiance"}
+    CommandLineChoice("none", STORED_NONE, "No stored radiance: pure stochastic raytracing"),
+    CommandLineChoice("direct", STORED_DIRECT, "Stored direct illumination and final gathers"),
+    CommandLineChoice("indirect", STORED_INDIRECT, "Stored indirect illumination and final gathers"),
+    CommandLineChoice("photon-map", STORED_PHOTON_MAP, "Photon map radiance")
 };
 
 const CommandLineChoice StochasticRaytracingOptions::LIGHT_MODES[] = {
-    {"power", POWER_LIGHTS, "Light sources sampled by power"},
-    {"important", IMPORTANT_LIGHTS, "Light sources sampled by importance"},
-    {"all", ALL_LIGHTS, "Every light source"}
+    CommandLineChoice("power", POWER_LIGHTS, "Light sources sampled by power"),
+    CommandLineChoice("important", IMPORTANT_LIGHTS, "Light sources sampled by importance"),
+    CommandLineChoice("all", ALL_LIGHTS, "Every light source")
 };
 
 const CommandLineChoice StochasticRaytracingOptions::REFLECTION_SAMPLINGS[] = {
-    {"bsdf", BRDF_SAMPLING, "Sampling by the BSDF"},
-    {"classical", CLASSICAL_SAMPLING, "Classical raytracing"}
+    CommandLineChoice("bsdf", BRDF_SAMPLING, "Sampling by the BSDF"),
+    CommandLineChoice("classical", CLASSICAL_SAMPLING, "Classical raytracing")
 };
 
 StochasticRaytracingOptions::StochasticRaytracingOptions(

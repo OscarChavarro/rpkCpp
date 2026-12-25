@@ -166,7 +166,7 @@ MgfColor::MgfColor():
     }
 }
 
-MgfColor::MgfColor(int inFlags, const short *inSamples, long inSampleSum, double inX, double inY, double inEfficacyInLumensPerWatt):
+MgfColor::MgfColor(int inFlags, const short *inSamplesRef, long inSampleSum, double inX, double inY, double inEfficacyInLumensPerWatt):
     flags((short)(inFlags)),
     sampleSum(inSampleSum),
     chromaticityX(inX),
@@ -175,7 +175,7 @@ MgfColor::MgfColor(int inFlags, const short *inSamples, long inSampleSum, double
 {
     int i;
     for ( i = 0; i < NUMBER_OF_SPECTRAL_SAMPLES; i++ ) {
-        samples[i] = inSamples[i];
+        samples[i] = inSamplesRef[i];
     }
 }
 
@@ -327,11 +327,12 @@ MgfColor::setSpectrum(double minimumInNanometers, double maximumInNanometers, co
         va[i] = 0.0;
         n = 0;
         while ( boxPos < i + 0.5 && pos < ac ) {
-            const char *value = arguments.get(argumentStartIndex + pos).c_str();
-            if ( !_MgfTokenValidator::isFloat(value) ) {
+            /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+            const char *valueRef = arguments.get(argumentStartIndex + pos).c_str();
+            if ( !_MgfTokenValidator::isFloat(valueRef) ) {
                 return MgfError::MGF_ERROR_ARGUMENT_TYPE;
             }
-            va[i] += strtod(value, NULL);
+            va[i] += strtod(valueRef, NULL);
             pos++;
             n++;
             boxPos += boxStep;
@@ -485,20 +486,20 @@ MgfColor::withRepresentation(int fl) const {
 Mix two colors according to weights given
 */
 void
-MgfColor::mix(double w1, MgfColor *c1, double w2, MgfColor *c2) {
+MgfColor::mix(double w1, MgfColor *c1Ref, double w2, MgfColor *c2Ref) {
     double scale;
     double cMix[NUMBER_OF_SPECTRAL_SAMPLES];
 
-    if ( (c1->flags | c2->flags) & DEFINED_WITH_SPECTRUM ) {
+    if ( (c1Ref->flags | c2Ref->flags) & DEFINED_WITH_SPECTRUM ) {
         int i;
         // Spectral mixing
-        c1->fixColorRepresentation(SPECTRUM_IS_SET | EFFICACY_IS_SET);
-        c2->fixColorRepresentation(SPECTRUM_IS_SET | EFFICACY_IS_SET);
-        w1 /= c1->efficacyInLumensPerWatt * (double)(c1->sampleSum);
-        w2 /= c2->efficacyInLumensPerWatt * (double)(c2->sampleSum);
+        c1Ref->fixColorRepresentation(SPECTRUM_IS_SET | EFFICACY_IS_SET);
+        c2Ref->fixColorRepresentation(SPECTRUM_IS_SET | EFFICACY_IS_SET);
+        w1 /= c1Ref->efficacyInLumensPerWatt * (double)(c1Ref->sampleSum);
+        w2 /= c2Ref->efficacyInLumensPerWatt * (double)(c2Ref->sampleSum);
         scale = 0.0;
         for ( i = 0; i < NUMBER_OF_SPECTRAL_SAMPLES; i++ ) {
-            cMix[i] = w1 * c1->samples[i] + w2 * c2->samples[i];
+            cMix[i] = w1 * c1Ref->samples[i] + w2 * c2Ref->samples[i];
             if ( cMix[i] > scale ) {
                 scale = cMix[i];
             }
@@ -511,14 +512,14 @@ MgfColor::mix(double w1, MgfColor *c1, double w2, MgfColor *c2) {
         flags = DEFINED_WITH_SPECTRUM | SPECTRUM_IS_SET;
     } else {
         // CIE xy mixing
-        c1->fixColorRepresentation(XY_IS_SET);
-        c2->fixColorRepresentation(XY_IS_SET);
-        scale = w1 / c1->chromaticityY + w2 / c2->chromaticityY;
+        c1Ref->fixColorRepresentation(XY_IS_SET);
+        c2Ref->fixColorRepresentation(XY_IS_SET);
+        scale = w1 / c1Ref->chromaticityY + w2 / c2Ref->chromaticityY;
         if ( scale == 0.0 ) {
             return;
         }
         scale = 1.0 / scale;
-        chromaticityX = (c1->chromaticityX * w1 / c1->chromaticityY + c2->chromaticityX * w2 / c2->chromaticityY) * scale;
+        chromaticityX = (c1Ref->chromaticityX * w1 / c1Ref->chromaticityY + c2Ref->chromaticityX * w2 / c2Ref->chromaticityY) * scale;
         chromaticityY = (w1 + w2) * scale;
         flags = DEFINED_WITH_XY | XY_IS_SET;
     }

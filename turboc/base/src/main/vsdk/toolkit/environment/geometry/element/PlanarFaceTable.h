@@ -50,11 +50,13 @@ class PlanarFaceTable {
     ArrayList<int> kinds;
     ArrayList<int> runEnds; // Of the run of faces of the same kind that contains each face
 
-    static BOOLEAN faceHit(int kind, const double *value, const Vector3Dd &origin, const Vector3Dd &direction, BOOLEAN acceptFront,
-        BOOLEAN acceptBack, double minimumDistance, double maximumDistance, PlanarFace::RayHit *hit);
+    /// BORROW: `valueRef`, `hitRef`: valid during the call; never deleted here.
+    static BOOLEAN faceHit(int kind, const double *valueRef, const Vector3Dd &origin, const Vector3Dd &direction, BOOLEAN acceptFront,
+        BOOLEAN acceptBack, double minimumDistance, double maximumDistance, PlanarFace::RayHit *hitRef);
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     int runHit(int kind, int first, int end, const Vector3Dd &origin, const Vector3Dd &direction, BOOLEAN acceptFront,
         BOOLEAN acceptBack, double minimumDistance, double &inOutBestDistance, BOOLEAN anyHit, const PlanarFaceFilter &filter,
-        PlanarFace::RayHit *hit) const;
+        PlanarFace::RayHit *hitRef) const;
 
   public:
     PlanarFaceTable();
@@ -72,11 +74,12 @@ class PlanarFaceTable {
     several at the same distance the last one is taken.
     @param filter whether a face that is hit counts
     @param anyHit ends at the first hit
-    @return the face of the accepted hit, or -1; `hit` is only written with one
+    @return the face of the accepted hit, or -1; `hitRef` is only written with one
     */
+    /// BORROW: `hitRef`: output record of the caller, may be null; only written during the call.
     int rangeHit(int first, int count, const Vector3Dd &origin, const Vector3Dd &direction, BOOLEAN acceptFront,
         BOOLEAN acceptBack, double minimumDistance, double &inOutBestDistance, BOOLEAN anyHit, const PlanarFaceFilter &filter,
-        PlanarFace::RayHit *hit) const;
+        PlanarFace::RayHit *hitRef) const;
 };
 
 #endif

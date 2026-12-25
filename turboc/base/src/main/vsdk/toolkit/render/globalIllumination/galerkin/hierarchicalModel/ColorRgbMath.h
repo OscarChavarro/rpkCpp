@@ -9,31 +9,34 @@ Single-color arithmetic lives in ColorRgb.
 */
 class ColorRgbMath {
   public:
-    static void arrayCopy(ColorRgb *dest, const ColorRgb *src, int count);
+    /// BORROW: `destRef`, `srcRef`: valid during the call; never deleted here.
+    static void arrayCopy(ColorRgb *destRef, const ColorRgb *srcRef, int count);
 
-    static void arrayAdd(ColorRgb *dest, const ColorRgb *src, int count);
+    /// BORROW: `destRef`, `srcRef`: valid during the call; never deleted here.
+    static void arrayAdd(ColorRgb *destRef, const ColorRgb *srcRef, int count);
 
-    static void arrayClear(ColorRgb *dest, int count);
+    /// BORROW: `destRef`: valid during the call; never deleted here.
+    static void arrayClear(ColorRgb *destRef, int count);
 };
 
 inline void
-ColorRgbMath::arrayCopy(ColorRgb *dest, const ColorRgb *src, int count) {
+ColorRgbMath::arrayCopy(ColorRgb *destRef, const ColorRgb *srcRef, int count) {
     for ( int i = 0; i < count; i++ ) {
-        dest[i] = src[i];
+        destRef[i] = srcRef[i];
     }
 }
 
 inline void
-ColorRgbMath::arrayAdd(ColorRgb *dest, const ColorRgb *src, int count) {
+ColorRgbMath::arrayAdd(ColorRgb *destRef, const ColorRgb *srcRef, int count) {
     for ( int i = 0; i < count; i++ ) {
-        dest[i] = dest[i].add(src[i]);
+        destRef[i] = destRef[i].add(srcRef[i]);
     }
 }
 
 inline void
-ColorRgbMath::arrayClear(ColorRgb *dest, int count) {
+ColorRgbMath::arrayClear(ColorRgb *destRef, int count) {
     for ( int i = 0; i < count; i++ ) {
-        dest[i] = ColorRgb(0.0, 0.0, 0.0);
+        destRef[i] = ColorRgb(0.0, 0.0, 0.0);
     }
 }
 

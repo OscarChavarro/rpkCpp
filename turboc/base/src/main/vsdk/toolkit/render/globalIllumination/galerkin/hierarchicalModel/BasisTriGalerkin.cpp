@@ -64,23 +64,22 @@ BasisTriGalerkin::tg9(double u, double v) {
 
 GalerkinBasis &
 BasisTriGalerkin::instance() {
-    static GalerkinBasis triBasis = {
+    static const GalerkinBasis::BasisFunction functions[GalerkinBasis::MAX_BASIS_SIZE] = {
+        BasisTriGalerkin::tg0,
+        BasisTriGalerkin::tg1,
+        BasisTriGalerkin::tg2,
+        BasisTriGalerkin::tg3,
+        BasisTriGalerkin::tg4,
+        BasisTriGalerkin::tg5,
+        BasisTriGalerkin::tg6,
+        BasisTriGalerkin::tg7,
+        BasisTriGalerkin::tg8,
+        BasisTriGalerkin::tg9
+    };
+    static GalerkinBasis triBasis(
         "orthonormal basis for the standard triangle", // Description
         GalerkinBasis::MAX_BASIS_SIZE, // Size
-        {
-            BasisTriGalerkin::tg0,
-            BasisTriGalerkin::tg1,
-            BasisTriGalerkin::tg2,
-            BasisTriGalerkin::tg3,
-            BasisTriGalerkin::tg4,
-            BasisTriGalerkin::tg5,
-            BasisTriGalerkin::tg6,
-            BasisTriGalerkin::tg7,
-            BasisTriGalerkin::tg8,
-            BasisTriGalerkin::tg9
-        }, // Functions
-        {} // regularFilter (computed later)
-    };
+        functions);
 
     return triBasis;
 }

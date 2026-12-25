@@ -1,15 +1,15 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/linking/TriangleLink.h"
 
 TriangleLink::TriangleLink(
-    TriangleElement *inReceiver,
-    TriangleElement *inSource,
+    TriangleElement *inReceiverRef,
+    TriangleElement *inSourceRef,
     double inFormFactor,
     double inMinimumPointFormFactor,
     double inMaximumPointFormFactor,
     double inUnoccludedFormFactor,
     ShadowRegions::Visibility inVisibilityQuery):
-    receiver(inReceiver),
-    source(inSource),
+    receiverRef(inReceiverRef),
+    sourceRef(inSourceRef),
     formFactor(inFormFactor),
     minimumPointFormFactor(inMinimumPointFormFactor),
     maximumPointFormFactor(inMaximumPointFormFactor),
@@ -20,12 +20,12 @@ TriangleLink::TriangleLink(
 
 TriangleElement *
 TriangleLink::getReceiver() const {
-    return receiver;
+    return receiverRef;
 }
 
 TriangleElement *
 TriangleLink::getSource() const {
-    return source;
+    return sourceRef;
 }
 
 double

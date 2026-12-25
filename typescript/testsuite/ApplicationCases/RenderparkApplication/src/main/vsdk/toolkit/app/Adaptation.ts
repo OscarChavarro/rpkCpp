@@ -52,7 +52,7 @@ export class Adaptation {
 
   private static patchBrightnessEstimate(patch: Patch, colorSpace: Cie, epsilon: number): number {
     const radiance = (Adaptation.patchRadianceEstimate as (patch: Patch) => ColorRgbMutable)(patch);
-    let brightness = colorSpace.spectrumLuminance(radiance.red, radiance.green, radiance.blue);
+    let brightness = colorSpace.spectrumLuminance(radiance.getRed(), radiance.getGreen(), radiance.getBlue());
     if (brightness < epsilon) {
       brightness = epsilon;
     }
@@ -128,7 +128,7 @@ export class Adaptation {
     Adaptation.sceneRadiometry = radiometry;
     const numberOfPatches = scenePatches !== null ? scenePatches.length : 0;
 
-    switch (toneMapOptions.staticAdaptationMethod) {
+    switch (toneMapOptions.getStaticAdaptationMethod()) {
       case ToneMapAdaptationMethod.TMA_NONE:
         break;
       case ToneMapAdaptationMethod.TMA_AVERAGE: {
@@ -145,8 +145,7 @@ export class Adaptation {
         // as the original RenderPark code, averages natural logarithms and
         // adds 0.84 to the natural logarithm: L_wa comes out e^0.84 (2.3)
         // times the geometric mean, not 10^0.84 (6.9) times as in [TUMB1993]
-        toneMapOptions.realWorldAdaptionLuminance =
-          globalThis.Math.exp(Adaptation.logAreaLum / radiometry.getTotalArea() + 0.84);
+        toneMapOptions.setRealWorldAdaptionLuminance(globalThis.Math.exp(Adaptation.logAreaLum / radiometry.getTotalArea() + 0.84));
         break;
       }
       case ToneMapAdaptationMethod.TMA_MEDIAN: {
@@ -166,11 +165,11 @@ export class Adaptation {
         for (let i = 0; scenePatches !== null && i < scenePatches.length; i++) {
           Adaptation.patchFillLumArea(scenePatches[i]!, toneMapOptions.getColorSpace(), epsilon);
         }
-        toneMapOptions.realWorldAdaptionLuminance = Adaptation.meanAreaWeightedLuminance(la, numberOfPatches, radiometry.getTotalArea());
+        toneMapOptions.setRealWorldAdaptionLuminance(Adaptation.meanAreaWeightedLuminance(la, numberOfPatches, radiometry.getTotalArea()));
         break;
       }
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "sceneBuilderComputeStats", JavaString.format("unknown static adaptation method %s", toneMapOptions.staticAdaptationMethod).toString());
+        VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "sceneBuilderComputeStats", JavaString.format("unknown static adaptation method %s", toneMapOptions.getStaticAdaptationMethod()).toString());
     }
   }
 

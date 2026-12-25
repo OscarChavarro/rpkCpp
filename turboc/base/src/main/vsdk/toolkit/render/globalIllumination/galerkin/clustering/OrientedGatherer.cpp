@@ -1,9 +1,9 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/clustering/ClusterTraversalStrategy.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/clustering/OrientedGatherer.h"
 
-OrientedGatherer::OrientedGatherer(Interaction *inLink, ColorRgb *inSourceRadiance) {
-    link = inLink;
-    sourceRadiance = inSourceRadiance;
+OrientedGatherer::OrientedGatherer(Interaction *inLinkRef, ColorRgb *inSourceRadianceRef) {
+    linkRef = inLinkRef;
+    sourceRadianceRef = inSourceRadianceRef;
 }
 
 OrientedGatherer::~OrientedGatherer() {
@@ -18,14 +18,14 @@ cluster
 */
 void
 OrientedGatherer::apply(
-    GalerkinElement *galerkinElement,
+    GalerkinElement *galerkinElementRef,
     const GalerkinState */*galerkinState*/,
     double epsilon)
 {
     // rcv is a cluster, so it's total area divided by 4 (average projected area)
     // was used to compute link->K
-    double areaFactor = ClusterTraversalStrategy::srfcPrjctAreaTSmplPnt(galerkinElement, epsilon) /
-                        (0.25 * link->getReceiverElement()->getArea());
+    double areaFactor = ClusterTraversalStrategy::srfcPrjctAreaTSmplPnt(galerkinElementRef, epsilon) /
+                        (0.25 * linkRef->getReceiverElement()->getArea());
 
-    ClusterTraversalStrategy::isotropicGatherRadiance(galerkinElement, areaFactor, link, sourceRadiance);
+    ClusterTraversalStrategy::isotropicGatherRadiance(galerkinElementRef, areaFactor, linkRef, sourceRadianceRef);
 }

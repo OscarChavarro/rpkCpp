@@ -53,8 +53,8 @@ public class RpkRayHit {
     */
     private boolean computeUv(Vector2Dd inUv) {
         if ((flags & RayHitFlag.UV) != 0) {
-            inUv.x = uvParameters.x;
-            inUv.y = uvParameters.y;
+            inUv.setX(uvParameters.x());
+            inUv.setY(uvParameters.y());
             return true;
         }
 
@@ -62,10 +62,10 @@ public class RpkRayHit {
             double[] u = new double[] {0.0};
             double[] v = new double[] {0.0};
             patch.uv(point, u, v);
-            uvParameters.x = u[0];
-            uvParameters.y = v[0];
-            inUv.x = uvParameters.x;
-            inUv.y = uvParameters.y;
+            uvParameters.setX(u[0]);
+            uvParameters.setY(v[0]);
+            inUv.setX(uvParameters.x());
+            inUv.setY(uvParameters.y());
             flags |= RayHitFlag.UV;
             return true;
         }
@@ -92,7 +92,7 @@ public class RpkRayHit {
         Vector3Dd[] x = inX != null ? inX : new Vector3Dd[1];
         Vector3Dd[] y = inY != null ? inY : new Vector3Dd[1];
         Vector3Dd[] z = inZ != null ? inZ : new Vector3Dd[1];
-        patch.interpolatedFrameAtUv(uvParameters.x, uvParameters.y, x, y, z, epsilon);
+        patch.interpolatedFrameAtUv(uvParameters.x(), uvParameters.y(), x, y, z, epsilon);
         return true;
     }
 
@@ -127,8 +127,8 @@ public class RpkRayHit {
         shadingFrame.setXAxis(localNormal);
         shadingFrame.setYAxis(localNormal);
         shadingFrame.setZAxis(localNormal);
-        uvParameters.x = 0.0;
-        uvParameters.y = 0.0;
+        uvParameters.setX(0.0);
+        uvParameters.setY(0.0);
 
         return hitInitialised();
     }
@@ -221,14 +221,14 @@ public class RpkRayHit {
     (u,v) and not at the first one.
     */
     public void setUv(double inU, double inV) {
-        uvParameters.x = inU;
-        uvParameters.y = inV;
+        uvParameters.setX(inU);
+        uvParameters.setY(inV);
         flags = (flags | RayHitFlag.UV)
             & ~(RayHitFlag.NORMAL | RayHitFlag.SHADING_FRAME);
     }
 
     public void setUv(Vector2Dd inUv) {
-        setUv(inUv.x, inUv.y);
+        setUv(inUv.x(), inUv.y());
     }
 
     public int getFlags() {
@@ -284,8 +284,8 @@ public class RpkRayHit {
         shadingFrame.setXAxis(other.shadingFrame.getXAxis());
         shadingFrame.setYAxis(other.shadingFrame.getYAxis());
         shadingFrame.setZAxis(other.shadingFrame.getZAxis());
-        uvParameters.x = other.uvParameters.x;
-        uvParameters.y = other.uvParameters.y;
+        uvParameters.setX(other.uvParameters.x());
+        uvParameters.setY(other.uvParameters.y());
         flags = other.flags;
     }
 

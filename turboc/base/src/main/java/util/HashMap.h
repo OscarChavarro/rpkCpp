@@ -13,13 +13,14 @@
 /**
 FNV-1a hash of a sequence of bytes, used by `HashMap` to place its keys.
 */
+/// BORROW: `bytesRef`: valid during the call; never deleted here.
 inline size_t
-hashMapFnv1a(const unsigned char *bytes, size_t length) {
+hashMapFnv1a(const unsigned char *bytesRef, size_t length) {
     const size_t offset = ((size_t)(VSDK_ULL(1469598103934665603)));
     const size_t prime = ((size_t)(VSDK_ULL(1099511628211)));
     size_t hash = offset;
     for ( size_t i = 0; i < length; i++ ) {
-        hash ^= ((size_t)(bytes[i]));
+        hash ^= ((size_t)(bytesRef[i]));
         hash *= prime;
     }
     return hash;
@@ -46,9 +47,10 @@ C++ port note: Turbo C++ 3.0 does not deduce `T` of `const T &` from a
 pointer argument ("Could not find a match for hashMapKey(X *)"); modern
 compilers keep choosing the template, an exact match, with the same hash.
 */
+/// BORROW: `valueRef`: valid during the call; never deleted here.
 inline size_t
-hashMapKey(const void *value) {
-    return hashMapFnv1a(((const unsigned char *)(&value)), sizeof(value));
+hashMapKey(const void *valueRef) {
+    return hashMapFnv1a(((const unsigned char *)(&valueRef)), sizeof(valueRef));
 }
 
 /**
@@ -56,8 +58,9 @@ Hash of a text `HashMap` key, from its characters.
 */
 inline size_t
 hashMapKey(const String &value) {
-    const char *text = value.c_str();
-    return hashMapFnv1a(((const unsigned char *)(text)), strlen(text));
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *textRef = value.c_str();
+    return hashMapFnv1a(((const unsigned char *)(textRef)), strlen(textRef));
 }
 
 template <class K, class V>
@@ -65,6 +68,8 @@ class HashMap: public Object {
   private:
     typedef _HashMapEntry<K, V> Entry;
 
+    /// OWN: array of buckets deleted in `clear` and `rehash`; its entries deleted in `clear` and
+    /// `remove`.
     Entry **buckets;
     long bucketCount;
     long elementCount;
@@ -76,10 +81,11 @@ class HashMap: public Object {
     void copyFrom(const HashMap &other);
 
     /**
-    @return true if the key is present, giving its value through `valueOut`
+    @return true if the key is present, giving its value through `valueOutRef`
     when it is not NULL
     */
-    BOOLEAN tryGet(const K &key, V *valueOut) const;
+    /// BORROW: `valueOutRef`: valid during the call; never deleted here.
+    BOOLEAN tryGet(const K &key, V *valueOutRef) const;
 
   public:
     // C++ port note: the constructors, the assignment and the destructor
@@ -133,7 +139,11 @@ class HashMap: public Object {
     BOOLEAN isEmpty() const;
 
     BOOLEAN containsKey(const K &key) const;
+    /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed
+    /// or the map is cleared or assigned.
     V *get(const K &key);
+    /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed
+    /// or the map is cleared or assigned.
     const V *get(const K &key) const;
     V getOrDefault(const K &key, const V &defaultValue) const;
     BOOLEAN put(const K &key, const V &value);

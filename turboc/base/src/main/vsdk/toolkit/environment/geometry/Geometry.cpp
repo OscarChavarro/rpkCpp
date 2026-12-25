@@ -4,9 +4,9 @@
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 
 void Geometry::doExtraInformation(const Ray&, double, RayHit*) const {}
-BOOLEAN Geometry::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit, RayQueryWorkspace*) const
+BOOLEAN Geometry::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef, RayQueryWorkspace*) const
 {
-    return doIntersectionFirstHit(inRay, outHit);
+    return doIntersectionFirstHit(inRay, outHitRef);
 }
 int Geometry::computeQuantitativeInvisibility(const Vector3Dd&, const Vector3Dd&) { return 0; }
 int Geometry::doContainmentTest(const Vector3Dd&, double) { return OUTSIDE; }
@@ -28,17 +28,17 @@ RaySolidQueryStatus::Value Geometry::classifyRay(const Ray&, const RayCrossingQu
 
 void Geometry::getBounds(GeometryBounds& result) const { result.setUnsupported(); }
 
-RayFirstHitStatus::Value Geometry::queryFirstHit(const Ray&, const RayCrossingQuery&, RayHit* result,
-    RayBoundary* boundary) const
+RayFirstHitStatus::Value Geometry::queryFirstHit(const Ray&, const RayCrossingQuery&, RayHit* resultRef,
+    RayBoundary* boundaryRef) const
 {
-    if (result) result->clear();
-    if (boundary) *boundary = RayBoundary();
+    if (resultRef) resultRef->clear();
+    if (boundaryRef) *boundaryRef = RayBoundary();
     return RayFirstHitStatus::Unsupported;
 }
 
-RayFirstHitStatus::Value Geometry::querySurfaceDetail(const Ray&, const RayBoundary&, RayHit* result) const
+RayFirstHitStatus::Value Geometry::querySurfaceDetail(const Ray&, const RayBoundary&, RayHit* resultRef) const
 {
-    if (result) result->clear();
+    if (resultRef) resultRef->clear();
     return RayFirstHitStatus::Unsupported;
 }
 

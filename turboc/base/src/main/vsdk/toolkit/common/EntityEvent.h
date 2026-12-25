@@ -20,20 +20,23 @@ public:
     };
 
 private:
-    Entity *source;
+    /// BORROW: entity that emits the event; valid during the notification; never deleted here.
+    Entity *sourceRef;
     Type type;
 
 public:
     /**
-    @param source entity that emits the event
+    @param sourceRef entity that emits the event
     @param type kind of event
     */
-    EntityEvent(Entity *source, Type type) : source(source), type(type) {}
+    /// BORROW: `sourceRef`: kept in attribute `sourceRef` (see its owner); never deleted here.
+    EntityEvent(Entity *sourceRef, Type type) : sourceRef(sourceRef), type(type) {}
 
     /**
     @return the entity that emitted the event
     */
-    Entity *getSource() const { return source; }
+    /// BORROW (return): attribute `sourceRef`; never deleted by the caller.
+    Entity *getSource() const { return sourceRef; }
 
     /**
     @return the kind of event

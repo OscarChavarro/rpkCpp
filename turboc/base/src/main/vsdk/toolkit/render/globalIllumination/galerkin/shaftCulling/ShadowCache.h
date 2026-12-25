@@ -24,7 +24,8 @@ class ShadowCache {
     [epsilon * *distance, *distance], or -1; on a hit *distance becomes its
     distance
     */
-    int cacheHit(const GalerkinFaceTable &faces, const Ray *ray, double *distance, const GalerkinRayExclusions &exclusions, double epsilon) const;
+    /// BORROW: `rayRef`, `distanceRef`: valid during the call; never deleted here.
+    int cacheHit(const GalerkinFaceTable &faces, const Ray *rayRef, double *distanceRef, const GalerkinRayExclusions &exclusions, double epsilon) const;
     void addToShadowCache(int face);
 };
 

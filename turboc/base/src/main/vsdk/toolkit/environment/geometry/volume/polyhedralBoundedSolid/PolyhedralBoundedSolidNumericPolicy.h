@@ -48,10 +48,13 @@ public:
 
     static ToleranceContext defaultContext();
     static ToleranceContext fromScale(double modelScale);
-    static ToleranceContext forSolid(const PolyhedralBoundedSolid* solid);
-    static ToleranceContext forSolids(const PolyhedralBoundedSolid* a,
-                                      const PolyhedralBoundedSolid* b);
-    static ToleranceContext forFace(_PolyhedralBoundedSolidFace* face);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static ToleranceContext forSolid(const PolyhedralBoundedSolid* solidRef);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    static ToleranceContext forSolids(const PolyhedralBoundedSolid* aRef,
+                                      const PolyhedralBoundedSolid* bRef);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static ToleranceContext forFace(_PolyhedralBoundedSolidFace* faceRef);
     static ToleranceContext forPoints(const ArrayList<Vector3Dd>& points);
 
     static int compare(double a, double b, double tolerance);
@@ -60,7 +63,8 @@ public:
     static BOOLEAN isZero(double value, const ToleranceContext& context);
     static BOOLEAN pointsCoincident(const Vector3Dd& a, const Vector3Dd& b, const ToleranceContext& context);
     static BOOLEAN pointsSeparated(const Vector3Dd& a, const Vector3Dd& b, const ToleranceContext& context);
-    static int testPointInside(_PolyhedralBoundedSolidFace* face,
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static int testPointInside(_PolyhedralBoundedSolidFace* faceRef,
                                const Vector3Dd& point,
                                const ToleranceContext& context);
     static BOOLEAN vectorsColinear(const Vector3Dd& a, const Vector3Dd& b,
@@ -79,8 +83,10 @@ private:
     static double sanitizeScale(double modelScale);
     static double diagonalSize(double minX, double minY, double minZ,
         double maxX, double maxY, double maxZ);
-    static double estimateSolidScale(const PolyhedralBoundedSolid* solid);
-    static double estimateFaceScale(_PolyhedralBoundedSolidFace* face);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static double estimateSolidScale(const PolyhedralBoundedSolid* solidRef);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static double estimateFaceScale(_PolyhedralBoundedSolidFace* faceRef);
     static double estimatePointsScale(const ArrayList<Vector3Dd>& points);
     static double clamp(double value, double min, double max);
 };

@@ -5,10 +5,14 @@
 
 class _MgfEntityControl {
   public:
-    static int mgfOpen(const String &includedName, _MgfReaderState *state);
-    static void doError(const char *errmsg, _MgfReaderState *state);
-    static void doWarning(const char *errmsg, _MgfReaderState *state);
-    static int mgfHandle(const ArrayList<String> &arguments, _MgfReaderState *state);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int mgfOpen(const String &includedName, _MgfReaderState *stateRef);
+    /// BORROW: `errmsgRef`, `stateRef`: valid during the call; never deleted here.
+    static void doError(const char *errmsgRef, _MgfReaderState *stateRef);
+    /// BORROW: `errmsgRef`, `stateRef`: valid during the call; never deleted here.
+    static void doWarning(const char *errmsgRef, _MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int mgfHandle(const ArrayList<String> &arguments, _MgfReaderState *stateRef);
 };
 
 #include "vsdk/toolkit/io/geometry/mgf/_MgfTransformContext.h"

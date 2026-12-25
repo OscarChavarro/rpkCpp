@@ -21,43 +21,58 @@ the code that uses them.
 */
 class RefinementWorkspace {
   private:
-    GalerkinVisibilityWorkspace *visibilityWorkspace;
-    FormFactorWorkspace *formFactorWorkspace;
-    ScratchVisibilityWorkspace *scratchVisibilityWorkspace;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it; never
+    /// deleted here.
+    GalerkinVisibilityWorkspace *visibilityWorkspaceRef;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it; never
+    /// deleted here.
+    FormFactorWorkspace *formFactorWorkspaceRef;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it; never
+    /// deleted here.
+    ScratchVisibilityWorkspace *scratchVisibilityWorkspaceRef;
 
   public:
+    /// BORROW: `inVisibilityWorkspaceRef`: kept in attribute `visibilityWorkspaceRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `inFormFactorWorkspaceRef`: kept in attribute `formFactorWorkspaceRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `inScratchVisibilityWorkspaceRef`: kept in attribute `scratchVisibilityWorkspaceRef`
+    /// (see its owner); never deleted here.
     RefinementWorkspace(
-        GalerkinVisibilityWorkspace *inVisibilityWorkspace,
-        FormFactorWorkspace *inFormFactorWorkspace,
-        ScratchVisibilityWorkspace *inScratchVisibilityWorkspace);
+        GalerkinVisibilityWorkspace *inVisibilityWorkspaceRef,
+        FormFactorWorkspace *inFormFactorWorkspaceRef,
+        ScratchVisibilityWorkspace *inScratchVisibilityWorkspaceRef);
 
+    /// BORROW (return): attribute `visibilityWorkspaceRef`; never deleted by the caller.
     GalerkinVisibilityWorkspace *getVisibilityWorkspace() const;
+    /// BORROW (return): attribute `formFactorWorkspaceRef`; never deleted by the caller.
     FormFactorWorkspace *getFormFactorWorkspace() const;
 
     /** nullptr unless the clustering strategy is Z-visibility */
+    /// BORROW (return): attribute `scratchVisibilityWorkspaceRef`; never deleted by the caller.
     ScratchVisibilityWorkspace *getScratchVisibilityWorkspace() const;
 };
 
 inline
 RefinementWorkspace::RefinementWorkspace(
-    GalerkinVisibilityWorkspace *inVisibilityWorkspace,
-    FormFactorWorkspace *inFormFactorWorkspace,
-    ScratchVisibilityWorkspace *inScratchVisibilityWorkspace) : visibilityWorkspace(inVisibilityWorkspace), formFactorWorkspace(inFormFactorWorkspace), scratchVisibilityWorkspace(inScratchVisibilityWorkspace) {
+    GalerkinVisibilityWorkspace *inVisibilityWorkspaceRef,
+    FormFactorWorkspace *inFormFactorWorkspaceRef,
+    ScratchVisibilityWorkspace *inScratchVisibilityWorkspaceRef) : visibilityWorkspaceRef(inVisibilityWorkspaceRef), formFactorWorkspaceRef(inFormFactorWorkspaceRef), scratchVisibilityWorkspaceRef(inScratchVisibilityWorkspaceRef) {
 }
 
 inline GalerkinVisibilityWorkspace *
 RefinementWorkspace::getVisibilityWorkspace() const {
-    return visibilityWorkspace;
+    return visibilityWorkspaceRef;
 }
 
 inline FormFactorWorkspace *
 RefinementWorkspace::getFormFactorWorkspace() const {
-    return formFactorWorkspace;
+    return formFactorWorkspaceRef;
 }
 
 inline ScratchVisibilityWorkspace *
 RefinementWorkspace::getScratchVisibilityWorkspace() const {
-    return scratchVisibilityWorkspace;
+    return scratchVisibilityWorkspaceRef;
 }
 
 #endif

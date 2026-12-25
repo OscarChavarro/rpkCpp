@@ -29,20 +29,20 @@ export abstract class SurfaceSampler extends Sampler {
     newNode: SimpleRaytracingPathNode,
     dir: Vector3Dd
   ): void {
-    const cosThisPatch = dir.dotProduct(thisNode.normal);
+    const cosThisPatch = dir.dotProduct(thisNode.getNormal());
 
     if (cosThisPatch < 0.0) {
       if ((thisNode.hit.getFlags() & RayHitFlag.BACK) !== 0) {
-        thisNode.rayType = PathRayType.LEAVES;
+        thisNode.setRayType(PathRayType.LEAVES);
       }
       else {
-        thisNode.rayType = PathRayType.ENTERS;
+        thisNode.setRayType(PathRayType.ENTERS);
       }
 
       newNode.inBsdf = thisNode.outBsdf;
     }
     else {
-      thisNode.rayType = PathRayType.REFLECTS;
+      thisNode.setRayType(PathRayType.REFLECTS);
       newNode.inBsdf = thisNode.inBsdf;
     }
   }

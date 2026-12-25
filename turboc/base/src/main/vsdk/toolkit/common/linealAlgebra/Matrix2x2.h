@@ -64,8 +64,8 @@ class Matrix2x2 {
     */
     Vector2Dd transformPoint(const Vector2Dd& p) const {
         return Vector2Dd(
-            m_[0][0] * p.x + m_[0][1] * p.y + t_[0],
-            m_[1][0] * p.x + m_[1][1] * p.y + t_[1]);
+            m_[0][0] * p.x() + m_[0][1] * p.y() + t_[0],
+            m_[1][0] * p.x() + m_[1][1] * p.y() + t_[1]);
     }
 
     /**

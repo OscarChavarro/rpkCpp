@@ -29,8 +29,10 @@ public:
     @param inImageFd - The file containing the image
     @return An RGBImageUncompressed entity that contains the image loaded in memory.
     */
+    /// OWN (return): new object; the caller deletes it.
     static RGBImageUncompressed* importRGB(const File& inImageFd);
 
+    /// OWN (return): new object; the caller deletes it.
     static IndexedColorImageUncompressed* importIndexedColor(const File& inImageFd);
 
     /**
@@ -41,12 +43,14 @@ public:
     @param inImageFd - The file containing the image
     @return An RGBAImageUncompressed entity that contains the image loaded in memory.
     */
+    /// OWN (return): new object; the caller deletes it.
     static RGBAImageUncompressed* importRGBA(const File& inImageFd);
 
     /**
     Generic image import that may return compressed or uncompressed images
     depending on format support.
     */
+    /// OWN (return): new object; the caller deletes it.
     static Image* importImage(const File& inImageFd);
 
     /**
@@ -54,38 +58,42 @@ public:
     binary RGB PPM format (i.e. P6 PPM sub-format). Returns true if everything
     works fine, false if something fails.
     @param fd
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise
     */
-    static BOOLEAN exportPPM(const File& fd, Image* img);
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static BOOLEAN exportPPM(const File& fd, Image* imgRef);
 
     /**
     Same as exportPPM over a file, but writing on the given stream (e.g. a
     compressed or piped stream), which is not closed.
     @param os
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise
     */
-    static BOOLEAN exportPPM(OutputStream& os, Image* img);
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static BOOLEAN exportPPM(OutputStream& os, Image* imgRef);
 
     /**
     This method writes the contents of the specified high dynamic range image
     to a file in the RGBE format of the Radiance system (.pic or .hdr files),
     keeping the unbounded range of its components (see ImagePersistenceRgbe).
     @param fd
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise
     */
-    static BOOLEAN exportRGBE(const File& fd, const RGBImageFloatUncompressed* img);
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static BOOLEAN exportRGBE(const File& fd, const RGBImageFloatUncompressed* imgRef);
 
     /**
     Same as exportRGBE over a file, but writing on the given stream, which is
     not closed.
     @param os
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise
     */
-    static BOOLEAN exportRGBE(OutputStream& os, const RGBImageFloatUncompressed* img);
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static BOOLEAN exportRGBE(OutputStream& os, const RGBImageFloatUncompressed* imgRef);
 
     /**
     Loads a high dynamic range image from a file in the RGBE format of the
@@ -94,6 +102,7 @@ public:
     @return the image, to be deleted by the caller, or NULL if the file
     could not be read as an RGBE image
     */
+    /// OWN (return): new object; the caller deletes it.
     static RGBImageFloatUncompressed* importRGBE(const File& inImageFd);
 
     /**
@@ -101,11 +110,12 @@ public:
     JPEG format. Returns true if everything works fine, false if something fails.
     JPEG support must be compiled with -DWITH_JPEG=ON.
     @param fd
-    @param img
+    @param imgRef
     @param quality JPEG quality (0-100)
     @return true if export was successful, false otherwise
     */
-    static BOOLEAN exportJPEG(const File& fd, Image* img, int quality = 85);
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static BOOLEAN exportJPEG(const File& fd, Image* imgRef, int quality = 85);
 
     /**
     Tells whether `exportPNG` can write PNG images: true when the library was
@@ -120,20 +130,22 @@ public:
     PNG format. Returns true if everything works fine, false if something fails.
     PNG support must be compiled with -DWITH_PNG=ON.
     @param fd
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise
     */
-    static BOOLEAN exportPNG(const File& fd, Image* img);
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static BOOLEAN exportPNG(const File& fd, Image* imgRef);
 
     /**
     Same as exportPNG over a file, but writing on the given stream (e.g. a
     compressed or piped stream), which is not closed.
     PNG support must be compiled with -DWITH_PNG=ON.
     @param os
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise
     */
-    static BOOLEAN exportPNG(OutputStream& os, Image* img);
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static BOOLEAN exportPNG(OutputStream& os, Image* imgRef);
 
     /**
     This method writes the contents of the specified image to a file in
@@ -142,24 +154,27 @@ public:
     Indexes beyond the palette take its last color, as in getPixelRgb.
     PNG support must be compiled with -DWITH_PNG=ON.
     @param fd
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise (also for an
     image without pixels or without colors)
     */
-    static BOOLEAN exportPNG_8bitIndexed(const File& fd, IndexedColorImageUncompressed* img);
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static BOOLEAN exportPNG_8bitIndexed(const File& fd, IndexedColorImageUncompressed* imgRef);
 
     /**
     Same as exportPNG_8bitIndexed over a file, but writing on the given
     stream, which is not closed.
     PNG support must be compiled with -DWITH_PNG=ON.
     @param os
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise
     */
-    static BOOLEAN exportPNG_8bitIndexed(OutputStream& os, IndexedColorImageUncompressed* img);
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static BOOLEAN exportPNG_8bitIndexed(OutputStream& os, IndexedColorImageUncompressed* imgRef);
 
 private:
     static BOOLEAN isTextComment(const String& line);
+    /// OWN (return): new object; the caller deletes it.
     static String* extractExtensionFromFile(const File& fd);
 };
 

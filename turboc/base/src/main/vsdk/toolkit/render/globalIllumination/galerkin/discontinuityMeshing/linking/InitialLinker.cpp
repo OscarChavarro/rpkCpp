@@ -4,33 +4,35 @@
 
 void
 InitialLinker::linkReceiver(
-    PatchMesh *receiver,
-    const ArrayList<PatchMesh *> *meshes,
+    PatchMesh *receiverRef,
+    const ArrayList<PatchMesh *> *meshesRef,
     const CubatureRule &receiverRule,
     const CubatureRule &sourceRule,
     const VisibilityClassifier &classifier,
-    const GalerkinVisibilityQuery *visibilityQuery,
-    WorkerScratch *scratch,
+    const GalerkinVisibilityQuery *visibilityQueryRef,
+    WorkerScratch *scratchRef,
     double epsilon)
 {
-    for ( int s = 0; s < meshes->size(); s++ ) {
-        PatchMesh *source = meshes->get(s);
-        if ( source == receiver || !receiver->getFace().facing(source->getFace()) ) {
+    for ( int s = 0; s < meshesRef->size(); s++ ) {
+        /// BORROW: element of `meshesRef`; valid in this function; never deleted here.
+        PatchMesh *sourceRef = meshesRef->get(s);
+        if ( sourceRef == receiverRef || !receiverRef->getFace().facing(sourceRef->getFace()) ) {
             continue;
         }
-        for ( int i = 0; i < receiver->getNumberOfRoots(); i++ ) {
-            for ( int j = 0; j < source->getNumberOfRoots(); j++ ) {
+        for ( int i = 0; i < receiverRef->getNumberOfRoots(); i++ ) {
+            for ( int j = 0; j < sourceRef->getNumberOfRoots(); j++ ) {
+                /// OWN: handed to list `links`.
                 TriangleLink *link = TriangleFormFactor::createLink(
-                    receiver->getRoot(i),
-                    source->getRoot(j),
+                    receiverRef->getRoot(i),
+                    sourceRef->getRoot(j),
                     receiverRule,
                     sourceRule,
                     classifier,
-                    visibilityQuery,
-                    scratch,
+                    visibilityQueryRef,
+                    scratchRef,
                     epsilon);
                 if ( link != NULL ) {
-                    receiver->getRoot(i)->addLink(link);
+                    receiverRef->getRoot(i)->addLink(link);
                 }
             }
         }

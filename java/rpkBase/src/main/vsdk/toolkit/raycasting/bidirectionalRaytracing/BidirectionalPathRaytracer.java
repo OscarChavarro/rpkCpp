@@ -378,7 +378,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         // The emitting material where the eye path ends, null without material or emission
         PhongMaterial endingMaterial = path.eyeEndNode.hit.getMaterial();
         PhongMaterial endingEdf = endingMaterial != null && endingMaterial.hasEmission() ? endingMaterial : null;
-        boolean endingInEnvironment = path.eyeEndNode.rayType == PathRayType.ENVIRONMENT;
+        boolean endingInEnvironment = path.eyeEndNode.getRayType() == PathRayType.ENVIRONMENT;
         boolean hasEnvironmentBackground = endingInEnvironment && sceneBackground != null;
         ColorRgb oldBsdfEval = new ColorRgb();
         ColorRgb f;
@@ -408,14 +408,14 @@ public final class BidirectionalPathRaytracer extends RayTracer {
 
             eyePrevNode = eyeEndNode.previous(); // Always != nullptr
 
-            oldBsdfEval = new ColorRgb(eyeEndNode.bsdfEval.getR(), eyeEndNode.bsdfEval.getG(), eyeEndNode.bsdfEval.getB());
+            oldBsdfEval = new ColorRgb(eyeEndNode.getBsdfEval().getR(), eyeEndNode.getBsdfEval().getG(), eyeEndNode.getBsdfEval().getB());
             oldBsdfComp = copyBsdfComp(eyeEndNode.bsdfComp);
-            oldPDFLightEval = eyeEndNode.pdfFromNext;
+            oldPDFLightEval = eyeEndNode.getPdfFromNext();
 
-            oldPDFDirEval = eyePrevNode.pdfFromNext;
+            oldPDFDirEval = eyePrevNode.getPdfFromNext();
 
-            oldRRPDFLightEval = eyeEndNode.rrPdfFromNext;
-            oldRRPDFDirEval = eyePrevNode.rrPdfFromNext;
+            oldRRPDFLightEval = eyeEndNode.getRrPdfFromNext();
+            oldRRPDFDirEval = eyePrevNode.getRrPdfFromNext();
 
             oldPdfLNE = path.pdfLNE;
 
@@ -425,35 +425,35 @@ public final class BidirectionalPathRaytracer extends RayTracer {
             if ( endingEdf != null ) {
                 // Landed on a light : fill in values for BPT
                 if ( endingEdf == null ) {
-                    eyeEndNode.bsdfEval = new ColorRgb(0.0, 0.0, 0.0);
+                    eyeEndNode.setBsdfEval(new ColorRgb(0.0, 0.0, 0.0));
                 } else {
                     boolean[] shadingPointOk = {false};
                     SurfaceShadingPoint endShadingPoint = eyeEndNode.hit.shadingPoint(shadingPointOk, epsilon);
                     if ( !shadingPointOk[0] ) {
-                        eyeEndNode.bsdfEval = new ColorRgb(0.0, 0.0, 0.0);
+                        eyeEndNode.setBsdfEval(new ColorRgb(0.0, 0.0, 0.0));
                     } else {
-                        eyeEndNode.bsdfEval = new ColorRgb(endingEdf.emissionEvaluate(endShadingPoint, eyeEndNode.inDirF, ScatteringComponent.ALL, null));
+                        eyeEndNode.setBsdfEval(new ColorRgb(endingEdf.emissionEvaluate(endShadingPoint, eyeEndNode.getInDirF(), ScatteringComponent.ALL, null)));
                     }
                 }
-                eyeEndNode.bsdfComp.Fill(eyeEndNode.bsdfEval,
+                eyeEndNode.bsdfComp.Fill(eyeEndNode.getBsdfEval(),
                     ScatteringComponent.REFLECTION_DIFFUSE);
 
                 if ( config.lightConfig.maxDepth > 0 ) {
-                    eyeEndNode.pdfFromNext = config.lightConfig.pointSampler.evalPDF(camera, null, eyeEndNode, epsilon);
-                    eyeEndNode.rrPdfFromNext = 1.0; // Light point: no Russian R.
+                    eyeEndNode.setPdfFromNext(config.lightConfig.pointSampler.evalPDF(camera, null, eyeEndNode, epsilon));
+                    eyeEndNode.setRrPdfFromNext(1.0); // Light point: no Russian R.
                 } else {
                     // Impossible to generate light point with a light sub path
-                    eyeEndNode.pdfFromNext = 0.0;
-                    eyeEndNode.rrPdfFromNext = 0.0;
+                    eyeEndNode.setPdfFromNext(0.0);
+                    eyeEndNode.setRrPdfFromNext(0.0);
                 }
 
                 if ( config.lightConfig.maxDepth > 1 ) {
-                    eyePrevNode.pdfFromNext =
-                        config.lightConfig.dirSampler.evalPDF(camera, eyeEndNode, eyePrevNode, epsilon);
-                    eyePrevNode.rrPdfFromNext = 1.0;
+                    eyePrevNode.setPdfFromNext(
+                        config.lightConfig.dirSampler.evalPDF(camera, eyeEndNode, eyePrevNode, epsilon));
+                    eyePrevNode.setRrPdfFromNext(1.0);
                 } else {
-                    eyePrevNode.pdfFromNext = 0.0;
-                    eyePrevNode.rrPdfFromNext = 0.0;
+                    eyePrevNode.setPdfFromNext(0.0);
+                    eyePrevNode.setRrPdfFromNext(0.0);
                 }
 
                 // Compute
@@ -461,25 +461,25 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                     && (path.eyeSize > 2) ) {
                     pdfLNE = config.eyeConfig.neSampler.evalPDF(camera, eyePrevNode, eyeEndNode, epsilon);
                 } else {
-                    pdfLNE = eyeEndNode.pdfFromNext; // same sampling as light path
+                    pdfLNE = eyeEndNode.getPdfFromNext(); // same sampling as light path
                 }
 
                 path.pdfLNE = pdfLNE;
             } else if ( hasEnvironmentBackground ) {
-                eyeEndNode.bsdfEval = RpkBackground.backgroundRadiance(
+                eyeEndNode.setBsdfEval(RpkBackground.backgroundRadiance(
                     sceneBackground,
                     null,
-                    eyeEndNode.inDirF,
-                    null);
+                    eyeEndNode.getInDirF(),
+                    null));
                 eyeEndNode.bsdfComp.Fill(
-                    eyeEndNode.bsdfEval,
+                    eyeEndNode.getBsdfEval(),
                     ScatteringComponent.REFLECTION_DIFFUSE);
 
-                eyeEndNode.pdfFromNext = 0.0;
-                eyeEndNode.rrPdfFromNext = 0.0;
+                eyeEndNode.setPdfFromNext(0.0);
+                eyeEndNode.setRrPdfFromNext(0.0);
 
-                eyePrevNode.pdfFromNext = 0.0;
-                eyePrevNode.rrPdfFromNext = 0.0;
+                eyePrevNode.setPdfFromNext(0.0);
+                eyePrevNode.setRrPdfFromNext(0.0);
 
                 path.pdfLNE = 0.0;
             }
@@ -514,12 +514,12 @@ public final class BidirectionalPathRaytracer extends RayTracer {
 
             // Restore the Brdf and PDF evaluations
             path.pdfLNE = oldPdfLNE;
-            eyeEndNode.bsdfEval = new ColorRgb(oldBsdfEval.getR(), oldBsdfEval.getG(), oldBsdfEval.getB());
+            eyeEndNode.setBsdfEval(new ColorRgb(oldBsdfEval.getR(), oldBsdfEval.getG(), oldBsdfEval.getB()));
             assignBsdfComp(eyeEndNode.bsdfComp, oldBsdfComp);
-            eyeEndNode.pdfFromNext = oldPDFLightEval;
-            eyePrevNode.pdfFromNext = oldPDFDirEval;
-            eyeEndNode.rrPdfFromNext = oldRRPDFLightEval;
-            eyePrevNode.rrPdfFromNext = oldRRPDFDirEval;
+            eyeEndNode.setPdfFromNext(oldPDFLightEval);
+            eyePrevNode.setPdfFromNext(oldPDFDirEval);
+            eyeEndNode.setRrPdfFromNext(oldRRPDFLightEval);
+            eyePrevNode.setRrPdfFromNext(oldRRPDFDirEval);
         }
     }
 
@@ -557,27 +557,27 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         eyePrevNode = eyeEndNode.previous();
         lightPrevNode = lightEndNode.previous();
 
-        oldBsdfL = new ColorRgb(lightEndNode.bsdfEval.getR(), lightEndNode.bsdfEval.getG(), lightEndNode.bsdfEval.getB());
+        oldBsdfL = new ColorRgb(lightEndNode.getBsdfEval().getR(), lightEndNode.getBsdfEval().getG(), lightEndNode.getBsdfEval().getB());
         oldBsdfCompL = copyBsdfComp(lightEndNode.bsdfComp);
 
-        oldBsdfE = new ColorRgb(eyeEndNode.bsdfEval.getR(), eyeEndNode.bsdfEval.getG(), eyeEndNode.bsdfEval.getB());
+        oldBsdfE = new ColorRgb(eyeEndNode.getBsdfEval().getR(), eyeEndNode.getBsdfEval().getG(), eyeEndNode.getBsdfEval().getB());
         oldBsdfCompE = copyBsdfComp(eyeEndNode.bsdfComp);
 
-        oldPdfL = lightEndNode.pdfFromNext;
+        oldPdfL = lightEndNode.getPdfFromNext();
 
-        oldRRPdfL = lightEndNode.rrPdfFromNext;
+        oldRRPdfL = lightEndNode.getRrPdfFromNext();
 
         if ( lightPrevNode != null ) {
-            oldPdfLP = lightPrevNode.pdfFromNext;
-            oldRRPdfLP = lightPrevNode.rrPdfFromNext;
+            oldPdfLP = lightPrevNode.getPdfFromNext();
+            oldRRPdfLP = lightPrevNode.getRrPdfFromNext();
         }
 
-        oldPdfE = eyeEndNode.pdfFromNext;
-        oldRRPdfE = eyeEndNode.rrPdfFromNext;
+        oldPdfE = eyeEndNode.getPdfFromNext();
+        oldRRPdfE = eyeEndNode.getRrPdfFromNext();
 
         if ( eyePrevNode != null ) {
-            oldPdfEP = eyePrevNode.pdfFromNext;
-            oldRRPdfEP = eyePrevNode.rrPdfFromNext;
+            oldPdfEP = eyePrevNode.getPdfFromNext();
+            oldRRPdfEP = eyePrevNode.getRrPdfFromNext();
         }
 
         // Connect the sub-paths
@@ -605,26 +605,26 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         }
 
         // Restore old values
-        lightEndNode.bsdfEval = new ColorRgb(oldBsdfL.getR(), oldBsdfL.getG(), oldBsdfL.getB());
+        lightEndNode.setBsdfEval(new ColorRgb(oldBsdfL.getR(), oldBsdfL.getG(), oldBsdfL.getB()));
         assignBsdfComp(lightEndNode.bsdfComp, oldBsdfCompL);
 
-        eyeEndNode.bsdfEval = new ColorRgb(oldBsdfE.getR(), oldBsdfE.getG(), oldBsdfE.getB());
+        eyeEndNode.setBsdfEval(new ColorRgb(oldBsdfE.getR(), oldBsdfE.getG(), oldBsdfE.getB()));
         assignBsdfComp(eyeEndNode.bsdfComp, oldBsdfCompE);
 
-        lightEndNode.pdfFromNext = oldPdfL;
-        lightEndNode.rrPdfFromNext = oldRRPdfL;
+        lightEndNode.setPdfFromNext(oldPdfL);
+        lightEndNode.setRrPdfFromNext(oldRRPdfL);
 
         if ( lightPrevNode != null ) {
-            lightPrevNode.pdfFromNext = oldPdfLP;
-            lightPrevNode.rrPdfFromNext = oldRRPdfLP;
+            lightPrevNode.setPdfFromNext(oldPdfLP);
+            lightPrevNode.setRrPdfFromNext(oldRRPdfLP);
         }
 
-        eyeEndNode.pdfFromNext = oldPdfE;
-        eyeEndNode.rrPdfFromNext = oldRRPdfE;
+        eyeEndNode.setPdfFromNext(oldPdfE);
+        eyeEndNode.setRrPdfFromNext(oldRRPdfE);
 
         if ( eyePrevNode != null ) {
-            eyePrevNode.pdfFromNext = oldPdfEP;
-            eyePrevNode.rrPdfFromNext = oldRRPdfEP;
+            eyePrevNode.setPdfFromNext(oldPdfEP);
+            eyePrevNode.setRrPdfFromNext(oldRRPdfEP);
         }
 
         return f;
@@ -672,8 +672,8 @@ public final class BidirectionalPathRaytracer extends RayTracer {
 
             path.lightPath = newLightNode;
 
-            newLightNode.pdfFromPrev = 0.0;
-            newLightNode.pdfFromNext = 0.0;
+            newLightNode.setPdfFromPrev(0.0);
+            newLightNode.setPdfFromNext(0.0);
 
             // The C++ port passes drand48() twice as arguments and gcc
             // evaluates function arguments right to left, so the first
@@ -699,8 +699,8 @@ public final class BidirectionalPathRaytracer extends RayTracer {
 
             // Compute the normal sampling pdf for the new path/point
             oldPdfLNE = path.pdfLNE;
-            path.pdfLNE = newLightNode.pdfFromPrev;
-            newLightNode.pdfFromPrev = config.lightConfig.pointSampler.evalPDF(camera, null, newLightNode, epsilon);
+            path.pdfLNE = newLightNode.getPdfFromPrev();
+            newLightNode.setPdfFromPrev(config.lightConfig.pointSampler.evalPDF(camera, null, newLightNode, epsilon));
 
             path.lightEndNode = newLightNode;
         }
@@ -748,7 +748,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
 
         // We don't do light importance sampling for particle tracing paths
         oldPdfLNE = path.pdfLNE;
-        path.pdfLNE = config.lightPath.pdfFromPrev;
+        path.pdfLNE = config.lightPath.getPdfFromPrev();
 
         // First we need to determine if the lightEndNode can be seen from
         // the camera. At the same time the pixel hit is computed
@@ -821,7 +821,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                 config.pdfLNE =
                     config.eyeConfig.neSampler.evalPDF(camera, lightPath.next(), lightPath, epsilon);
             } else {
-                config.pdfLNE = lightPath.pdfFromPrev;
+                config.pdfLNE = lightPath.getPdfFromPrev();
             }
         } else {
             config.pdfLNE = 0.0;
@@ -940,7 +940,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                 // Generate an eye path
                 stratifiedSampling2D.sample(x1, x2);
 
-                config.eyePath.rayType = PathRayType.STARTS;
+                config.eyePath.setRayType(PathRayType.STARTS);
 
                 Vector2Dd tmpVec2D = config.screen.getPixelCenter((int)x1[0], (int)x2[0]);
                 config.xSample = tmpVec2D.x(); // pix_x + (camera.getPixelWidth() * x1)
@@ -951,7 +951,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                     config.eyeConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, Numeric.EPSILON);
                 }
             } else {
-                config.eyePath.rayType = PathRayType.STOPS;
+                config.eyePath.setRayType(PathRayType.STOPS);
             }
 
             // Generate a light path

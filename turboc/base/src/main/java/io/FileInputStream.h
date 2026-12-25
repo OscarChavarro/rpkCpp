@@ -18,22 +18,27 @@ is not open reads as empty. Read errors throw `IOException`, as in Java.
 */
 class FileInputStream : public InputStream {
   private:
+    /// OWN: C stream opened by this object; closed with `fclose` in `close`, called by the
+    /// destructor.
     FILE *stream;
     _FileDescriptorImpl fd;
     _FileChannelImpl channel;
 
   public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
-    explicit FileInputStream(const char *fileName);
+    /// BORROW: `fileNameRef`: valid during the call; never deleted here.
+    explicit FileInputStream(const char *fileNameRef);
     ~FileInputStream();
 
     int
     read();
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     int
-    read(unsigned char *buffer, int offset, int length);
+    read(unsigned char *bufferRef, int offset, int length);
 
     void
     close();
@@ -59,8 +64,14 @@ class FileInputStream : public InputStream {
     The channel of this stream (owned by it), to know or change the position
     and to know the size of the file.
     */
+    /// BORROW (return): channel inside this object; valid while it lives; never deleted by the
+    /// caller.
     FileChannel *
     getChannel();
+private:
+    // Not copyable: declared and not defined
+    FileInputStream(const FileInputStream&);
+    FileInputStream& operator=(const FileInputStream&);
 };
 
 #endif

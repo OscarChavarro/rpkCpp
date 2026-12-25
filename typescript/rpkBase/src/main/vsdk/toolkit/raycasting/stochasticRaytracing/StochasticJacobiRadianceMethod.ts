@@ -226,8 +226,8 @@ Computes quality factor on given leaf element.
     Coefficientsmcrad.stochasticRadiosityAddCoefficients(elem.getRadiance(), elem.getReceivedRadiance(), elem.basis);
     Coefficientsmcrad.stochasticRadiosityCopyCoefficients(elem.getUnShotRadiance(), elem.getReceivedRadiance(), elem.basis);
     if (StochasticRelaxation.activeState().setSource !== 0) {
-      elem.getRadiance()![0]!.set(elem.getReceivedRadiance()![0]!.red, elem.getReceivedRadiance()![0]!.green, elem.getReceivedRadiance()![0]!.blue);
-      elem.sourceRad.set(elem.getReceivedRadiance()![0]!.red, elem.getReceivedRadiance()![0]!.green, elem.getReceivedRadiance()![0]!.blue);
+      elem.getRadiance()![0]!.set(elem.getReceivedRadiance()![0]!.getRed(), elem.getReceivedRadiance()![0]!.getGreen(), elem.getReceivedRadiance()![0]!.getBlue());
+      elem.sourceRad.set(elem.getReceivedRadiance()![0]!.getRed(), elem.getReceivedRadiance()![0]!.getGreen(), elem.getReceivedRadiance()![0]!.getBlue());
     }
     Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
   }

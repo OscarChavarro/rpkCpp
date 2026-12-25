@@ -10,10 +10,11 @@
 Handle color entity
 */
 int
-_MgfColorEntitySupport::handleColorEntity(const ArrayList<String> &av, _MgfReaderState *state) {
+_MgfColorEntitySupport::handleColorEntity(const ArrayList<String> &av, _MgfReaderState *stateRef) {
     const int ac = (int)(av.size());
-    _MgfColorRegistry &colors = state->getColors();
-    const MgfColor *templateColor;
+    _MgfColorRegistry &colors = stateRef->getColors();
+    /// BORROW: result of `_MgfColorRegistry::find`; valid in this function; never deleted here.
+    const MgfColor *templateColorRef;
 
     switch ( _MgfEntity::number(av.get(0)) ) {
         case _MgfEntity::COLOR:
@@ -49,11 +50,11 @@ _MgfColorEntitySupport::handleColorEntity(const ArrayList<String> &av, _MgfReade
                 *colors.getCurrentColor() = MgfColor::getDefault();
                 return MgfError::MGF_OK;
             }
-            templateColor = colors.find(av.get(3)); // Lookup template
-            if ( templateColor == NULL) {
+            templateColorRef = colors.find(av.get(3)); // Lookup template
+            if ( templateColorRef == NULL) {
                 return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
             }
-            *colors.getCurrentColor() = *templateColor;
+            *colors.getCurrentColor() = *templateColorRef;
             return MgfError::MGF_OK;
         case _MgfEntity::CXY:
             // Assign CIE XY value
@@ -67,12 +68,12 @@ _MgfColorEntitySupport::handleColorEntity(const ArrayList<String> &av, _MgfReade
                 const double x = strtod(av.get(1).c_str(), NULL);
                 const double y = strtod(av.get(2).c_str(), NULL);
                 const BOOLEAN insideLocus = MgfColor::isInsideSpectralLocus(x, y);
-                if ( !insideLocus && state->getConfiguration().isStrict() ) {
+                if ( !insideLocus && stateRef->getConfiguration().isStrict() ) {
                     return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VAL;
                 }
                 const int status = colors.getCurrentColor()->setChromaticity(x, y);
                 if ( status == MgfError::MGF_OK && !insideLocus ) {
-                    _MgfEntityControl::doWarning("cxy outside the spectral locus, kept as given", state);
+                    _MgfEntityControl::doWarning("cxy outside the spectral locus, kept as given", stateRef);
                 }
                 return status;
             }
@@ -108,22 +109,26 @@ _MgfColorEntitySupport::handleColorEntity(const ArrayList<String> &av, _MgfReade
                 return MgfError::MGF_ERROR_ARGUMENT_TYPE;
             }
             double wSum = strtod(av.get(1).c_str(), NULL);
-            templateColor = colors.find(av.get(2));
-            if ( templateColor == NULL) {
+            templateColorRef = colors.find(av.get(2));
+            if ( templateColorRef == NULL) {
                 return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
             }
-            MgfColor *current = colors.getCurrentColor();
-            *current = *templateColor;
+            /// BORROW: result of `_MgfColorRegistry::getCurrentColor`; valid in this function;
+            /// never deleted here.
+            MgfColor *currentRef = colors.getCurrentColor();
+            *currentRef = *templateColorRef;
             for ( int i = 3; i < ac; i += 2 ) {
                 if ( !_MgfTokenValidator::isFloat(av.get(i)) ) {
                     return MgfError::MGF_ERROR_ARGUMENT_TYPE;
                 }
                 const double w = strtod(av.get(i).c_str(), NULL);
-                MgfColor *mixedColor = colors.find(av.get(i + 1));
-                if ( mixedColor == NULL ) {
+                /// BORROW: result of `_MgfColorRegistry::find`; valid in this function; never
+                /// deleted here.
+                MgfColor *mixedColorRef = colors.find(av.get(i + 1));
+                if ( mixedColorRef == NULL ) {
                     return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
                 }
-                current->mix(wSum, current, w, mixedColor);
+                currentRef->mix(wSum, currentRef, w, mixedColorRef);
                 wSum += w;
             }
             if ( wSum <= 0.0 ) {
@@ -141,6 +146,6 @@ _MgfColorEntitySupport::handleColorEntity(const ArrayList<String> &av, _MgfReade
 Empty context tables
 */
 void
-_MgfColorEntitySupport::initColorContextTables(_MgfReaderState *state) {
-    state->getColors().reset();
+_MgfColorEntitySupport::initColorContextTables(_MgfReaderState *stateRef) {
+    stateRef->getColors().reset();
 }

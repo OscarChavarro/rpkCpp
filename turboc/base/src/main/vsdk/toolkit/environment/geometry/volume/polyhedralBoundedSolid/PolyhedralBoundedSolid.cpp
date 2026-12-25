@@ -19,9 +19,11 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidStructuralCopy.h"
 #include "vsdk/toolkit/common/Cpp98Support.h"
 #include "java/lang/Math.h"
 
+/// BORROW: string constant; never deleted.
 static const char* const SOLID_WITH_MESSAGE = "Solid with ";
 
 static Vector3Dd dropCoordinate(const Vector3Dd& in, int coordinate)
@@ -36,9 +38,10 @@ static Vector3Dd dropCoordinate(const Vector3Dd& in, int coordinate)
     }
 }
 
-static int dominantCoordinateForPlane(const InfinitePlane* plane)
+/// BORROW: `planeRef`: valid during the call; never deleted here.
+static int dominantCoordinateForPlane(const InfinitePlane* planeRef)
 {
-    Vector3Dd n = plane->getNormal();
+    Vector3Dd n = planeRef->getNormal();
 
     if ( fabs(n.x()) >= fabs(n.y()) &&
          fabs(n.x()) >= fabs(n.z()) ) {
@@ -55,15 +58,16 @@ static int dominantCoordinateForPlane(const InfinitePlane* plane)
 Point in face test used by ray intersection: each loop is classified with
 `Polygon2D::isPointInsideContour` in the dominant projection plane,
 and the point is inside when it is inside an odd number of loops.
-@param face face to test
-@param plane containing plane of `face`
+@param faceRef face to test
+@param planeRef containing plane of `faceRef`
 @param point point over the containing plane
 @param tolerance distance under which the point is at the face border
 @return Geometry::INSIDE, Geometry::LIMIT or Geometry::OUTSIDE
 */
+/// BORROW: `faceRef`, `planeRef`: valid during the call; never deleted here.
 static int testPointInsideForRayIntersection(
-    _PolyhedralBoundedSolidFace* face,
-    const InfinitePlane* plane,
+    _PolyhedralBoundedSolidFace* faceRef,
+    const InfinitePlane* planeRef,
     const Vector3Dd& point,
     double tolerance)
 {
@@ -72,45 +76,50 @@ static int testPointInsideForRayIntersection(
     long int i;
     Vector3Dd projectedPoint;
 
-    if ( face == 0 || plane == 0 ) {
+    if ( faceRef == 0 || planeRef == 0 ) {
         return Geometry::OUTSIDE;
     }
 
-    dominantCoordinate = dominantCoordinateForPlane(plane);
+    dominantCoordinate = dominantCoordinateForPlane(planeRef);
     projectedPoint = dropCoordinate(point, dominantCoordinate);
     Vertex2D projectedPoint2D(projectedPoint.x(), projectedPoint.y());
     insideLoopCount = 0;
 
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
-        _PolyhedralBoundedSolidHalfEdge* start;
+    for ( i = 0; i < faceRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(i);
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+        /// `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this function; never
+        /// deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef = loopRef->getBoundaryStartHalfEdge();
+        /// BORROW: `heRef`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* startRef;
         ArrayList<Vertex2D> projectedLoopVertices;
         signed char loopStatus;
 
-        if ( he == 0 ) {
+        if ( heRef == 0 ) {
             return Geometry::OUTSIDE;
         }
-        start = he;
+        startRef = heRef;
 
         do {
-            if ( point.subtract(he->startingVertex->position).length()
+            if ( point.subtract(heRef->getStartingVertex()->getPosition()).length()
                  < 2 * tolerance ) {
                 return Geometry::LIMIT;
             }
             if ( ComputationalGeometry::lineSegmentContainmentTest(
-                     he->startingVertex->position,
-                     he->next()->startingVertex->position,
+                     heRef->getStartingVertex()->getPosition(),
+                     heRef->next()->getStartingVertex()->getPosition(),
                      point, tolerance) == Geometry::LIMIT ) {
                 return Geometry::LIMIT;
             }
 
-            projectedPoint = dropCoordinate(he->startingVertex->position,
+            projectedPoint = dropCoordinate(heRef->getStartingVertex()->getPosition(),
                 dominantCoordinate);
             projectedLoopVertices.add(
                 Vertex2D(projectedPoint.x(), projectedPoint.y()));
-            he = he->next();
-        } while ( he != start );
+            heRef = heRef->next();
+        } while ( heRef != startRef );
 
         loopStatus = Polygon2D::isPointInsideContour(
             projectedPoint2D, projectedLoopVertices);
@@ -168,14 +177,14 @@ PolyhedralBoundedSolid::~PolyhedralBoundedSolid()
 void PolyhedralBoundedSolid::retireFace(_PolyhedralBoundedSolidFace* face)
 {
     if ( face == NULL ) return;
-    face->boundariesList.clear();
+    face->getBoundariesList().clear();
     retiredFaces.add(face);
 }
 
 void PolyhedralBoundedSolid::retireLoop(_PolyhedralBoundedSolidLoop* loop)
 {
     if ( loop == NULL ) return;
-    loop->halfEdgesList.clear();
+    loop->getHalfEdgesList().clear();
     retiredLoops.add(loop);
 }
 
@@ -236,9 +245,9 @@ VSDK_LISTED_NODE_HELPERS(_PolyhedralBoundedSolidVertex)
 VSDK_RETIRED_NODE_HELPERS(_PolyhedralBoundedSolidLoop)
 VSDK_RETIRED_NODE_HELPERS(_PolyhedralBoundedSolidHalfEdge)
 
-void PolyhedralBoundedSolid::unlistNodesOwnedBy(PolyhedralBoundedSolid* reference)
+void PolyhedralBoundedSolid::unlistNodesOwnedBy(PolyhedralBoundedSolid* referenceRef)
 {
-    if ( reference == NULL || reference == this ) return;
+    if ( referenceRef == NULL || referenceRef == this ) return;
     TreeSet<_PolyhedralBoundedSolidFace*> faces;
     TreeSet<_PolyhedralBoundedSolidEdge*> edges;
     TreeSet<_PolyhedralBoundedSolidVertex*> vertices;
@@ -246,14 +255,14 @@ void PolyhedralBoundedSolid::unlistNodesOwnedBy(PolyhedralBoundedSolid* referenc
     TreeSet<_PolyhedralBoundedSolidHalfEdge*> halfEdges;
     long int i;
 
-    collectOwnedNodes(faces, reference->polygonsList, reference->retiredFaces);
-    collectOwnedNodes(edges, reference->edgesList, reference->retiredEdges);
-    collectOwnedNodes(vertices, reference->verticesList, reference->retiredVertices);
-    for ( i = 0; i < reference->retiredLoops.size(); i++ ) {
-        loops.add(reference->retiredLoops.get(i));
+    collectOwnedNodes(faces, referenceRef->polygonsList, referenceRef->retiredFaces);
+    collectOwnedNodes(edges, referenceRef->edgesList, referenceRef->retiredEdges);
+    collectOwnedNodes(vertices, referenceRef->verticesList, referenceRef->retiredVertices);
+    for ( i = 0; i < referenceRef->retiredLoops.size(); i++ ) {
+        loops.add(referenceRef->retiredLoops.get(i));
     }
-    for ( i = 0; i < reference->retiredHalfEdges.size(); i++ ) {
-        halfEdges.add(reference->retiredHalfEdges.get(i));
+    for ( i = 0; i < referenceRef->retiredHalfEdges.size(); i++ ) {
+        halfEdges.add(referenceRef->retiredHalfEdges.get(i));
     }
     removeOwnedFromLive(polygonsList, faces);
     removeOwnedFromLive(edgesList, edges);
@@ -268,7 +277,7 @@ void PolyhedralBoundedSolid::unlistNodesOwnedBy(PolyhedralBoundedSolid* referenc
 _PolyhedralBoundedSolidFace* PolyhedralBoundedSolid::findFace(int id)
 {
     for (long int i = 0; i < polygonsList.size(); ++i) {
-        if (polygonsList.get(i) != 0 && polygonsList.get(i)->id == id) {
+        if (polygonsList.get(i) != 0 && polygonsList.get(i)->getId() == id) {
             return polygonsList.get(i);
         }
     }
@@ -278,7 +287,7 @@ _PolyhedralBoundedSolidFace* PolyhedralBoundedSolid::findFace(int id)
 _PolyhedralBoundedSolidVertex* PolyhedralBoundedSolid::findVertex(int id)
 {
     for (long int i = 0; i < verticesList.size(); ++i) {
-        if (verticesList.get(i) != 0 && verticesList.get(i)->id == id) {
+        if (verticesList.get(i) != 0 && verticesList.get(i)->getId() == id) {
             return verticesList.get(i);
         }
     }
@@ -344,7 +353,7 @@ Ray* PolyhedralBoundedSolid::doIntersectionFirstHit(const Ray& inOutRay) const
     return 0;
 }
 
-BOOLEAN PolyhedralBoundedSolid::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+BOOLEAN PolyhedralBoundedSolid::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const
 {
     double minT = DBL_MAX;
     RayHit bestInfo;
@@ -353,12 +362,14 @@ BOOLEAN PolyhedralBoundedSolid::doIntersectionFirstHit(const Ray& inRay, RayHit*
         PolyhedralBoundedSolidNumericPolicy::forSolid(this);
 
     for (long int i = 0; i < polygonsList.size(); ++i) {
-        _PolyhedralBoundedSolidFace* face = polygonsList.get(i);
-        if (face == 0) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = polygonsList.get(i);
+        if (faceRef == 0) {
             continue;
         }
 
-        InfinitePlane* containingPlane = face->getContainingPlane();
+        /// OWN: deleted in this function.
+        InfinitePlane* containingPlane = faceRef->getContainingPlane();
         if (containingPlane == 0) {
             continue;
         }
@@ -370,7 +381,7 @@ BOOLEAN PolyhedralBoundedSolid::doIntersectionFirstHit(const Ray& inRay, RayHit*
             hit = hit.withDirection(hit.getDirection().normalized());
             Vector3Dd p = hit.getOrigin().add(hit.getDirection().multiply(hit.getT()));
             int pos = testPointInsideForRayIntersection(
-                face, containingPlane, p, numericContext.bigEpsilon());
+                faceRef, containingPlane, p, numericContext.bigEpsilon());
             if (pos == Geometry::INSIDE || pos == Geometry::LIMIT) {
                 minT = hit.getT();
                 bestInfo = planeHit;
@@ -385,9 +396,9 @@ BOOLEAN PolyhedralBoundedSolid::doIntersectionFirstHit(const Ray& inRay, RayHit*
         return FALSE;
     }
 
-    if (outHit != 0) {
-        outHit->clone(bestInfo);
-        outHit->setRay(inRay.withT(minT));
+    if (outHitRef != 0) {
+        outHitRef->clone(bestInfo);
+        outHitRef->setRay(inRay.withT(minT));
     }
     return TRUE;
 }
@@ -395,16 +406,17 @@ BOOLEAN PolyhedralBoundedSolid::doIntersectionFirstHit(const Ray& inRay, RayHit*
 void PolyhedralBoundedSolid::doExtraInformation(
     const Ray& inRay,
     double inT,
-    RayHit* outData) const
+    RayHit* outDataRef) const
 {
-    if (outData == 0) {
+    if (outDataRef == 0) {
         return;
     }
-    doIntersectionFirstHit(inRay.withT(inT), outData);
+    doIntersectionFirstHit(inRay.withT(inT), outDataRef);
 }
 
 double* PolyhedralBoundedSolid::getMinMax() const
 {
+    /// OWN: returned to the caller.
     double* minMax = new double[6];
     double minX = DBL_MAX;
     double minY = DBL_MAX;
@@ -414,13 +426,14 @@ double* PolyhedralBoundedSolid::getMinMax() const
     double maxZ = -DBL_MAX;
 
     for (long int i = 0; i < verticesList.size(); ++i) {
-        _PolyhedralBoundedSolidVertex* v = verticesList.get(i);
-        if (v == 0) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidVertex* vRef = verticesList.get(i);
+        if (vRef == 0) {
             continue;
         }
-        double x = v->position.x();
-        double y = v->position.y();
-        double z = v->position.z();
+        double x = vRef->getPosition().x();
+        double y = vRef->getPosition().y();
+        double z = vRef->getPosition().z();
 
         if ( x < minX ) minX = x;
         if ( y < minY ) minY = y;
@@ -442,37 +455,39 @@ double* PolyhedralBoundedSolid::getMinMax() const
 BOOLEAN PolyhedralBoundedSolid::isValid() const { return modelIsValid; }
 void PolyhedralBoundedSolid::setValidationState(BOOLEAN flag) { modelIsValid = flag; }
 
-void PolyhedralBoundedSolid::merge(PolyhedralBoundedSolid* other)
+void PolyhedralBoundedSolid::merge(PolyhedralBoundedSolid* otherRef)
 {
-    if (other == 0) return;
+    if (otherRef == 0) return;
     int offsetFacesId = getMaxFaceId();
     int offsetVertexId = getMaxVertexId();
 
-    while (other->getPolygonsList().size() != 0) {
-        _PolyhedralBoundedSolidFace* f = other->getPolygonsList().get(0);
-        f->id += offsetFacesId;
+    while (otherRef->getPolygonsList().size() != 0) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* fRef = otherRef->getPolygonsList().get(0);
+        fRef->setId(fRef->getId() + offsetFacesId);
         // The merged face now belongs to this solid: Euler operators
         // (i.e. `lkfmrh` when gluing) check `parentSolid`
-        f->parentSolid = this;
-        if (f->id > maxFaceId) maxFaceId = f->id;
-        polygonsList.add(f);
-        other->getPolygonsList().remove(0L);
+        fRef->setParentSolid(this);
+        if (fRef->getId() > maxFaceId) maxFaceId = fRef->getId();
+        polygonsList.add(fRef);
+        otherRef->getPolygonsList().remove(0L);
     }
-    while (other->getEdgesList().size() != 0) {
-        edgesList.add(other->getEdgesList().get(0));
-        other->getEdgesList().remove(0L);
+    while (otherRef->getEdgesList().size() != 0) {
+        edgesList.add(otherRef->getEdgesList().get(0));
+        otherRef->getEdgesList().remove(0L);
     }
-    while (other->getVerticesList().size() != 0) {
-        _PolyhedralBoundedSolidVertex* v = other->getVerticesList().get(0);
-        v->id += offsetVertexId;
-        if (v->id > maxVertexId) maxVertexId = v->id;
-        verticesList.add(v);
-        other->getVerticesList().remove(0L);
+    while (otherRef->getVerticesList().size() != 0) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidVertex* vRef = otherRef->getVerticesList().get(0);
+        vRef->setId(vRef->getId() + offsetVertexId);
+        if (vRef->getId() > maxVertexId) maxVertexId = vRef->getId();
+        verticesList.add(vRef);
+        otherRef->getVerticesList().remove(0L);
     }
 }
 
 void PolyhedralBoundedSolid::computeFaceAabb(
-    _PolyhedralBoundedSolidFace* face,
+    _PolyhedralBoundedSolidFace* faceRef,
     int index)
 {
     double minX = DBL_MAX;
@@ -482,18 +497,24 @@ void PolyhedralBoundedSolid::computeFaceAabb(
     double maxY = -DBL_MAX;
     double maxZ = -DBL_MAX;
 
-    if (face != 0) {
-        for (long int b = 0; b < face->boundariesList.size(); ++b) {
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(b);
-            if (loop == 0 || loop->boundaryStartHalfEdge == 0) {
+    if (faceRef != 0) {
+        for (long int b = 0; b < faceRef->getBoundariesList().size(); ++b) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(b);
+            if (loopRef == 0 || loopRef->getBoundaryStartHalfEdge() == 0) {
                 continue;
             }
 
-            _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
-            _PolyhedralBoundedSolidHalfEdge* start = he;
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+            /// `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this function;
+            /// never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* heRef = loopRef->getBoundaryStartHalfEdge();
+            /// BORROW: `heRef`; valid in this function; never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* startRef = heRef;
             do {
-                if (he->startingVertex != 0) {
-                    Vector3Dd q = he->startingVertex->position;
+                if (heRef->getStartingVertex() != 0) {
+                    Vector3Dd q = heRef->getStartingVertex()->getPosition();
                     minX = Math::min(minX, q.x());
                     minY = Math::min(minY, q.y());
                     minZ = Math::min(minZ, q.z());
@@ -501,8 +522,8 @@ void PolyhedralBoundedSolid::computeFaceAabb(
                     maxY = Math::max(maxY, q.y());
                     maxZ = Math::max(maxZ, q.z());
                 }
-                he = he->next();
-            } while (he != 0 && he != start);
+                heRef = heRef->next();
+            } while (heRef != 0 && heRef != startRef);
         }
     }
 
@@ -608,11 +629,12 @@ void PolyhedralBoundedSolid::beginVisibilityQueries()
 
     for (int i = 0; i < queryFaceCount; ++i) {
         queryPlaneCache[i] = 0;
-        _PolyhedralBoundedSolidFace* face = polygonsList.get(i);
-        if (face != 0) {
-            queryPlaneCache[i] = face->getContainingPlane();
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = polygonsList.get(i);
+        if (faceRef != 0) {
+            queryPlaneCache[i] = faceRef->getContainingPlane();
         }
-        computeFaceAabb(face, i);
+        computeFaceAabb(faceRef, i);
     }
 }
 
@@ -626,7 +648,8 @@ BOOLEAN PolyhedralBoundedSolid::visibilityQueriesActive() const
     return queryPlaneCache != 0;
 }
 
-InfinitePlane* PolyhedralBoundedSolid::cachedFacePlane(int faceIndex)
+InfinitePlane* PolyhedralBoundedSolid::cachedFacePlane(int faceIndex,
+    InfinitePlane& outStorage)
 {
     if (queryPlaneCache != 0 &&
         faceIndex >= 0 &&
@@ -636,7 +659,14 @@ InfinitePlane* PolyhedralBoundedSolid::cachedFacePlane(int faceIndex)
     if (faceIndex < 0 || faceIndex >= polygonsList.size()) {
         return 0;
     }
-    return polygonsList.get(faceIndex)->getContainingPlane();
+    /// OWN: deleted in this function; may be null.
+    InfinitePlane* plane = polygonsList.get(faceIndex)->getContainingPlane();
+    if (plane == 0) {
+        return 0;
+    }
+    outStorage = *plane;
+    delete plane;
+    return &outStorage;
 }
 
 PolyhedralBoundedSolidNumericPolicy::ToleranceContext
@@ -744,56 +774,63 @@ String PolyhedralBoundedSolid::toString()
     msg.append(SOLID_WITH_MESSAGE).append(polygonsList.size()).append(" faces:\n");
 
     for ( i = 0; i < polygonsList.size(); i++ ) {
-        _PolyhedralBoundedSolidFace* face = polygonsList.get(i);
-        msg.append("  - ").append(face->toString().c_str()).append("\n");
-        for ( j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loop;
-            _PolyhedralBoundedSolidHalfEdge* he;
-            _PolyhedralBoundedSolidHalfEdge* heStart;
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = polygonsList.get(i);
+        msg.append("  - ").append(faceRef->toString().c_str()).append("\n");
+        for ( j = 0; j < faceRef->getBoundariesList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidLoop* loopRef;
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+            /// `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this function;
+            /// never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* heRef;
+            /// BORROW: `heRef`; valid in this function; never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* heStartRef;
 
             msg.append("    . Loop ").append(j).append(", with half-edges: \n");
-            loop = face->boundariesList.get(j);
+            loopRef = faceRef->getBoundariesList().get(j);
 
             msg.append("      | HeID  | StartVertex | End Vertex | nccw He | pccw He | parentEdge | mirror He | neighbor face\n");
             msg.append("      +-------+-------------+------------+---------+---------+------------+-----------+-------------+\n");
 
-            he = loop->boundaryStartHalfEdge;
-            if ( he == 0 ) {
+            heRef = loopRef->getBoundaryStartHalfEdge();
+            if ( heRef == 0 ) {
                 msg.append("<Loop without starting half-edge!>\n");
                 continue;
             }
-            heStart = he;
+            heStartRef = heRef;
             do {
-                he = he->next();
-                if ( he == 0 ) {
+                heRef = heRef->next();
+                if ( heRef == 0 ) {
                     // Loop is not closed!
                     msg.append("      |  - (not closed loop)\n");
                     break;
                 }
 
                 msg.append("      | ")
-                    .append(intPreSpaces(he->id, 4).c_str())
-                    .append(((he == loop->boundaryStartHalfEdge) ? "*" : " "))
+                    .append(intPreSpaces(heRef->getId(), 4).c_str())
+                    .append(((heRef == loopRef->getBoundaryStartHalfEdge()) ? "*" : " "))
                     .append(" | ")
-                    .append(intPreSpaces(he->startingVertex->id, 11).c_str())
+                    .append(intPreSpaces(heRef->getStartingVertex()->getId(), 11).c_str())
                     .append(" | ")
-                    .append(intPreSpaces(he->next()->startingVertex->id, 10).c_str())
+                    .append(intPreSpaces(heRef->next()->getStartingVertex()->getId(), 10).c_str())
                     .append(" | ")
-                    .append(intPreSpaces(he->next()->id, 7).c_str())
+                    .append(intPreSpaces(heRef->next()->getId(), 7).c_str())
                     .append(" | ")
-                    .append(intPreSpaces(he->previous()->id, 7).c_str())
+                    .append(intPreSpaces(heRef->previous()->getId(), 7).c_str())
                     .append(" | ");
-                if ( he->parentEdge != 0 ) {
-                    msg.append(intPreSpaces(he->parentEdge->id, 10).c_str());
+                if ( heRef->getParentEdge() != 0 ) {
+                    msg.append(intPreSpaces(heRef->getParentEdge()->getId(), 10).c_str());
                 }
                 else {
                     msg.append("    <null>");
                 }
                 msg.append(" | ");
-                if ( he->mirrorHalfEdge() != 0 ) {
-                    msg.append(intPreSpaces(he->mirrorHalfEdge()->id, 9).c_str())
+                if ( heRef->mirrorHalfEdge() != 0 ) {
+                    msg.append(intPreSpaces(heRef->mirrorHalfEdge()->getId(), 9).c_str())
                         .append(" | ")
-                        .append(intPreSpaces(he->mirrorHalfEdge()->parentLoop->parentFace->id, 11).c_str())
+                        .append(intPreSpaces(heRef->mirrorHalfEdge()->getParentLoop()->getParentFace()->getId(), 11).c_str())
                         .append(" | ");
                 }
                 else {
@@ -802,7 +839,7 @@ String PolyhedralBoundedSolid::toString()
 
                 msg.append("\n");
 
-            } while ( he != heStart );
+            } while ( heRef != heStartRef );
         }
     }
     msg.append("= END OF POLYHEDRAL BOUNDED SOLID STRUCTURE ===================================\n");
@@ -811,7 +848,7 @@ String PolyhedralBoundedSolid::toString()
 
 PolyhedralBoundedSolid* PolyhedralBoundedSolid::exportToPolyhedralBoundedSolid()
 {
-    return this;
+    return PolyhedralBoundedSolidStructuralCopy::copy(this);
 }
 
 const Class PolyhedralBoundedSolid::CLASS = { "PolyhedralBoundedSolid", &Solid::CLASS };

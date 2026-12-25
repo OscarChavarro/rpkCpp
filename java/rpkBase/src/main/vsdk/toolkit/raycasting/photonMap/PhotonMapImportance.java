@@ -32,7 +32,7 @@ Store a importon/poton. Some acceptance tests are performed first
 
     private static boolean bounceDiffuseOrGlossy(SimpleRaytracingPathNode node) {
         int mask = ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY;
-        return (node.usedComponents & mask) != 0;
+        return (node.getUsedComponents() & mask) != 0;
     }
 
     private static boolean doImportanceStore(ImportanceMap map, SimpleRaytracingPathNode node, ColorRgb importance, double epsilon) {
@@ -43,7 +43,7 @@ Store a importon/poton. Some acceptance tests are performed first
             // Compute footprint
             double footprintF = 1.0;
 
-            Importon importon = new Importon(node.hit.getPoint(), importanceF, potentialF, footprintF, node.inDirF);
+            Importon importon = new Importon(node.hit.getPoint(), importanceF, potentialF, footprintF, node.getInDirF());
 
             return map.addPhoton(importon, node.hit.getNormal(), (short)0);
         } else {
@@ -80,7 +80,7 @@ Store a importon/poton. Some acceptance tests are performed first
         accImportance = new ColorRgb(1.0, 1.0, 1.0);
 
         // Adjust importance for eye ray
-        double factor = (double)(path.geometricFactor / path.pdfFromPrev);
+        double factor = (double)(path.getGeometricFactor() / path.getPdfFromPrev());
         accImportance = accImportance.multiply(factor);
 
         boolean indirectImportance = false; // Can we store in the indirect importance map
@@ -115,15 +115,15 @@ Store a importon/poton. Some acceptance tests are performed first
 
             // Determine scatter type
             boolean didDG = PhotonMapImportance.bounceDiffuseOrGlossy(prev);
-            boolean tooClose = (node.geometricFactor > photonMapState.gThreshold);
+            boolean tooClose = (node.getGeometricFactor() > photonMapState.gThreshold);
 
             if ( didDG && !tooClose ) {
                 indirectImportance = true;
             }
 
             // Adjust importance
-            accImportance = accImportance.multiply(prev.bsdfEval);
-            factor = (double)(node.geometricFactor / node.pdfFromPrev);
+            accImportance = accImportance.multiply(prev.getBsdfEval());
+            factor = (double)(node.getGeometricFactor() / node.getPdfFromPrev());
             accImportance = accImportance.multiply(factor);
 
             // Store in map

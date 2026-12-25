@@ -28,6 +28,6 @@ export class FaceColorTable {
 
   /** Stores a copy of color, as the source's assignment by value */
   public set(faceIndex: number, color: ColorRgbMutable): void {
-    this.colors[faceIndex]!.set(color.red, color.green, color.blue);
+    this.colors[faceIndex]!.set(color.getRed(), color.getGreen(), color.getBlue());
   }
 }

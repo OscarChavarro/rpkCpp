@@ -27,24 +27,29 @@ class TriangleSplitter {
     static double signedDistance(const Vector2Dd &point, const Vector2Dd &origin, const Vector2Dd &direction);
     static double triangleArea(const Vector2Dd &a, const Vector2Dd &b, const Vector2Dd &c);
     static BOOLEAN acceptable(const Vector2Dd &a, const Vector2Dd &b, const Vector2Dd &c, double minimumArea);
+    /// BORROW: `elementRef`, `childrenRef`: valid during the call; never deleted here.
     static int cutAlongLine(
-        const TriangleElement *element,
+        const TriangleElement *elementRef,
         const Vector2Dd &origin,
         const Vector2Dd &direction,
         double minimumArea,
         double tolerance,
-        Vector2Dd children[][3]);
-    static double balanceOf(const TriangleElement *element, const DiscontinuitySegment &segment, double tolerance);
-    static int bisect(const TriangleElement *element, Vector2Dd children[][3]);
+        Vector2Dd childrenRef[][3]);
+    /// BORROW: `elementRef`: valid during the call; never deleted here.
+    static double balanceOf(const TriangleElement *elementRef, const DiscontinuitySegment &segment, double tolerance);
+    /// BORROW: `elementRef`, `childrenRef`: valid during the call; never deleted here.
+    static int bisect(const TriangleElement *elementRef, Vector2Dd childrenRef[][3]);
 
   public:
     /**
     Splits a leaf element; does nothing to an element that has children.
-    @param nextElementId id of the next element; advanced by the children
+    @param nextElementIdRef id of the next element; advanced by the children
     @param minimumArea no cut along a segment leaves a child smaller than this
     @param tolerance length tolerance in the frame of the patch
     */
-    static void split(TriangleElement *element, int *nextElementId, double minimumArea, double tolerance);
+    /// ARENA: `elementRef`: element of the tree of its `PatchMesh`; deleted with the patch mesh.
+    /// BORROW: `nextElementIdRef`: valid during the call; never deleted here.
+    static void split(TriangleElement *elementRef, int *nextElementIdRef, double minimumArea, double tolerance);
 };
 
 #endif

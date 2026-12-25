@@ -13,9 +13,12 @@ the builder's material handle.
 */
 class _MgfMaterialSelection {
   private:
+    /// OWN: deleted in `_MgfMaterialSelection::~_MgfMaterialSelection`.
     MgfMaterialDefinition *initialMaterial;
-    const MgfMaterialDefinition *currentMaterial;
+    /// ARENA: definition of the `definitions` list, or `initialMaterial`; deleted with this object.
+    const MgfMaterialDefinition *currentMaterialRef;
     String currentMaterialName;
+    /// OWN: elements deleted in `_MgfMaterialSelection::~_MgfMaterialSelection`.
     ArrayList<MgfMaterialDefinition *> definitions;
 
     // Not copyable: declared, not defined
@@ -29,16 +32,22 @@ class _MgfMaterialSelection {
     ~_MgfMaterialSelection();
 
     // Material of the faces being read: the initial material or one of the definitions
+    /// ARENA (return): definition of the `definitions` list or the initial one; valid while this
+    /// object lives; never deleted by the caller.
     const MgfMaterialDefinition *getCurrentMaterial() const;
-    void setCurrentMaterial(const MgfMaterialDefinition *material);
+    /// ARENA: `materialRef`: definition of this object; never deleted here.
+    void setCurrentMaterial(const MgfMaterialDefinition *materialRef);
 
     // Name of the current material context; empty when it is unnamed
     const String &getCurrentMaterialName() const;
     void setCurrentMaterialName(const String &name);
 
     // Keeps a definition; returns its index
+    /// OWN: `definition`: ownership passes to the `definitions` list; deleted in the destructor.
     int addDefinition(MgfMaterialDefinition *definition);
     int getNumberOfDefinitions() const;
+    /// ARENA (return): definition of the `definitions` list; valid while this object lives; never
+    /// deleted by the caller.
     const MgfMaterialDefinition *getDefinition(int index) const;
 };
 

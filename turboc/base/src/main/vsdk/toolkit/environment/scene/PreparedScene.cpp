@@ -15,12 +15,12 @@ PreparedScene::~PreparedScene()
     index = 0;
 }
 
-int PreparedScene::addPrimitive(int type, const double* box, int firstMaterialIndex)
+int PreparedScene::addPrimitive(int type, const double* boxRef, int firstMaterialIndex)
 {
     for ( int i = 0; i < 6; i++ ) {
-        bounds.add(box != 0 ? box[i] : 0.0);
+        bounds.add(boxRef != 0 ? boxRef[i] : 0.0);
     }
-    bounded.add(box != 0 ? 1 : 0);
+    bounded.add(boxRef != 0 ? 1 : 0);
     types.add(type);
     firstMaterialIndices.add(firstMaterialIndex);
     return (int)types.size() - 1;

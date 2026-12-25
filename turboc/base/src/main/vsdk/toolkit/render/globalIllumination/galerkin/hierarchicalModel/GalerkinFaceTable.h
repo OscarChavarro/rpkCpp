@@ -27,12 +27,26 @@ The caller fills the table before the solve (addFace) and empties it after
 */
 class GalerkinFaceTable {
   private:
+    /// OWN: deleted in `GalerkinFaceTable::ensureCapacity`,
+    /// `GalerkinFaceTable::~GalerkinFaceTable`.
     PlanarFace *face;
+    /// OWN: deleted in `GalerkinFaceTable::ensureCapacity`,
+    /// `GalerkinFaceTable::~GalerkinFaceTable`.
     AxisAlignedBoundingBox *bounds;
+    /// OWN: deleted in `GalerkinFaceTable::ensureCapacity`,
+    /// `GalerkinFaceTable::~GalerkinFaceTable`.
     ColorRgb *diffuseReflectance;
+    /// OWN: deleted in `GalerkinFaceTable::ensureCapacity`,
+    /// `GalerkinFaceTable::~GalerkinFaceTable`.
     ColorRgb *diffuseEmittance;
+    /// OWN: deleted in `GalerkinFaceTable::ensureCapacity`,
+    /// `GalerkinFaceTable::~GalerkinFaceTable`.
     BOOLEAN *lightSource;
+    /// OWN: deleted in `GalerkinFaceTable::ensureCapacity`,
+    /// `GalerkinFaceTable::~GalerkinFaceTable`.
     int *twin;
+    /// OWN: deleted in `GalerkinFaceTable::ensureCapacity`,
+    /// `GalerkinFaceTable::~GalerkinFaceTable`.
     int *order;
     int numberOfFaces; // Rows: the largest face index added plus one
     int numberOfOrderedFaces; // Faces added

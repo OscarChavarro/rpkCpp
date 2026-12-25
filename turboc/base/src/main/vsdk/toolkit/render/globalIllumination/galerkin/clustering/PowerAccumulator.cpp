@@ -30,33 +30,34 @@ and ignores intra-cluster visibility.
 */
 void
 PowerAccumulator::apply(
-    GalerkinElement *galerkinElement,
-    const GalerkinState *galerkinState,
+    GalerkinElement *galerkinElementRef,
+    const GalerkinState *galerkinStateRef,
     double epsilon)
 {
     double srcOs;
     double dist;
     Vector3Dd dir;
 
-    dir = samplePoint.subtract(galerkinElement->getFace().getMidPoint());
+    dir = samplePoint.subtract(galerkinElementRef->getFace().getMidPoint());
     dist = dir.length();
     if ( dist < epsilon ) {
         srcOs = 1.0;
     } else {
-        srcOs = dir.dotProduct(galerkinElement->getFace().getNormal()) / dist;
+        srcOs = dir.dotProduct(galerkinElementRef->getFace().getNormal()) / dist;
     }
     if ( srcOs <= 0.0 ) {
         // Receiver point is behind the src
         return;
     }
 
-    const ColorRgb *source =
-        galerkinState->galerkinIterationMethod == GAUSS_SEIDEL ||
-        galerkinState->isJacobi()
-        ? &galerkinElement->getRadiance()[0]
-        : &galerkinElement->getUnShotRadiance()[0];
-    const double scale = srcOs * galerkinElement->getArea();
-    accumulatedRadiance[0] = sourceRadiance[0] + scale * source->getR();
-    accumulatedRadiance[1] = sourceRadiance[1] + scale * source->getG();
-    accumulatedRadiance[2] = sourceRadiance[2] + scale * source->getB();
+    /// BORROW: a member; valid in this function; never deleted here.
+    const ColorRgb *sourceRef =
+        galerkinStateRef->getGalerkinIterationMethod() == GAUSS_SEIDEL ||
+        galerkinStateRef->isJacobi()
+        ? &galerkinElementRef->getRadiance()[0]
+        : &galerkinElementRef->getUnShotRadiance()[0];
+    const double scale = srcOs * galerkinElementRef->getArea();
+    accumulatedRadiance[0] = sourceRadiance[0] + scale * sourceRef->getR();
+    accumulatedRadiance[1] = sourceRadiance[1] + scale * sourceRef->getG();
+    accumulatedRadiance[2] = sourceRadiance[2] + scale * sourceRef->getB();
 }

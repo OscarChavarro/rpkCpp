@@ -68,7 +68,7 @@ public final class LDSpar extends Spar {
         patch.uv(position, u, v);
 
         final ColorRgb radiance = config.radianceMethod.getRadiance(
-            config.camera, patch, u[0], v[0], node.inDirF, config.smoothShading, config.epsilon);
+            config.camera, patch, u[0], v[0], node.getInDirF(), config.smoothShading, config.epsilon);
 
         node.bsdfComp.Fill(
             radiance.maximum(new ColorRgb(0.0, 0.0, 0.0)),

@@ -4,18 +4,18 @@
 static int pbs_edge_current_id = 1;
 
 _PolyhedralBoundedSolidEdge::_PolyhedralBoundedSolidEdge()
-    : rightHalf(0), leftHalf(0), id(pbs_edge_current_id++), debugColor(1,1,1)
+    : rightHalfRef(0), leftHalfRef(0), id(pbs_edge_current_id++), debugColor(1,1,1)
 {
 }
 
 int _PolyhedralBoundedSolidEdge::getEndingVertexId() const
 {
-    if ( leftHalf == 0 || leftHalf->startingVertex == 0 ) return -1;
-    return leftHalf->startingVertex->id;
+    if ( leftHalfRef == 0 || leftHalfRef->getStartingVertex() == 0 ) return -1;
+    return leftHalfRef->getStartingVertex()->getId();
 }
 
 int _PolyhedralBoundedSolidEdge::getStartingVertexId() const
 {
-    if ( rightHalf == 0 || rightHalf->startingVertex == 0 ) return -1;
-    return rightHalf->startingVertex->id;
+    if ( rightHalfRef == 0 || rightHalfRef->getStartingVertex() == 0 ) return -1;
+    return rightHalfRef->getStartingVertex()->getId();
 }

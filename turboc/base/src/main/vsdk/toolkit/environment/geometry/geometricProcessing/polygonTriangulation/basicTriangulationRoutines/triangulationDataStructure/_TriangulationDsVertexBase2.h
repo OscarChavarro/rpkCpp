@@ -34,21 +34,29 @@ public:
   typedef _DelaunayMeshVertexBase2*  VertexHandle;
   typedef _DelaunayMeshFaceBase2*    FaceHandle;
 
-  _TriangulationDsVertexBase2 ()    : incidentFace(NULL), timeStamp(0), containerMark(0)  {}
+  _TriangulationDsVertexBase2 ()    : incidentFaceRef(NULL), timeStamp(0), containerMark(0)  {}
 
-  FaceHandle face() const { return incidentFace;}
-  void setFace(FaceHandle f) { incidentFace = f ;}
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  FaceHandle face() const { return incidentFaceRef;}
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  void setFace(FaceHandle fRef) { incidentFaceRef = fRef ;}
 
   // For use by the _CompactContainer.
   long getTimeStamp() const { return timeStamp; }
   void setTimeStamp(long stamp) { timeStamp = stamp; }
-  void *   forCompactContainer() const { return incidentFace; }
-  void forCompactContainer(void* p) { incidentFace = (FaceHandle)p; }
+  /// ARENA (return): place of a block with marks in its low bits; only for the `_CompactContainer`
+  /// that owns it.
+  void *   forCompactContainer() const { return incidentFaceRef; }
+  /// ARENA: `pRef`: place of a block with marks in its low bits; only for the `_CompactContainer`
+  /// that owns it.
+  void forCompactContainer(void* pRef) { incidentFaceRef = (FaceHandle)pRef; }
   int getContainerMark() const { return containerMark; }
   void setContainerMark(int mark) { containerMark = mark; }
 
 private:
-  FaceHandle incidentFace;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle incidentFaceRef;
   long timeStamp;
   int containerMark;
 };

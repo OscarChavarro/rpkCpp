@@ -18,17 +18,19 @@ index over its elements), so that every collection returns the same type.
 template <class E>
 class Iterator {
   protected:
-    const void *source;
+    /// BORROW: collection that gave this iterator; must outlive it and not change meanwhile; never
+    /// deleted here.
+    const void *sourceRef;
     long cursor;
-    long (*sizeOf)(const void *source);
-    const E &(*elementAt)(const void *source, long index);
+    long (*sizeOf)(const void *sourceRef);
+    const E &(*elementAt)(const void *sourceRef, long index);
 
-    Iterator() : source(NULL), cursor(0), sizeOf(NULL), elementAt(NULL) {}
+    Iterator() : sourceRef(NULL), cursor(0), sizeOf(NULL), elementAt(NULL) {}
 
   public:
     BOOLEAN hasNext() const
     {
-        return source != NULL && cursor < (*sizeOf)(source);
+        return sourceRef != NULL && cursor < (*sizeOf)(sourceRef);
     }
 
     /**
@@ -39,7 +41,7 @@ class Iterator {
         if ( !hasNext() ) {
             throw NoSuchElementException();
         }
-        return (*elementAt)(source, cursor++);
+        return (*elementAt)(sourceRef, cursor++);
     }
 
     /**
@@ -62,11 +64,12 @@ class template, so the collections share this one.
 template <class E>
 class _CollectionIterator : public Iterator<E> {
   public:
-    _CollectionIterator(const void *collection,
-                        long (*inSizeOf)(const void *source),
-                        const E &(*inElementAt)(const void *source, long index))
+    /// BORROW: `collectionRef`: valid during the call; never deleted here.
+    _CollectionIterator(const void *collectionRef,
+                        long (*inSizeOf)(const void *sourceRef),
+                        const E &(*inElementAt)(const void *sourceRef, long index))
     {
-        this->source = collection;
+        this->sourceRef = collectionRef;
         this->sizeOf = inSizeOf;
         this->elementAt = inElementAt;
     }

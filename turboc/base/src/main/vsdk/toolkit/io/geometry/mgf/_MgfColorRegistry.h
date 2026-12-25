@@ -13,10 +13,15 @@ the current context is one of them, never owned through it.
 */
 class _MgfColorRegistry {
   private:
+    /// ARENA: color of the `ownedColors` list; deleted in `deleteNamedColors`.
     HashMap<String, MgfColor *> namedColors;
+    /// OWN: elements deleted in `_MgfColorRegistry::deleteNamedColors`.
     ArrayList<MgfColor *> ownedColors;
+    /// OWN: deleted in `_MgfColorRegistry::~_MgfColorRegistry`.
     MgfColor *unNamedColor;
-    MgfColor *currentColor;
+    /// ARENA: color of `ownedColors`, or `unNamedColor`; valid until `reset`; null after a failed
+    /// lookup.
+    MgfColor *currentColorRef;
 
     void deleteNamedColors();
 
@@ -29,14 +34,21 @@ class _MgfColorRegistry {
     ~_MgfColorRegistry();
 
     // The named context, or null when none has that name
+    /// ARENA (return): color of the `ownedColors` list, or null; valid until `reset`; never deleted
+    /// by the caller.
     MgfColor *find(const String &name) const;
 
     // Creates and registers a new context for a name that find() does not know
+    /// ARENA (return): new color of the `ownedColors` list; deleted by the registry; never deleted
+    /// by the caller.
     MgfColor *create(const String &name);
 
     // The context the color entities change
+    /// ARENA (return): color of the registry, or null; valid until `reset`; never deleted by the
+    /// caller.
     MgfColor *getCurrentColor() const;
-    void setCurrent(MgfColor *color);
+    /// ARENA: `colorRef`: color of this registry, or null; never deleted here.
+    void setCurrent(MgfColor *colorRef);
 
     // The unnamed context, cleared to the default color, becomes the current one
     void selectUnnamed();

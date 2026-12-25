@@ -74,21 +74,23 @@ public:
   // This class is used to generate the Finite_*_iterators.
   class InfiniteTester
   {
-    const _Triangulation2 *triangulation;
+    /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
+    const _Triangulation2 *triangulationRef;
   public:
 
-    InfiniteTester(const _Triangulation2 *tr)
-    : triangulation(tr)
+    /// BORROW: `trRef`: kept in attribute `triangulationRef` (see its owner); never deleted here.
+    InfiniteTester(const _Triangulation2 *trRef)
+    : triangulationRef(trRef)
     {}
 
     BOOLEAN operator()(const AllVerticesIterator & vit) const  {
-      return triangulation->isInfinite((VertexHandle)vit);
+      return triangulationRef->isInfinite((VertexHandle)vit);
     }
     BOOLEAN operator()(const AllFacesIterator & fit ) const {
-      return triangulation->isInfinite((FaceHandle)fit);
+      return triangulationRef->isInfinite((FaceHandle)fit);
     }
     BOOLEAN operator()(const AllEdgesIterator & eit) const {
-      return triangulation->isInfinite(eit);
+      return triangulationRef->isInfinite(eit);
     }
   };
 
@@ -105,6 +107,8 @@ public:
     FiniteVerticesIterator(const Base &b) : Base(b) {}
     FiniteVerticesIterator & operator++() { Base::operator++(); return *this; }
     FiniteVerticesIterator operator++(int) { FiniteVerticesIterator tmp(*this); ++(*this); return tmp; }
+    /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
     operator VertexHandle() const { return (VertexHandle)Base::base(); }
   };
 
@@ -120,6 +124,8 @@ public:
     FiniteFacesIterator(const Base &b) : Base(b) {}
     FiniteFacesIterator & operator++() { Base::operator++(); return *this; }
     FiniteFacesIterator operator++(int) { FiniteFacesIterator tmp(*this); ++(*this); return tmp; }
+    /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
     operator FaceHandle() const { return (FaceHandle)Base::base(); }
   };
 
@@ -156,7 +162,8 @@ public:
 
 protected:
   Tds dataStructure;
-  VertexHandle infiniteVertexHandle;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle infiniteVertexHandleRef;
 
 public:
   // CONSTRUCTORS
@@ -167,58 +174,109 @@ public:
   Tds & tds() { return dataStructure;}
   int dimension() const { return dataStructure.dimension();}
   long numberOfVertices() const {return dataStructure.numberOfVertices() - 1;}
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle infiniteVertex() const;
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle finiteVertex() const;
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   FaceHandle infiniteFace() const;
   InfiniteTester infiniteTester() const;
 
   // TEST INFINITE FEATURES AND OTHER FEATURES
-  BOOLEAN isInfinite(FaceHandle f) const;
-  BOOLEAN isInfinite(VertexHandle v) const;
-  BOOLEAN isInfinite(FaceHandle f, int i) const;
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  BOOLEAN isInfinite(FaceHandle fRef) const;
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  BOOLEAN isInfinite(VertexHandle vRef) const;
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  BOOLEAN isInfinite(FaceHandle fRef, int i) const;
   BOOLEAN isInfinite(const Edge& e) const;
   BOOLEAN isInfinite(const AllEdgesIterator& ei) const;
-  BOOLEAN isEdge(VertexHandle va, VertexHandle vb, FaceHandle& fr,
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  /// ARENA: `frRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  BOOLEAN isEdge(VertexHandle vaRef, VertexHandle vbRef, FaceHandle& frRef,
               int & i) const;
-  BOOLEAN includesEdge(VertexHandle va, VertexHandle vb,
-                    VertexHandle& vbb,
-                    FaceHandle& fr, int & i) const;
+  /// ARENA: `vaRef`, `vbRef`, `vbbRef`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
+  /// ARENA: `frRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  BOOLEAN includesEdge(VertexHandle vaRef, VertexHandle vbRef,
+                    VertexHandle& vbbRef,
+                    FaceHandle& frRef, int & i) const;
 
   // GEOMETRIC FEATURES AND CONSTRUCTION
-  const Point& point(FaceHandle f, int i) const;
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const Point& point(FaceHandle fRef, int i) const;
 
   _PlanarSegment segment(const Edge& e) const;
-  _PlanarTriangle triangle(FaceHandle f) const;
-  Point circumcenter(FaceHandle f) const;
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  _PlanarTriangle triangle(FaceHandle fRef) const;
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  Point circumcenter(FaceHandle fRef) const;
 
   _PlanarSegment geometry(const Edge& e) const { return segment(e); }
-  _PlanarTriangle geometry(FaceHandle f) const { return triangle(f); }
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  _PlanarTriangle geometry(FaceHandle fRef) const { return triangle(fRef); }
 
   //MOVE - INSERTION - DELETION - Flip
 public:
 
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle insertFirst(const Point& p);
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle insertSecond(const Point& p);
-  VertexHandle insertInEdge(const Point& p, FaceHandle f,int i);
-  VertexHandle insertInFace(const Point& p, FaceHandle f);
-  VertexHandle insertOutsideConvexHull(const Point& p, FaceHandle f);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  VertexHandle insertInEdge(const Point& p, FaceHandle fRef,int i);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  VertexHandle insertInFace(const Point& p, FaceHandle fRef);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  VertexHandle insertOutsideConvexHull(const Point& p, FaceHandle fRef);
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle insertOutsideAffineHull(const Point& p);
+  /// ARENA: `locRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle insert(const Point& p,
                       LocateType lt,
-                      FaceHandle loc, int li );
+                      FaceHandle locRef, int li );
 
-  void removeFirst(VertexHandle v);
-  void removeSecond(VertexHandle v);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void removeFirst(VertexHandle vRef);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void removeSecond(VertexHandle vRef);
 
   // POINT LOCATION
-  /** Face of p, and place of p in it (see `_PointLocator`). The search begins at `start`. */
+  /** Face of p, and place of p in it (see `_PointLocator`). The search begins at `startRef`. */
+  /// ARENA: `startRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// BORROW (return): result of `_PointLocator::locate`; never deleted by the caller.
   FaceHandle
   locate(const Point & p,
          LocateType & lt, int & li,
-         FaceHandle start = NULL) const;
+         FaceHandle startRef = NULL) const;
 
+  /// ARENA: `startRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// BORROW (return): result of `_Triangulation2::locate`; never deleted by the caller.
   FaceHandle
-  locate(const Point & p, FaceHandle start = NULL) const;
+  locate(const Point & p, FaceHandle startRef = NULL) const;
 
   //TRAVERSING : ITERATORS AND CIRCULATORS
   FiniteFacesIterator finiteFacesBegin() const;
@@ -242,20 +300,28 @@ public:
   AllEdgesIterator allEdgesBegin() const;
   AllEdgesIterator allEdgesEnd() const;
 
-  FaceCirculator incidentFaces( VertexHandle v,
-                                FaceHandle f = NULL) const;
-  EdgeCirculator incidentEdges(VertexHandle v,
-                               FaceHandle f = NULL) const;
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceCirculator incidentFaces( VertexHandle vRef,
+                                FaceHandle fRef = NULL) const;
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  EdgeCirculator incidentEdges(VertexHandle vRef,
+                               FaceHandle fRef = NULL) const;
 
-  int mirrorIndex(FaceHandle v, int i) const;
+  /// ARENA: `vRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  int mirrorIndex(FaceHandle vRef, int i) const;
   Edge mirrorEdge(Edge e) const;
 
   _OrientedSide
   sideOfOrientedCircle(const Point &p0, const Point &p1, const Point &p2,
                        const Point &p, BOOLEAN perturb) const;
 
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
   _OrientedSide
-  sideOfOrientedCircle(FaceHandle f, const Point & p, BOOLEAN perturb = FALSE) const;
+  sideOfOrientedCircle(FaceHandle fRef, const Point & p, BOOLEAN perturb = FALSE) const;
 
   BOOLEAN
   collinearBetween(const Point& p, const Point& q, const Point& r)
@@ -271,25 +337,57 @@ public:
                            const Point& r) const;
 
 protected:
-  void remove1D(VertexHandle v);
-  BOOLEAN testDimDown(VertexHandle v) const;
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void remove1D(VertexHandle vRef);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  BOOLEAN testDimDown(VertexHandle vRef) const;
 
 public:
-  FaceHandle createFace(FaceHandle f1d, int i1,
-                        FaceHandle f2, int i2,
-                        FaceHandle f3, int i3);
-  FaceHandle createFace(FaceHandle f1, int i1,
-                        FaceHandle f2, int i2);
-  FaceHandle createFace(FaceHandle f, int i, VertexHandle v);
-  FaceHandle createFace(VertexHandle v1, VertexHandle v2,VertexHandle v3);
-  void deleteFace(FaceHandle f);
-  void deleteVertex(VertexHandle v);
+  /// ARENA: `f1dRef`, `f2Ref`, `f3Ref`: face of the `_CompactContainer` of the triangulation; valid
+  /// until it is erased.
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  FaceHandle createFace(FaceHandle f1dRef, int i1,
+                        FaceHandle f2Ref, int i2,
+                        FaceHandle f3Ref, int i3);
+  /// ARENA: `f1Ref`, `f2Ref`: face of the `_CompactContainer` of the triangulation; valid until it
+  /// is erased.
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  FaceHandle createFace(FaceHandle f1Ref, int i1,
+                        FaceHandle f2Ref, int i2);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  FaceHandle createFace(FaceHandle fRef, int i, VertexHandle vRef);
+  /// ARENA: `v1Ref`, `v2Ref`, `v3Ref`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  FaceHandle createFace(VertexHandle v1Ref, VertexHandle v2Ref,VertexHandle v3Ref);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  void deleteFace(FaceHandle fRef);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void deleteVertex(VertexHandle vRef);
 
 private:
-  VertexHandle insertOutsideConvexHull1(const Point& p, FaceHandle f);
-  VertexHandle insertOutsideConvexHull2(const Point& p, FaceHandle f);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  VertexHandle insertOutsideConvexHull1(const Point& p, FaceHandle fRef);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  VertexHandle insertOutsideConvexHull2(const Point& p, FaceHandle fRef);
 
 public:
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle starHole(const Point& p,
                         const ArrayList<Edge>& boundary,
                         const ArrayList<FaceHandle>& reusable);

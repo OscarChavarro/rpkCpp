@@ -37,7 +37,9 @@ class _DelaunayHoleFiller
 public:
   explicit _DelaunayHoleFiller(_Triangulation2& tr) : triangulation(tr) {}
 
-  void makeHole(VertexHandle v, ArrayList<Edge>& hole);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void makeHole(VertexHandle vRef, ArrayList<Edge>& hole);
   void fillHole(const ArrayList<Edge>& firstHole);
 };
 

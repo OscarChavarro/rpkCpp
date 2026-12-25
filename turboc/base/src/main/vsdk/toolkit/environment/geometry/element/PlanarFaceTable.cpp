@@ -42,18 +42,18 @@ PlanarFaceTable::close()
 }
 
 inline BOOLEAN
-PlanarFaceTable::faceHit(const int kind, const double *value, const Vector3Dd &origin, const Vector3Dd &direction,
+PlanarFaceTable::faceHit(const int kind, const double *valueRef, const Vector3Dd &origin, const Vector3Dd &direction,
     const BOOLEAN acceptFront, const BOOLEAN acceptBack, const double minimumDistance, const double maximumDistance,
-    PlanarFace::RayHit *hit)
+    PlanarFace::RayHit *hitRef)
 {
-    const double normalDotDirection = value[0] * direction.x() + value[1] * direction.y() + value[2] * direction.z();
+    const double normalDotDirection = valueRef[0] * direction.x() + valueRef[1] * direction.y() + valueRef[2] * direction.z();
     const BOOLEAN back = normalDotDirection > PlanarFaceParametrization::EPSILON;
     const BOOLEAN front = normalDotDirection < -PlanarFaceParametrization::EPSILON;
     if ( !((back && acceptBack) || (front && acceptFront)) ) {
         return FALSE;
     }
     const double distance =
-        -(value[0] * origin.x() + value[1] * origin.y() + value[2] * origin.z() + value[3]) / normalDotDirection;
+        -(valueRef[0] * origin.x() + valueRef[1] * origin.y() + valueRef[2] * origin.z() + valueRef[3]) / normalDotDirection;
     if ( distance > maximumDistance || distance < minimumDistance ) {
         return FALSE;
     }
@@ -65,30 +65,31 @@ PlanarFaceTable::faceHit(const int kind, const double *value, const Vector3Dd &o
     const double a = axis == 0 ? y : x;
     const double b = axis == 2 ? y : z;
     Vector2Dd uv;
-    if ( !(isTriangle ? PlanarFaceParametrization::triangle(a, b, value + PLANE_VALUES, &uv)
-                      : PlanarFaceParametrization::quadrilateral(a, b, value + PLANE_VALUES, &uv)) ) {
+    if ( !(isTriangle ? PlanarFaceParametrization::triangle(a, b, valueRef + PLANE_VALUES, &uv)
+                      : PlanarFaceParametrization::quadrilateral(a, b, valueRef + PLANE_VALUES, &uv)) ) {
         return FALSE;
     }
-    hit->setSide(back ? PlanarFace::Side::BACK : PlanarFace::Side::FRONT);
-    hit->setDistance(distance);
-    hit->setPoint(x, y, z);
-    hit->setParameters(uv.x, uv.y);
+    hitRef->setSide(back ? PlanarFace::Side::BACK : PlanarFace::Side::FRONT);
+    hitRef->setDistance(distance);
+    hitRef->setPoint(x, y, z);
+    hitRef->setParameters(uv.x(), uv.y());
     return TRUE;
 }
 
 int
 PlanarFaceTable::runHit(const int kind, const int first, const int end, const Vector3Dd &origin, const Vector3Dd &direction,
     const BOOLEAN acceptFront, const BOOLEAN acceptBack, const double minimumDistance, double &inOutBestDistance,
-    const BOOLEAN anyHit, const PlanarFaceFilter &filter, PlanarFace::RayHit *hit) const
+    const BOOLEAN anyHit, const PlanarFaceFilter &filter, PlanarFace::RayHit *hitRef) const
 {
     int found = -1;
-    const double *value = &values.get((long int)STRIDE * first);
-    for ( int i = first; i < end; i++, value += STRIDE ) {
+    /// BORROW: `get`; valid in this function; never deleted here.
+    const double *valueRef = &values.get((long int)STRIDE * first);
+    for ( int i = first; i < end; i++, valueRef += STRIDE ) {
         PlanarFace::RayHit candidate;
-        if ( faceHit(kind, value, origin, direction, acceptFront, acceptBack, minimumDistance, inOutBestDistance,
+        if ( faceHit(kind, valueRef, origin, direction, acceptFront, acceptBack, minimumDistance, inOutBestDistance,
                  &candidate) && filter.accepts(i) ) {
             found = i;
-            *hit = candidate;
+            *hitRef = candidate;
             inOutBestDistance = candidate.getDistance();
             if ( anyHit ) {
                 break;
@@ -101,14 +102,14 @@ PlanarFaceTable::runHit(const int kind, const int first, const int end, const Ve
 int
 PlanarFaceTable::rangeHit(const int first, const int count, const Vector3Dd &origin, const Vector3Dd &direction,
     const BOOLEAN acceptFront, const BOOLEAN acceptBack, const double minimumDistance, double &inOutBestDistance,
-    const BOOLEAN anyHit, const PlanarFaceFilter &filter, PlanarFace::RayHit *hit) const
+    const BOOLEAN anyHit, const PlanarFaceFilter &filter, PlanarFace::RayHit *hitRef) const
 {
     int found = -1;
     const int end = first + count;
     for ( int i = first; i < end && !(anyHit && found >= 0); ) {
         const int runEnd = runEnds.get(i) < end ? runEnds.get(i) : end;
         const int face = runHit(kinds.get(i), i, runEnd, origin, direction, acceptFront, acceptBack,
-            minimumDistance, inOutBestDistance, anyHit, filter, hit);
+            minimumDistance, inOutBestDistance, anyHit, filter, hitRef);
         found = face >= 0 ? face : found;
         i = runEnd;
     }

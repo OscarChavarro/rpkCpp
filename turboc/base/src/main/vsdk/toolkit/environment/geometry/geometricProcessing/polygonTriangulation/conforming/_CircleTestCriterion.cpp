@@ -23,67 +23,74 @@
 BOOLEAN
 _CircleTestCriterion::
 isEncroached(const _ConstrainedMesh& tr,
-             const FaceHandle& fh,
+             const FaceHandle& fhRef,
              const int i) const
 {
-  VertexHandle vi = NULL;
-  VertexHandle mvi = NULL;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle viRef = NULL;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle mviRef = NULL;
 
-  if(findOppositeVertices(tr, fh, i, vi, mvi)) {
+  if(findOppositeVertices(tr, fhRef, i, viRef, mviRef)) {
     return FALSE;
   }
 
-  const VertexHandle va = fh->vertex(tr. cw(i));
-  const VertexHandle vb = fh->vertex(tr.ccw(i));
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const VertexHandle vaRef = fhRef->vertex(tr. cw(i));
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const VertexHandle vbRef = fhRef->vertex(tr.ccw(i));
 
-  return !isOutsideOfCircle(vi, vb, va, mvi);
+  return !isOutsideOfCircle(viRef, vbRef, vaRef, mviRef);
 }
 
 BOOLEAN
 _CircleTestCriterion::
 isEncroached(const _ConstrainedMesh& tr,
-             const VertexHandle& va,
-             const VertexHandle& vb) const
+             const VertexHandle& vaRef,
+             const VertexHandle& vbRef) const
 {
-  FaceHandle fh = NULL;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fhRef = NULL;
   int i = 0;
-  tr.isEdge(va, vb, fh, i);
+  tr.isEdge(vaRef, vbRef, fhRef, i);
 
-  VertexHandle vi = NULL;
-  VertexHandle mvi = NULL;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle viRef = NULL;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle mviRef = NULL;
 
-  if(findOppositeVertices(tr, fh, i, vi, mvi)) {
+  if(findOppositeVertices(tr, fhRef, i, viRef, mviRef)) {
     return FALSE;
   }
 
-  return !isOutsideOfCircle(vi, vb, va, mvi);
+  return !isOutsideOfCircle(viRef, vbRef, vaRef, mviRef);
 }
 
 BOOLEAN
 _CircleTestCriterion::
 findOppositeVertices(const _ConstrainedMesh& tr,
-                     const FaceHandle& fh,
+                     const FaceHandle& fhRef,
                      const int i,
-                     VertexHandle& vi,
-                     VertexHandle& mvi) const
+                     VertexHandle& viRef,
+                     VertexHandle& mviRef) const
 {
-  vi = fh->vertex(i);
-  mvi = tr.tds().mirrorVertex(fh, i);
+  viRef = fhRef->vertex(i);
+  mviRef = tr.tds().mirrorVertex(fhRef, i);
 
-  return ( tr.isInfinite(vi) || tr.isInfinite(mvi) );
+  return ( tr.isInfinite(viRef) || tr.isInfinite(mviRef) );
 }
 
 BOOLEAN
 _CircleTestCriterion::
-isOutsideOfCircle(const VertexHandle& vp,
-                  const VertexHandle& vq,
-                  const VertexHandle& vr,
-                  const VertexHandle& vs) const
+isOutsideOfCircle(const VertexHandle& vpRef,
+                  const VertexHandle& vqRef,
+                  const VertexHandle& vrRef,
+                  const VertexHandle& vsRef) const
 {
-  const Point& p = vp->point();
-  const Point& q = vq->point();
-  const Point& r = vr->point();
-  const Point& s = vs->point();
+  const Point& p = vpRef->point();
+  const Point& q = vqRef->point();
+  const Point& r = vrRef->point();
+  const Point& s = vsRef->point();
 
   // The circle criterion of section [LAWS1977].3.1.2 is the InCircle test of section
   // [GUIB1985].8, with the determinant of its lemma 8.1.

@@ -96,34 +96,34 @@ public class GalerkinOptions extends CommandLineOptionGroup {
     */
     public void applyTo(GalerkinState state) {
         if ( iterationMethod.isGiven() ) {
-            state.galerkinIterationMethod = GalerkinIterationMethod.values()[iterationMethod.getValue()];
+            state.setGalerkinIterationMethod(GalerkinIterationMethod.values()[iterationMethod.getValue()]);
         }
         if ( shaftCulling.isGiven() ) {
-            state.shaftCullMode = GalerkinShaftCullMode.values()[shaftCulling.getValue()];
+            state.setShaftCullMode(GalerkinShaftCullMode.values()[shaftCulling.getValue()]);
         }
         if ( clusteringStrategy.isGiven() ) {
-            state.clusteringStrategy = GalerkinClusteringStrategy.values()[clusteringStrategy.getValue()];
+            state.setClusteringStrategy(GalerkinClusteringStrategy.values()[clusteringStrategy.getValue()]);
         }
         if ( hierarchical.isGiven() ) {
-            state.hierarchical = hierarchical.getValue();
+            state.setHierarchical(hierarchical.getValue());
         }
         if ( lazyLinking.isGiven() ) {
-            state.lazyLinking = toInt(lazyLinking.getValue());
+            state.setLazyLinking(toInt(lazyLinking.getValue()));
         }
         if ( clustering.isGiven() ) {
-            state.clustered = toInt(clustering.getValue());
+            state.setClustered(toInt(clustering.getValue()));
         }
         if ( importance.isGiven() ) {
-            state.importanceDriven = toInt(importance.getValue());
+            state.setImportanceDriven(toInt(importance.getValue()));
         }
         if ( ambient.isGiven() ) {
-            state.useAmbientRadiance = toInt(ambient.getValue());
+            state.setUseAmbientRadiance(toInt(ambient.getValue()));
         }
         if ( linkErrorThreshold.isGiven() ) {
-            state.relLinkErrorThreshold = linkErrorThreshold.getValue();
+            state.setRelLinkErrorThreshold(linkErrorThreshold.getValue());
         }
         if ( minimumElementArea.isGiven() ) {
-            state.relMinElemArea = minimumElementArea.getValue();
+            state.setRelMinElemArea(minimumElementArea.getValue());
         }
     }
 }

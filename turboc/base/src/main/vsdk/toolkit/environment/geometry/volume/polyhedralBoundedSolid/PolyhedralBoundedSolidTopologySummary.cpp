@@ -17,33 +17,37 @@
 #include "java/lang/IllegalArgumentException.h"
 
 
-static _PolyhedralBoundedSolidFace* faceOf(_PolyhedralBoundedSolidHalfEdge* halfEdge)
+/// BORROW: `halfEdgeRef`: valid during the call; never deleted here.
+/// ARENA (return): face of the solid's `polygonsList`; deleted with the solid.
+static _PolyhedralBoundedSolidFace* faceOf(_PolyhedralBoundedSolidHalfEdge* halfEdgeRef)
 {
-    if ( halfEdge == NULL || halfEdge->parentLoop == NULL ) {
+    if ( halfEdgeRef == NULL || halfEdgeRef->getParentLoop() == NULL ) {
         return NULL;
     }
-    return halfEdge->parentLoop->parentFace;
+    return halfEdgeRef->getParentLoop()->getParentFace();
 }
 
-static void collectVertex(_PolyhedralBoundedSolidHalfEdge* halfEdge,
+/// BORROW: `halfEdgeRef`: valid during the call; never deleted here.
+static void collectVertex(_PolyhedralBoundedSolidHalfEdge* halfEdgeRef,
                    TreeSet<_PolyhedralBoundedSolidVertex*>& vertices)
 {
-    if ( halfEdge != NULL && halfEdge->startingVertex != NULL ) {
-        vertices.add(halfEdge->startingVertex);
+    if ( halfEdgeRef != NULL && halfEdgeRef->getStartingVertex() != NULL ) {
+        vertices.add(halfEdgeRef->getStartingVertex());
     }
 }
 
-static void collectFaceVertices(_PolyhedralBoundedSolidFace* face,
+/// BORROW: `faceRef`: valid during the call; never deleted here.
+static void collectFaceVertices(_PolyhedralBoundedSolidFace* faceRef,
                          TreeSet<_PolyhedralBoundedSolidVertex*>& vertices)
 {
     long i;
     long j;
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
+    for ( i = 0; i < faceRef->getBoundariesList().size(); i++ ) {
         for ( j = 0;
-              j < face->boundariesList.get(i)->halfEdgesList.size();
+              j < faceRef->getBoundariesList().get(i)->getHalfEdgesList().size();
               j++ ) {
             collectVertex(
-                face->boundariesList.get(i)->halfEdgesList.get(j),
+                faceRef->getBoundariesList().get(i)->getHalfEdgesList().get(j),
                 vertices);
         }
     }
@@ -55,6 +59,7 @@ static int floorMod(int value, int modulus)
     return result < 0 ? result + modulus : result;
 }
 
+/// BORROW (return): string constant; never deleted by the caller.
 static const char* booleanName(BOOLEAN value)
 {
     return value ? "true" : "false";
@@ -147,29 +152,32 @@ String PolyhedralBoundedSolidTopologySummary::Shell::toString() const
 //= Summary ===============================================================
 
 PolyhedralBoundedSolidTopologySummary::PolyhedralBoundedSolidTopologySummary(
-    PolyhedralBoundedSolid* solid)
+    PolyhedralBoundedSolid* solidRef)
 {
-    faceCount = (int)solid->getPolygonsList().size();
-    edgeCount = (int)solid->getEdgesList().size();
-    vertexCount = (int)solid->getVerticesList().size();
+    faceCount = (int)solidRef->getPolygonsList().size();
+    edgeCount = (int)solidRef->getEdgesList().size();
+    vertexCount = (int)solidRef->getVerticesList().size();
 
     TreeMap<_PolyhedralBoundedSolidFace*, int> faceIndexes;
     int i;
     for ( i = 0; i < faceCount; i++ ) {
-        faceIndexes.put(solid->getPolygonsList().get(i), i);
+        faceIndexes.put(solidRef->getPolygonsList().get(i), i);
     }
 
     DisjointSet components(faceCount);
     int invalidAdjacencies = 0;
     for ( i = 0; i < edgeCount; i++ ) {
-        _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(i);
-        const int* leftIndex = faceIndexes.get(faceOf(edge->leftHalf));
-        const int* rightIndex = faceIndexes.get(faceOf(edge->rightHalf));
-        if ( leftIndex == NULL || rightIndex == NULL ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidEdge* edgeRef = solidRef->getEdgesList().get(i);
+        /// BORROW: result of `TreeMap::get`; valid in this function; never deleted here.
+        const int* leftIndexRef = faceIndexes.get(faceOf(edgeRef->getLeftHalf()));
+        /// BORROW: result of `TreeMap::get`; valid in this function; never deleted here.
+        const int* rightIndexRef = faceIndexes.get(faceOf(edgeRef->getRightHalf()));
+        if ( leftIndexRef == NULL || rightIndexRef == NULL ) {
             invalidAdjacencies++;
             continue;
         }
-        components.unite(*leftIndex, *rightIndex);
+        components.unite(*leftIndexRef, *rightIndexRef);
     }
     invalidEdgeAdjacencyCount = invalidAdjacencies;
 
@@ -180,7 +188,7 @@ PolyhedralBoundedSolidTopologySummary::PolyhedralBoundedSolidTopologySummary(
         int root = components.find(i);
         componentFaces.putIfAbsent(root,
             ArrayList<_PolyhedralBoundedSolidFace*>()).add(
-                solid->getPolygonsList().get(i));
+                solidRef->getPolygonsList().get(i));
         reachedFaces++;
     }
     int componentFaceTotal = 0;
@@ -209,28 +217,32 @@ PolyhedralBoundedSolidTopologySummary::PolyhedralBoundedSolidTopologySummary(
         BOOLEAN closed = TRUE;
 
         for ( f = 0; f < faces.size(); f++ ) {
-            adjustedFaceTerm += 2 - (int)faces.get(f)->boundariesList.size();
+            adjustedFaceTerm += 2 - (int)faces.get(f)->getBoundariesList().size();
             collectFaceVertices(faces.get(f), shellVertices);
         }
         totalAdjustedFaceTerm += adjustedFaceTerm;
 
-        for ( i = 0; i < (int)solid->getEdgesList().size(); i++ ) {
-            _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(i);
-            _PolyhedralBoundedSolidFace* leftFace = faceOf(edge->leftHalf);
-            _PolyhedralBoundedSolidFace* rightFace = faceOf(edge->rightHalf);
-            BOOLEAN touchesShell = faceSet.contains(leftFace) ||
-                faceSet.contains(rightFace);
+        for ( i = 0; i < (int)solidRef->getEdgesList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidEdge* edgeRef = solidRef->getEdgesList().get(i);
+            /// BORROW: result of `faceOf`; valid in this function; never deleted here.
+            _PolyhedralBoundedSolidFace* leftFaceRef = faceOf(edgeRef->getLeftHalf());
+            /// BORROW: result of `faceOf`; valid in this function; never deleted here.
+            _PolyhedralBoundedSolidFace* rightFaceRef = faceOf(edgeRef->getRightHalf());
+            BOOLEAN touchesShell = faceSet.contains(leftFaceRef) ||
+                faceSet.contains(rightFaceRef);
             if ( !touchesShell ) {
                 continue;
             }
-            shellEdges.add(edge);
-            if ( leftFace == NULL || rightFace == NULL ||
-                 !faceSet.contains(leftFace) ||
-                 !faceSet.contains(rightFace) ) {
+            shellEdges.add(edgeRef);
+            if ( leftFaceRef == NULL || rightFaceRef == NULL ||
+                 !faceSet.contains(leftFaceRef) ||
+                 !faceSet.contains(rightFaceRef) ) {
                 closed = FALSE;
             }
-            collectVertex(edge->leftHalf, shellVertices);
-            collectVertex(edge->rightHalf, shellVertices);
+            collectVertex(edgeRef->getLeftHalf(), shellVertices);
+            collectVertex(edgeRef->getRightHalf(), shellVertices);
         }
 
         int chi = (int)shellVertices.size() - (int)shellEdges.size() +
@@ -243,12 +255,12 @@ PolyhedralBoundedSolidTopologySummary::PolyhedralBoundedSolidTopologySummary(
 }
 
 PolyhedralBoundedSolidTopologySummary PolyhedralBoundedSolidTopologySummary::from(
-    PolyhedralBoundedSolid* solid)
+    PolyhedralBoundedSolid* solidRef)
 {
-    if ( solid == NULL ) {
+    if ( solidRef == NULL ) {
         throw IllegalArgumentException("solid must not be null");
     }
-    return PolyhedralBoundedSolidTopologySummary(solid);
+    return PolyhedralBoundedSolidTopologySummary(solidRef);
 }
 
 int PolyhedralBoundedSolidTopologySummary::getFaceCount() const { return faceCount; }

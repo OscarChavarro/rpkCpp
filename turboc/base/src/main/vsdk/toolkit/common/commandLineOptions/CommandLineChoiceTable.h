@@ -21,14 +21,16 @@ class CommandLineChoiceTable {
     enum { DESCRIPTION_UNDER_NAME_INDENT = 4 };
 
     CommandLineChoiceTable();
-    static void appendDescription(StringBuilder &out, const char *description, int column, int wrapColumn);
+    /// BORROW: `descriptionRef`: valid during the call; never deleted here.
+    static void appendDescription(StringBuilder &out, const char *descriptionRef, int column, int wrapColumn);
 
   public:
+    /// BORROW: `choicesRef`: valid during the call; never deleted here.
     static void append(
         StringBuilder &out,
         const String &indent,
         BOOLEAN markdown,
-        const CommandLineChoice *choices,
+        const CommandLineChoice *choicesRef,
         int choiceCount);
 };
 

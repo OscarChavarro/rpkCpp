@@ -1,17 +1,17 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/commandLineOptions/StringOption.h"
 
-StringOption::StringOption(const char *name, const char *valueName, const char *description, const char *defaultValue):
-    CommandLineOption(name, 1, valueName, description),
-    withDefault(defaultValue != NULL),
-    defaultValue(defaultValue == NULL ? "" : defaultValue),
-    value(defaultValue == NULL ? "" : defaultValue)
+StringOption::StringOption(const char *nameRef, const char *valueNameRef, const char *descriptionRef, const char *defaultValueRef):
+    CommandLineOption(nameRef, 1, valueNameRef, descriptionRef),
+    withDefault(defaultValueRef != NULL),
+    defaultValue(defaultValueRef == NULL ? "" : defaultValueRef),
+    value(defaultValueRef == NULL ? "" : defaultValueRef)
 {
 }
 
 BOOLEAN
-StringOption::parseValues(const String *values, CommandLineDiagnostics & /*diagnostics*/) {
-    value = values[0];
+StringOption::parseValues(const String *valuesRef, CommandLineDiagnostics & /*diagnostics*/) {
+    value = valuesRef[0];
     return TRUE;
 }
 

@@ -16,11 +16,12 @@ public:
     Checks the fundamental half-edge consistency expected from the graph and
     identification structure described in [MANT1988].10.2.1 and
     [MANT1988].10.2.2.
-    @param solid solid to check
+    @param solidRef solid to check
     @return true when every edge is used exactly by two half-edges of closed
     loops
     */
-    static BOOLEAN validateTopologicalIntegrity(PolyhedralBoundedSolid* solid);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static BOOLEAN validateTopologicalIntegrity(PolyhedralBoundedSolid* solidRef);
 
     /**
     Back-pointer invariants of the half-edge structure ([MANT1988] Sec.
@@ -32,10 +33,11 @@ public:
       loop, that is the loop's edge-less half-edge).
     Validation never repairs them: see
     {@link PolyhedralBoundedSolidRepair#remakeEmanatingHalfEdgeReferences}.
-    @return true when all hold; violations are appended to `msg`.
+    @return true when all hold; violations are appended to `msgRef`.
     */
-    static BOOLEAN validateBackPointers(PolyhedralBoundedSolid* solid,
-        String* msg);
+    /// BORROW: `solidRef`, `msgRef`: valid during the call; never deleted here.
+    static BOOLEAN validateBackPointers(PolyhedralBoundedSolid* solidRef,
+        String* msgRef);
 
 private:
     _PolyhedralBoundedSolidTopologicalValidator();

@@ -10,10 +10,10 @@ ProjectedAreaAccumulator::~ProjectedAreaAccumulator() {
 
 void
 ProjectedAreaAccumulator::apply(
-    GalerkinElement *galerkinElement,
+    GalerkinElement *galerkinElementRef,
     const GalerkinState * /*galerkinState*/,
     double epsilon) {
-    totalProjectedArea += ClusterTraversalStrategy::srfcPrjctAreaTSmplPnt(galerkinElement, epsilon);
+    totalProjectedArea += ClusterTraversalStrategy::srfcPrjctAreaTSmplPnt(galerkinElementRef, epsilon);
 }
 
 double

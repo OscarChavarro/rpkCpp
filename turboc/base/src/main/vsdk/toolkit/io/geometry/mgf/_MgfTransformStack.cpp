@@ -25,12 +25,13 @@ _MgfTransformStack::push(_MgfTransformContext *transform) {
 
 void
 _MgfTransformStack::pop() {
+    /// OWN: context taken out of the stack; deleted in this function.
     _MgfTransformContext *popped = current;
     current = popped->getPrevious();
     delete popped;
 }
 
 int
-_MgfTransformStack::argumentCountFor(const _MgfTransformContext *transform) {
-    return transform == NULL ? 0 : transform->getArgumentCount();
+_MgfTransformStack::argumentCountFor(const _MgfTransformContext *transformRef) {
+    return transformRef == NULL ? 0 : transformRef->getArgumentCount();
 }

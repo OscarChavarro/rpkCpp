@@ -6,12 +6,21 @@ class Entity;
 
 // Identity is borrowed; transforms are owned snapshots from child to parent and back.
 class RayInstanceStep {
-public:
-    const Entity* instance;
+private:
+    /// BORROW: instance of the scene; valid while the scene lives; never deleted here.
+    const Entity* instanceRef;
     Matrix4x4d childToParent;
     Matrix4x4d parentToChild;
+
+public:
     RayInstanceStep();
-    RayInstanceStep(const Entity* instance, const Matrix4x4d& childToParent,
+    /// BORROW: `instanceRef`: kept in attribute `instanceRef` (see its owner); never deleted here.
+    RayInstanceStep(const Entity* instanceRef, const Matrix4x4d& childToParent,
         const Matrix4x4d& parentToChild);
+
+    /// BORROW (return): attribute `instanceRef`; never deleted by the caller.
+    const Entity *getInstance() const { return instanceRef; }
+    const Matrix4x4d &getChildToParent() const { return childToParent; }
+    const Matrix4x4d &getParentToChild() const { return parentToChild; }
 };
 #endif

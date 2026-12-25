@@ -38,21 +38,27 @@ public:
     setConstraints(FALSE,FALSE,FALSE);
   }
 
-  _ConstrainedTriangulationFaceBase2(VertexHandle v0,
-                                     VertexHandle v1,
-                                     VertexHandle v2)
-    : _TriangulationFaceBase2(v0,v1,v2)
+  /// ARENA: `v0Ref`, `v1Ref`, `v2Ref`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
+  _ConstrainedTriangulationFaceBase2(VertexHandle v0Ref,
+                                     VertexHandle v1Ref,
+                                     VertexHandle v2Ref)
+    : _TriangulationFaceBase2(v0Ref,v1Ref,v2Ref)
   {
     setConstraints(FALSE,FALSE,FALSE);
   }
 
-  _ConstrainedTriangulationFaceBase2(VertexHandle v0,
-                                     VertexHandle v1,
-                                     VertexHandle v2,
-                                     FaceHandle n0,
-                                     FaceHandle n1,
-                                     FaceHandle n2)
-    : _TriangulationFaceBase2(v0,v1,v2,n0,n1,n2)
+  /// ARENA: `v0Ref`, `v1Ref`, `v2Ref`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
+  /// ARENA: `n0Ref`, `n1Ref`, `n2Ref`: face of the `_CompactContainer` of the triangulation; valid
+  /// until it is erased.
+  _ConstrainedTriangulationFaceBase2(VertexHandle v0Ref,
+                                     VertexHandle v1Ref,
+                                     VertexHandle v2Ref,
+                                     FaceHandle n0Ref,
+                                     FaceHandle n1Ref,
+                                     FaceHandle n2Ref)
+    : _TriangulationFaceBase2(v0Ref,v1Ref,v2Ref,n0Ref,n1Ref,n2Ref)
   {
     setConstraints(FALSE,FALSE,FALSE);
   }

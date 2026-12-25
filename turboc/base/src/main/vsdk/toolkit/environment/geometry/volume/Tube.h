@@ -106,11 +106,12 @@ private:
     Calculates the parts of the line `origin + t * direction` (for every t)
     inside the tube, in increasing order. Empty intervals are discarded, so a
     line tangent to the tube has none.
-    @param out receives up to two intervals
+    @param outRef receives up to two intervals
     @return number of intervals
     */
+    /// BORROW: `outRef`: valid during the call; never deleted here.
     int computeInteriorIntervals(const Vector3Dd& origin,
-        const Vector3Dd& direction, Interval out[2]) const;
+        const Vector3Dd& direction, Interval outRef[2]) const;
 
     /**
     @return the parameter where the line crosses the washer (the plane z = 0
@@ -120,18 +121,20 @@ private:
 
     /**
     First point of the surface of the tube hit by a ray, after `minT`.
-    @param surface one-element output holder receiving the surface hit
+    @param surfaceRef one-element output holder receiving the surface hit
     @return the parameter of the hit, or NaN if there is none
     */
-    double firstSurfaceHit(const Ray& ray, double minT, int surface[1]) const;
+    /// BORROW: `surfaceRef`: valid during the call; never deleted here.
+    double firstSurfaceHit(const Ray& ray, double minT, int surfaceRef[1]) const;
 
     /**
     @return the surface of the tube nearest to a point of its boundary
     */
     int surfaceAt(const Vector3Dd& p, const Vector3Dd& rayDirection) const;
 
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
     void fillSurfaceData(const Ray& ray, double t, int surface,
-        RayHit* outData) const;
+        RayHit* outDataRef) const;
 
     /**
     C++ port note: Java returns null when the query and the ray can be
@@ -148,13 +151,15 @@ private:
     both loops, is extruded `height` units along +Z. A washer is just the
     lamina.
     */
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid(int nsides);
 
     /**
     @return the id of the face among `candidateFaceIds` that has both
     vertices on one of its loops, or 0 if there is none
     */
-    static int findFaceWithVertices(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static int findFaceWithVertices(PolyhedralBoundedSolid* solidRef,
         const ArrayList<int>& candidateFaceIds, int vertexId1,
         int vertexId2);
 
@@ -162,11 +167,13 @@ private:
     Splits both faces of a washer lamina into quadrilaterals (see
     `createWasherLamina`).
     */
-    static void splitWasherIntoQuadrilaterals(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    static void splitWasherIntoQuadrilaterals(PolyhedralBoundedSolid* solidRef,
         int n);
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     Tube(double internalRadius, double externalRadius, double height);
@@ -185,6 +192,7 @@ public:
     */
     BOOLEAN isWasher() const;
 
+    /// OWN (return): new object; the caller deletes it.
     virtual Geometry* copyGeometry() const;
 
     //= Classic ray intersection interface ===============================
@@ -196,24 +204,29 @@ public:
     @return a new ray with the distance to the hit (owned by the caller), or
     null if the ray does not hit current Tube
     */
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef) const;
 
     /**
     Check the general interface contract in superclass method
     Geometry.doExtraInformation.
     */
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const;
 
     //= Ray crossing and classification interface ========================
 
     virtual RayCrossingSupport::Value emitRayCrossings(const Ray& ray,
         const RayCrossingQuery& query, RayCrossingSink& sink) const;
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value queryFirstHit(const Ray& ray,
-        const RayCrossingQuery& query, RayHit* result,
-        RayBoundary* boundary = NULL) const;
+        const RayCrossingQuery& query, RayHit* resultRef,
+        RayBoundary* boundaryRef = NULL) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray,
-        const RayBoundary& boundary, RayHit* hit) const;
+        const RayBoundary& boundary, RayHit* hitRef) const;
 
     /**
     Classifies the ray against the interior of the tube, following the
@@ -245,6 +258,7 @@ public:
 
     /** Finite bounds: |x|,|y| <= externalRadius and 0 <= z <= height. */
     virtual void getBounds(GeometryBounds& result) const;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 
     //= Boundary representation ==========================================
@@ -253,6 +267,8 @@ public:
     @return a new boundary representation of the tube with the default
     divisions, owned by the caller
     */
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid();
 
     /**
@@ -260,6 +276,7 @@ public:
     approximating the circles (at least 3)
     @return the boundary representation of the tube, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(
         int circumferenceDivisions);
 
@@ -304,18 +321,20 @@ public:
     @return the lamina (owned by the caller); face 1 is the one facing +Z
     (it is the one to sweep)
     */
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* createWasherLamina(double ri, double re,
         double h, int n, BOOLEAN withQuadrilaterals = FALSE);
 
     /**
-    Splits face `faceId` of `solid`, a single loop polygon, into a fan of
+    Splits face `faceId` of `solidRef`, a single loop polygon, into a fan of
     triangles towards a new vertex at `center` (`smev` from the first vertex
     of the loop, then `mef` around it). The face keeps one of the triangles
     and the others get new face ids, in the order of the loop.
     @return the id of the new center vertex, or 0 if the face does not
     exist or is not a polygon of at least three vertices
     */
-    static int splitFaceIntoFan(PolyhedralBoundedSolid* solid, int faceId,
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    static int splitFaceIntoFan(PolyhedralBoundedSolid* solidRef, int faceId,
         const Vector3Dd& center);
 };
 

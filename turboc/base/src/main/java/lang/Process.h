@@ -24,12 +24,16 @@ class Process {
     @return the standard output of the process (an empty stream when it
     is not redirected to a pipe)
     */
+    /// BORROW (return): stream inside this process; valid while it lives; never deleted by the
+    /// caller.
     virtual InputStream *getInputStream() = 0;
 
     /**
     @return the standard input of the process (a stream that discards
     its bytes when it is not redirected to a pipe)
     */
+    /// BORROW (return): stream inside this process; valid while it lives; never deleted by the
+    /// caller.
     virtual OutputStream *getOutputStream() = 0;
 
     /**

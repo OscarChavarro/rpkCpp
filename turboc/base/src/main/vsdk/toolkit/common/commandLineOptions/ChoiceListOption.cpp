@@ -5,13 +5,13 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineChoiceTable.h"
 
 ChoiceListOption::ChoiceListOption(
-    const char *name,
-    const char *valueName,
-    const char *description,
-    const CommandLineChoice *choices,
+    const char *nameRef,
+    const char *valueNameRef,
+    const char *descriptionRef,
+    const CommandLineChoice *choicesRef,
     int choiceCount):
-    CommandLineOption(name, 1, valueName, description),
-    choices(choices),
+    CommandLineOption(nameRef, 1, valueNameRef, descriptionRef),
+    choicesRef(choicesRef),
     choiceCount(choiceCount),
     values()
 {
@@ -20,7 +20,7 @@ ChoiceListOption::ChoiceListOption(
 int
 ChoiceListOption::findChoice(const String &name) const {
     for ( int i = 0; i < choiceCount; i++ ) {
-        if ( name.equals(choices[i].name) ) {
+        if ( name.equals(choicesRef[i].getName()) ) {
             return i;
         }
     }
@@ -28,9 +28,9 @@ ChoiceListOption::findChoice(const String &name) const {
 }
 
 BOOLEAN
-ChoiceListOption::parseValues(const String *texts, CommandLineDiagnostics &diagnostics) {
+ChoiceListOption::parseValues(const String *textsRef, CommandLineDiagnostics &diagnostics) {
     ArrayList<int> parsed;
-    const String &text = texts[0];
+    const String &text = textsRef[0];
     int begin = 0;
     while ( begin <= text.length() ) {
         int comma = text.indexOf(',', begin);
@@ -48,16 +48,16 @@ ChoiceListOption::parseValues(const String *texts, CommandLineDiagnostics &diagn
                 if ( i > 0 ) {
                     problem.append(", ");
                 }
-                problem.append(choices[i].name);
+                problem.append(choicesRef[i].getName());
             }
             reportValueError(diagnostics, problem.toString());
             return FALSE;
         }
-        if ( parsed.contains(choices[index].value) ) {
+        if ( parsed.contains(choicesRef[index].getValue()) ) {
             reportValueError(diagnostics, String("'") + name + "' is given twice");
             return FALSE;
         }
-        parsed.add(choices[index].value);
+        parsed.add(choicesRef[index].getValue());
         begin = comma + 1;
     }
     values = parsed;
@@ -95,8 +95,8 @@ ChoiceListOption::appendCurrentValue(StringBuilder &out) const {
             out.append(',');
         }
         for ( int j = 0; j < choiceCount; j++ ) {
-            if ( choices[j].value == values.get(i) ) {
-                out.append(choices[j].name);
+            if ( choicesRef[j].getValue() == values.get(i) ) {
+                out.append(choicesRef[j].getName());
                 break;
             }
         }
@@ -105,5 +105,5 @@ ChoiceListOption::appendCurrentValue(StringBuilder &out) const {
 
 void
 ChoiceListOption::appendHelpDetails(StringBuilder &out, const String &indent, BOOLEAN markdown) const {
-    CommandLineChoiceTable::append(out, indent, markdown, choices, choiceCount);
+    CommandLineChoiceTable::append(out, indent, markdown, choicesRef, choiceCount);
 }

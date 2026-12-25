@@ -14,10 +14,10 @@ PolygonTriangulation::PolygonTriangulation(const Polygon2D& polygon)
     , triangleEdgeSegments()
     , triangleEdgeBoundaries()
 {
-    for (long int i = 0; i < polygon.loops.size(); ++i) {
-        const ArrayList<Vertex2D>& loop = polygon.loops.get(i)->vertices;
+    for (long int i = 0; i < polygon.getLoops().size(); ++i) {
+        const ArrayList<Vertex2D>& loop = polygon.getLoops().get(i)->getVertices();
         for (long int j = 0; j < loop.size(); ++j) {
-            vertices.add(Vector2Dd(loop.get(j).x, loop.get(j).y));
+            vertices.add(Vector2Dd(loop.get(j).getX(), loop.get(j).getY()));
         }
     }
     inputVertexCount = vertices.size();
@@ -134,7 +134,7 @@ PolygonTriangulation::computeSignedArea(long int triangleIndex) const
     const Vector2Dd& a = getTriangleVertex(triangleIndex, 0);
     const Vector2Dd& b = getTriangleVertex(triangleIndex, 1);
     const Vector2Dd& c = getTriangleVertex(triangleIndex, 2);
-    return ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) / 2.0;
+    return ((b.x() - a.x()) * (c.y() - a.y()) - (b.y() - a.y()) * (c.x() - a.x())) / 2.0;
 }
 
 int

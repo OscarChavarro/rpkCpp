@@ -159,8 +159,8 @@ Returns true a component was chosen, false if absorbed
     }
 
     if (ok) {
-      newNode.pdfFromPrev *= pdfChoice[0]!;
-      newNode.accUsedComponents = thisNode.accUsedComponents | thisNode.usedComponents;
+      newNode.setPdfFromPrev(newNode.getPdfFromPrev() * pdfChoice[0]!);
+      newNode.setAccUsedComponents(thisNode.getAccUsedComponents() | thisNode.getUsedComponents());
     }
 
     return ok;
@@ -236,8 +236,8 @@ The Fresnel sampler works as follows:
     if (reflective) {
       if ((flags & ScatteringComponent.REFLECTION_SPECULAR) !== 0) {
         F = 1.0;
-        reflectedDir = ScatteringFrame.idealReflection(thisNode.inDirT, thisNode.normal);
-        cosI = thisNode.normal.dotProduct(thisNode.inDirF);
+        reflectedDir = ScatteringFrame.idealReflection(thisNode.getInDirT(), thisNode.getNormal());
+        cosI = thisNode.getNormal().dotProduct(thisNode.getInDirF());
         if (cosI < 0) {
           VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "fresnelSample", "cosI < 0");
         }
@@ -248,20 +248,20 @@ The Fresnel sampler works as follows:
     }
     else {
       refractedDir = ScatteringFrame.idealRefraction(
-        thisNode.inDirT, thisNode.normal, ncIn, ncOut, tir);
+        thisNode.getInDirT(), thisNode.getNormal(), ncIn, ncOut, tir);
 
       if (!tir[0]) {
-        reflectedDir = ScatteringFrame.idealReflection(thisNode.inDirT, thisNode.normal);
+        reflectedDir = ScatteringFrame.idealReflection(thisNode.getInDirT(), thisNode.getNormal());
       }
 
-      cosI = thisNode.normal.dotProduct(thisNode.inDirF);
+      cosI = thisNode.getNormal().dotProduct(thisNode.getInDirF());
 
       if (cosI < 0) {
         VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "fresnelSample", "cosI < 0");
       }
 
       if (!tir[0]) {
-        cost = -thisNode.normal.dotProduct(refractedDir);
+        cost = -thisNode.getNormal().dotProduct(refractedDir);
 
         if (cost < 0) {
           VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "fresnelSample", "cost < 0");
@@ -356,27 +356,27 @@ The Fresnel sampler works as follows:
     PhotonMapSampler.DetermineRayType(thisNode, newNode, dir);
 
     if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0]!, epsilon)) {
-      thisNode.rayType = PathRayType.STOPS;
+      thisNode.setRayType(PathRayType.STOPS);
       return false;
     }
 
     if (doCosInverse[0]) {
-      const cosB = globalThis.Math.abs(newNode.hit.getNormal().dotProduct(newNode.inDirT));
-      thisNode.bsdfEval.scaleInverse(cosB, scatteringColor);
+      const cosB = globalThis.Math.abs(newNode.hit.getNormal().dotProduct(newNode.getInDirT()));
+      thisNode.getBsdfEval().scaleInverse(cosB, scatteringColor);
     }
     else {
-      thisNode.bsdfEval.set(scatteringColor.red, scatteringColor.green, scatteringColor.blue);
+      thisNode.getBsdfEval().set(scatteringColor.getRed(), scatteringColor.getGreen(), scatteringColor.getBlue());
     }
 
     if (this.computeFromNextPdf && prevNode !== null) {
       VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "FresnelSampler", "FromNextPdf not supported");
     }
 
-    if (thisNode.rayType === PathRayType.REFLECTS) {
-      thisNode.usedComponents = ScatteringComponent.REFLECTION_SPECULAR;
+    if (thisNode.getRayType() === PathRayType.REFLECTS) {
+      thisNode.setUsedComponents(ScatteringComponent.REFLECTION_SPECULAR);
     }
     else {
-      thisNode.usedComponents = ScatteringComponent.TRANSMISSION_SPECULAR;
+      thisNode.setUsedComponents(ScatteringComponent.TRANSMISSION_SPECULAR);
     }
 
     return true;
@@ -401,7 +401,7 @@ The Fresnel sampler works as follows:
 
     if (this.photonMap === null) {
       ok = super.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, epsilon, false, flags);
-      thisNode.usedComponents = flags;
+      thisNode.setUsedComponents(flags);
       return ok;
     }
 
@@ -428,7 +428,7 @@ The Fresnel sampler works as follows:
     let glossyExponent: number;
 
     if (dChosen[0]) {
-      coord.setFromZAxis(thisNode.normal, epsilon);
+      coord.setFromZAxis(thisNode.getNormal(), epsilon);
       glossyExponent = 1;
       flags = ScatteringComponent.REFLECTION_DIFFUSE;
     }
@@ -456,8 +456,8 @@ The Fresnel sampler works as follows:
     );
 
     if (ok) {
-      newNode.pdfFromPrev *= pdfChoice[0]! * photonMapPdf;
-      thisNode.usedComponents = flags;
+      newNode.setPdfFromPrev(newNode.getPdfFromPrev() * (pdfChoice[0]! * photonMapPdf));
+      thisNode.setUsedComponents(flags);
     }
 
     return ok;

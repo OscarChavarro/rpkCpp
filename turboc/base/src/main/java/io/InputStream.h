@@ -11,11 +11,13 @@ class InputStream {
     subclasses that are not described have the class of their superclass.
     */
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
     BOOLEAN instanceOf(const Class &type) const;
 
     virtual int read() = 0;
-    virtual int read(unsigned char *buffer, int offset, int length) = 0;
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    virtual int read(unsigned char *bufferRef, int offset, int length) = 0;
     virtual void close() = 0;
     virtual void dispose();
     virtual ~InputStream();

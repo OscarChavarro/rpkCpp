@@ -83,7 +83,7 @@ standard triangle), and (u',v') the result of "up-transforming" (u,v).
         for (let k = 0; k < cr.getNumberOfNodes(); k++) {
           let up = new Vector2Dd(cr.getU(k), cr.getV(k));
           up = upxfm.transformPoint(up);
-          x += cr.getWeight(k) * parentBasis.function![a]!(up.x, up.y) * childBasis.function![b]!(cr.getU(k), cr.getV(k));
+          x += cr.getWeight(k) * parentBasis.function![a]!(up.x(), up.y()) * childBasis.function![b]!(cr.getU(k), cr.getV(k));
         }
         filter[a]![b] = x;
       }

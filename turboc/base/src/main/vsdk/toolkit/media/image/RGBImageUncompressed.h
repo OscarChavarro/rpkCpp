@@ -35,8 +35,10 @@ private:
     int ySize;
     int rowStride;
 #if defined(TURBO_C_286_ENABLED)
+    /// OWN: deleted in `RGBImageUncompressed::detach`.
     Protected286ModeRgbImage* dosImage;
 #elif defined(TURBO_C_8086_REAL_MODE_ENABLED)
+    /// OWN: deleted in `RGBImageUncompressed::detach`.
     XmsRgbImage* dosImage;
 #endif
 
@@ -44,6 +46,7 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     RGBImageUncompressed();
@@ -53,38 +56,51 @@ public:
 
     virtual int getSizeInBytes() const;
     /** Also moves the pixels the image holds to the new allocator */
-    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this image; never
+    /// deleted here.
+    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef);
 
     virtual BOOLEAN init(int width, int height);
 
     virtual BOOLEAN initNoFill(int width, int height);
 
     void putPixel(int x, int y, char r, char g, char b);
-    void putPixel(int x, int y, const RGBPixel* p);
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    void putPixel(int x, int y, const RGBPixel* pRef);
 
-    virtual void putPixelRgb(int x, int y, RGBPixel* p);
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    virtual void putPixelRgb(int x, int y, RGBPixel* pRef);
 
+    /// OWN (return): new object; the caller deletes it.
     RGBPixel* getPixel(int x, int y) const;
 
+    /// OWN (return): new object; the caller deletes it.
     virtual RGBPixel* getPixelRgb(int x, int y) const;
 
-    virtual void getPixelRgb(int x, int y, RGBPixel* p) const;
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    virtual void getPixelRgb(int x, int y, RGBPixel* pRef) const;
 
     virtual int getXSize() const;
 
     virtual int getYSize() const;
 
+    /// OWN (return): new array, or null when it is empty; the caller releases it with `delete[]`.
     char* getRawImage() const;
 
     // The pixels themselves (no copy), in the order of `getRawImage`: to read
     // or modify the image without copying it. Null if not initialized, or if
     // the pixels are kept out of the program memory (DOS images).
+    /// BORROW (return): storage of this object, or null; valid until it changes its size or ends;
+    /// never deleted by the caller.
     char* getRawImageDirectBuffer();
 
-    void setRawImage(int xSize, int ySize, char* data);
+    /// BORROW: `dataRef`: valid during the call; never deleted here.
+    void setRawImage(int xSize, int ySize, char* dataRef);
 
+    /// OWN (return): new object; the caller deletes it.
     RGBImageUncompressed* clone() const;
 
+    /// OWN (return): new object; the caller deletes it.
     RGBAImageUncompressed* cloneToRgba() const;
 
     virtual void dispose();

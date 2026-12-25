@@ -30,10 +30,10 @@ _SubsegmentClusters(_ConstrainedMesh& tr)
 
 long
 _SubsegmentClusters::Cluster::
-indexOf(const VertexHandle v) const
+indexOf(const VertexHandle vRef) const
 {
   for(long i = 0; i < members.size(); ++i) {
-    if(members.get(i).vertex == v)
+    if(members.get(i).getVertex() == vRef)
       return i;
   }
   return -1;
@@ -41,13 +41,13 @@ indexOf(const VertexHandle v) const
 
 void
 _SubsegmentClusters::Cluster::
-setReduced(const VertexHandle v, const BOOLEAN b)
+setReduced(const VertexHandle vRef, const BOOLEAN b)
 {
-  const long i = indexOf(v);
+  const long i = indexOf(vRef);
   if(i < 0)
-    members.add(Member(v, b));
+    members.add(Member(vRef, b));
   else
-    members.get(i).reduced = b;
+    members.get(i).setReduced(b);
 }
 
 BOOLEAN
@@ -55,7 +55,7 @@ _SubsegmentClusters::Cluster::
 areAllMembersReduced() const
 {
   for(long i = 0; i < members.size(); ++i) {
-    if(!members.get(i).reduced)
+    if(!members.get(i).isReduced())
       return FALSE;
   }
   return TRUE;
@@ -76,52 +76,51 @@ createClusters()
 
 void
 _SubsegmentClusters::
-updateCluster(Cluster& c, long it, VertexHandle va,
-              VertexHandle vb, VertexHandle vm, BOOLEAN reduction)
+updateCluster(Cluster& c, long it, VertexHandle vaRef,
+              VertexHandle vbRef, VertexHandle vmRef, BOOLEAN reduction)
 {
-  clusterMap.get(va).remove(it);
+  clusterMap.get(vaRef).remove(it);
 
-  const long vbIndex = c.indexOf(vb);
+  const long vbIndex = c.indexOf(vbRef);
   if(vbIndex >= 0)
-    c.members.remove(vbIndex);
-  c.setReduced(vm, reduction);
+    c.getMembers().remove(vbIndex);
+  c.setReduced(vmRef, reduction);
 
   if(!reduction) {
-    for(long i = 0; i < c.members.size(); ++i)
-      c.members.get(i).reduced = FALSE;
+    for(long i = 0; i < c.getMembers().size(); ++i)
+      c.getMembers().get(i).setReduced(FALSE);
   }
 
-  if(vb==c.smallestAngle.first)
-    c.smallestAngle.first = vm;
-  if(vb==c.smallestAngle.second)
-    c.smallestAngle.second = vm;
+  if(vbRef==c.getSmallestAngle().getFirst())
+    c.getSmallestAngle().setFirst(vmRef);
+  if(vbRef==c.getSmallestAngle().getSecond())
+    c.getSmallestAngle().setSecond(vmRef);
 
-  double l = _PlanarConstructions::squaredDistance(va->point(),vm->point());
-  if(l<c.minimumSquaredLength)
-    c.minimumSquaredLength = l;
+  double l = _PlanarConstructions::squaredDistance(vaRef->point(),vmRef->point());
+  if(l<c.getMinimumSquaredLength())
+    c.setMinimumSquaredLength(l);
 
   if(!c.isReduced() && c.areAllMembersReduced())
-    c.reduced = TRUE;
+    c.setReduced(TRUE);
 
   // "Because all the subsegments in the cluster have the same length, r_min depends upon the
   // smallest angle in the subsegment cluster" (section [SHEW2000].6). It is half of the distance
   // between the ends of the two edges that form that angle.
   if(c.isReduced())
-    c.squaredRmin =
-        _PlanarConstructions::squaredDistance(c.smallestAngle.first->point(), c.smallestAngle.second->point()) / 4;
-  clusterMap.get(va).add(c);
+    c.setSquaredRmin(_PlanarConstructions::squaredDistance(c.getSmallestAngle().getFirst()->point(), c.getSmallestAngle().getSecond()->point()) / 4);
+  clusterMap.get(vaRef).add(c);
 }
 
 BOOLEAN
 _SubsegmentClusters::
-getCluster(VertexHandle va, VertexHandle vb, Cluster& c,
+getCluster(VertexHandle vaRef, VertexHandle vbRef, Cluster& c,
            long& it)
 {
-  const ClusterList& clusters = clusterMap.get(va);
+  const ClusterList& clusters = clusterMap.get(vaRef);
 
   for(it = 0; it < clusters.size(); ++it)
     {
-      if(clusters.get(it).indexOf(vb) >= 0) {
+      if(clusters.get(it).indexOf(vbRef) >= 0) {
         c = clusters.get(it);
         return TRUE;
       }
@@ -138,11 +137,11 @@ getCluster(VertexHandle va, VertexHandle vb, Cluster& c,
  */
 void
 _SubsegmentClusters::
-createClustersOfVertex(const VertexHandle v)
+createClustersOfVertex(const VertexHandle vRef)
 {
   _IsEdgeConstrained test(triangulation);
 
-  ConstrainedEdgeCirculator begin(triangulation.incidentEdges(v),test);
+  ConstrainedEdgeCirculator begin(triangulation.incidentEdges(vRef),test);
 
   // This circulator represents all constrained edges around the
   // vertex v. An edge [v,v'] is represented by the vertex v'.
@@ -157,7 +156,7 @@ createClustersOfVertex(const VertexHandle v)
   BOOLEAN inACluster = FALSE;
   do
     {
-      if(isSmallAngle(target(current)->point(), v->point(),
+      if(isSmallAngle(target(current)->point(), vRef->point(),
                       target(next)->point()))
         {
           if(!inACluster)
@@ -172,7 +171,7 @@ createClustersOfVertex(const VertexHandle v)
           {
             // at this point, current is the end of a cluster and
             // clusterBegin is its beginning
-            constructCluster(v, clusterBegin, current, Cluster());
+            constructCluster(vRef, clusterBegin, current, Cluster());
             inACluster = FALSE;
           }
       }
@@ -183,14 +182,14 @@ createClustersOfVertex(const VertexHandle v)
     {
       Cluster c;
       long it;
-      if(getCluster(v, target(begin), c, it))
+      if(getCluster(vRef, target(begin), c, it))
         {
           // get the cluster and erase it from the clusters map
-          clusterMap.get(v).remove(it);
-          constructCluster(v, clusterBegin, begin, c);
+          clusterMap.get(vRef).remove(it);
+          constructCluster(vRef, clusterBegin, begin, c);
         }
       else
-        constructCluster(v, clusterBegin, current, Cluster());
+        constructCluster(vRef, clusterBegin, current, Cluster());
     }
 }
 
@@ -201,32 +200,31 @@ createClustersOfVertex(const VertexHandle v)
  */
 void
 _SubsegmentClusters::
-constructCluster(VertexHandle v,
+constructCluster(VertexHandle vRef,
                  const ConstrainedEdgeCirculator& begin,
                  const ConstrainedEdgeCirculator& end,
                  Cluster c)
 {
-  if(c.members.isEmpty())
+  if(c.getMembers().isEmpty())
     {
-      c.reduced = FALSE;
+      c.setReduced(FALSE);
       // c.squaredRmin is not initialized because
       // reduced=false!
-      c.minimumSquaredLength =
-        _PlanarConstructions::squaredDistance(v->point(), target(begin)->point());
+      c.setMinimumSquaredLength(_PlanarConstructions::squaredDistance(vRef->point(), target(begin)->point()));
       ConstrainedEdgeCirculator second(begin);
       ++second;
-      c.smallestAngle.first = target(begin);
-      c.smallestAngle.second = target(second);
+      c.getSmallestAngle().setFirst(target(begin));
+      c.getSmallestAngle().setSecond(target(second));
     }
 
   const BOOLEAN allEdgesInCluster = (begin == end); // tell if all incident edges
                                               // are in the cluster
-  const Point& vp = v->point();
+  const Point& vp = vRef->point();
 
   double greatestCosine =
-    squaredCosineOfAngleTimes4(c.smallestAngle.first->point(),
-                               v->point(),
-                               c.smallestAngle.second->point());
+    squaredCosineOfAngleTimes4(c.getSmallestAngle().getFirst()->point(),
+                               vRef->point(),
+                               c.getSmallestAngle().getSecond()->point());
 
   BOOLEAN oneFullLoopIsNeeded = allEdgesInCluster;
 
@@ -238,20 +236,19 @@ constructCluster(VertexHandle v,
     c.setReduced(target(circ), FALSE);
     double l = _PlanarConstructions::squaredDistance(vp,
                                         target(circ)->point());
-    c.minimumSquaredLength =
-      c.minimumSquaredLength < l ? c.minimumSquaredLength : l;
+    c.setMinimumSquaredLength(c.getMinimumSquaredLength() < l ? c.getMinimumSquaredLength() : l);
 
     if(circ!=end || oneFullLoopIsNeeded)
     {
       double cosine =
         squaredCosineOfAngleTimes4(target(circ)->point(),
-                                   v->point(),
+                                   vRef->point(),
                                    target(next)->point());
       if(cosine>greatestCosine)
       {
         greatestCosine = cosine;
-        c.smallestAngle.first = target(circ);
-        c.smallestAngle.second = target(next);
+        c.getSmallestAngle().setFirst(target(circ));
+        c.getSmallestAngle().setSecond(target(next));
       }
     }
 
@@ -264,7 +261,7 @@ constructCluster(VertexHandle v,
     ++next;
   }
 
-  clusterMap.get(v).add(c);
+  clusterMap.get(vRef).add(c);
 }
 
 /**

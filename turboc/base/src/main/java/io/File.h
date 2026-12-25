@@ -12,17 +12,21 @@ class File {
   private:
 String path;
 
+/// BORROW: `rawPathRef`: valid during the call; never deleted here.
 static BOOLEAN
-isValidPath(const char *rawPath);
+isValidPath(const char *rawPathRef);
 
+/// BORROW: `rawPathRef`, `modeRef`, `errorCodeRef`: valid during the call; never deleted here.
 static BOOLEAN
-canOpenWithMode(const char *rawPath, const char *mode, int *errorCode = NULL);
+canOpenWithMode(const char *rawPathRef, const char *modeRef, int *errorCodeRef = NULL);
 
+/// BORROW: `rawPathRef`: valid during the call; never deleted here.
 static BOOLEAN
-isDirectoryByReadProbe(const char *rawPath);
+isDirectoryByReadProbe(const char *rawPathRef);
 
   public:
-explicit File(const char *path);
+/// BORROW: `pathRef`: valid during the call; never deleted here.
+explicit File(const char *pathRef);
 explicit File(const String &path);
 ~File();
 

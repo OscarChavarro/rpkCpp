@@ -70,31 +70,31 @@ export class SimpleRaytracingPathNode extends PathVertex {
       return;
     }
 
-    out.printf("Path node at depth %d\n", this.depth);
+    out.printf("Path node at depth %d\n", this.getDepth());
     out.printf("Pos : ");
     Vector3DPrinter.print(this.hit.getPoint(), out);
     out.printf("\n");
     out.printf("Norm: ");
-    Vector3DPrinter.print(this.normal, out);
+    Vector3DPrinter.print(this.getNormal(), out);
     out.printf("\n");
     if (this.previousNode !== null) {
       out.printf("InF: ");
-      Vector3DPrinter.print(this.inDirF, out);
+      Vector3DPrinter.print(this.getInDirF(), out);
       out.printf("\n");
-      out.printf("Cos in  %f\n", this.normal.dotProduct(this.inDirF));
+      out.printf("Cos in  %f\n", this.getNormal().dotProduct(this.getInDirF()));
       const patch = this.hit.getPatch();
       if (patch !== null) {
-        out.printf("GCos in %f\n", patch.getNormal().dotProduct(this.inDirF));
+        out.printf("GCos in %f\n", patch.getNormal().dotProduct(this.getInDirF()));
       }
     }
     if (this.nextNode !== null) {
       out.printf("OutF: ");
-      Vector3DPrinter.print(this.nextNode.inDirT, out);
+      Vector3DPrinter.print(this.nextNode.getInDirT(), out);
       out.printf("\n");
-      out.printf("Cos out %f\n", this.normal.dotProduct(this.nextNode.inDirT));
+      out.printf("Cos out %f\n", this.getNormal().dotProduct(this.nextNode.getInDirT()));
       const patch = this.hit.getPatch();
       if (patch !== null) {
-        out.printf("GCos out %f\n", patch.getNormal().dotProduct(this.nextNode.inDirT));
+        out.printf("GCos out %f\n", patch.getNormal().dotProduct(this.nextNode.getInDirT()));
       }
     }
   }
@@ -106,7 +106,7 @@ export class SimpleRaytracingPathNode extends PathVertex {
     let matchedNode: SimpleRaytracingPathNode | null = null;
 
     while (tmpNode !== null && backHits > 0) {
-      switch (tmpNode.rayType) {
+      switch (tmpNode.getRayType()) {
         case PathRayType.ENTERS: {
           const hitPatch = tmpNode.hit.getPatch();
           const hitBsdf = hitPatch !== null ? hitPatch.material : null;
@@ -162,7 +162,7 @@ export class SimpleRaytracingPathNode extends PathVertex {
       return;
     }
 
-    this.normal = this.hit.getNormal();
+    this.setNormal(this.hit.getNormal());
 
     this.useBsdf = patch.material;
 
@@ -175,6 +175,6 @@ export class SimpleRaytracingPathNode extends PathVertex {
   }
 
   public ends(): boolean {
-    return this.rayType === PathRayType.STOPS || this.rayType === PathRayType.ENVIRONMENT;
+    return this.getRayType() === PathRayType.STOPS || this.getRayType() === PathRayType.ENVIRONMENT;
   }
 }

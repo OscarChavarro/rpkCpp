@@ -38,8 +38,9 @@
 #define FILE_83_OUTSIDE_TABLE -2
 
 /** Index in the table of the child of node named [name, name + length) */
+/// BORROW: `nameRef`: valid during the call; never deleted here.
 static int
-find83Child(int node, const char *name, int length) {
+find83Child(int node, const char *nameRef, int length) {
     for ( int i = 0; i < FILE_NAMES_83_COUNT; i++ ) {
         if ( fileNames83Parent[i] == node &&
              strncmp(fileNames83Long(i), name, length) == 0 &&
@@ -52,127 +53,138 @@ find83Child(int node, const char *name, int length) {
 
 /** Appends [name, name + length) cut to 8.3 as DOS does: up to 8
 characters before the first dot and up to 3 after it */
+/// BORROW: `outRef`: can be returned to the caller; never deleted here.
+/// BORROW: `nameRef`: valid during the call; never deleted here.
+/// BORROW (return): parameter `outRef`; never deleted by the caller.
 static char *
-append83Cut(char *out, const char *name, int length) {
+append83Cut(char *outRef, const char *nameRef, int length) {
     int i = 0;
     int count = 0;
-    for ( ; i < length && name[i] != '.'; i++ ) {
+    for ( ; i < length && nameRef[i] != '.'; i++ ) {
         if ( count < 8 ) {
-            *out++ = name[i];
+            *outRef++ = nameRef[i];
             count++;
         }
     }
     if ( i < length ) {
-        *out++ = '.';
+        *outRef++ = '.';
         i++;
-        for ( count = 0; i < length && name[i] != '.' && count < 3; count++ ) {
-            *out++ = name[i++];
+        for ( count = 0; i < length && nameRef[i] != '.' && count < 3; count++ ) {
+            *outRef++ = nameRef[i++];
         }
     }
-    return out;
+    return outRef;
 }
 
 /** Writes in out (with room for 13 characters per name of the path) the
 path with 8.3 names, returning the table index of its last name (or a
 FILE_83_* value) */
+/// BORROW: `pathRef`: valid during the call; never deleted here.
+/// BORROW: `outRef`: buffer of the caller, written during the call; never deleted here.
 static int
-convertTo83(const char *path, char *out) {
+convertTo83(const char *pathRef, char *outRef) {
     int node = FILE_83_UNKNOWN_FOLDER;
-    const int length = (int)strlen(path);
+    const int length = (int)strlen(pathRef);
     int start = 0;
     while ( start <= length ) {
         int end = start;
-        while ( end < length && path[end] != '/' && path[end] != '\\' ) {
+        while ( end < length && pathRef[end] != '/' && pathRef[end] != '\\' ) {
             end++;
         }
-        const char *name = path + start;
+        /// BORROW: parameter `pathRef`; valid in this function; never deleted here.
+        const char *nameRef = pathRef + start;
         const int size = end - start;
-        if ( size == 2 && name[0] == '.' && name[1] == '.' ) {
+        if ( size == 2 && nameRef[0] == '.' && nameRef[1] == '.' ) {
             node = node >= 0 ? fileNames83Parent[node] : FILE_83_UNKNOWN_FOLDER;
-            memcpy(out, name, size);
-            out += size;
-        } else if ( size == 0 || (size == 1 && name[0] == '.') ||
-                    memchr(name, ':', size) != NULL ) {
+            memcpy(outRef, nameRef, size);
+            outRef += size;
+        } else if ( size == 0 || (size == 1 && nameRef[0] == '.') ||
+                    memchr(nameRef, ':', size) != NULL ) {
             // Root, drive, current folder or repeated separator
             if ( start == 0 && size != 1 ) {
                 node = FILE_83_UNKNOWN_FOLDER;
             }
-            memcpy(out, name, size);
-            out += size;
+            memcpy(outRef, nameRef, size);
+            outRef += size;
         } else {
             int index = -1;
             if ( node != FILE_83_OUTSIDE_TABLE ) {
-                index = find83Child(node, name, size);
+                index = find83Child(node, nameRef, size);
             }
             if ( index >= 0 ) {
-                strcpy(out, fileNames83Short(index));
-                out += strlen(out);
+                strcpy(outRef, fileNames83Short(index));
+                outRef += strlen(outRef);
                 node = index;
             } else {
-                out = append83Cut(out, name, size);
+                outRef = append83Cut(outRef, nameRef, size);
                 node = FILE_83_OUTSIDE_TABLE;
             }
         }
         if ( end < length ) {
-            *out++ = path[end];
+            *outRef++ = pathRef[end];
         }
         start = end + 1;
     }
-    *out = '\0';
+    *outRef = '\0';
     return node;
 }
 
 /** DOS names have any case */
+/// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
 static BOOLEAN
-equalsIgnoringCase(const char *a, const char *b) {
-    for ( ; *a != '\0' && toupper(*a) == toupper(*b); a++, b++ ) {
+equalsIgnoringCase(const char *aRef, const char *bRef) {
+    for ( ; *aRef != '\0' && toupper(*aRef) == toupper(*bRef); aRef++, bRef++ ) {
     }
-    return toupper(*a) == toupper(*b);
+    return toupper(*aRef) == toupper(*bRef);
 }
 
 /** Buffer for convertTo83 */
+/// BORROW: `pathRef`: valid during the call; never deleted here.
+/// OWN (return): new object; the caller deletes it.
 static char *
-new83Buffer(const char *path) {
-    return new char[13 * (strlen(path) + 1) + 1];
+new83Buffer(const char *pathRef) {
+    return new char[13 * (strlen(pathRef) + 1) + 1];
 }
 #endif
 
 BOOLEAN
-File::isValidPath(const char *rawPath) {
-    return rawPath != NULL && rawPath[0] != '\0';
+File::isValidPath(const char *rawPathRef) {
+    return rawPathRef != NULL && rawPathRef[0] != '\0';
 }
 
 BOOLEAN
-File::canOpenWithMode(const char *rawPath, const char *mode, int *errorCode) {
+File::canOpenWithMode(const char *rawPathRef, const char *modeRef, int *errorCodeRef) {
     errno = 0;
-    FILE *probe = fopen(rawPath, mode);
-    if ( probe == NULL ) {
-        if ( errorCode != NULL ) {
-            *errorCode = errno;
+    /// BORROW: result of `fopen`; valid in this function; never deleted here.
+    FILE *probeRef = fopen(rawPathRef, modeRef);
+    if ( probeRef == NULL ) {
+        if ( errorCodeRef != NULL ) {
+            *errorCodeRef = errno;
         }
         return FALSE;
     }
-    fclose(probe);
-    if ( errorCode != NULL ) {
-        *errorCode = 0;
+    fclose(probeRef);
+    if ( errorCodeRef != NULL ) {
+        *errorCodeRef = 0;
     }
     return TRUE;
 }
 
 BOOLEAN
-File::isDirectoryByReadProbe(const char *rawPath) {
+File::isDirectoryByReadProbe(const char *rawPathRef) {
     int openError = 0;
-    if ( canOpenWithMode(rawPath, "rb", &openError) ) {
+    if ( canOpenWithMode(rawPathRef, "rb", &openError) ) {
         errno = 0;
-        FILE *probe = fopen(rawPath, "rb");
-        if ( probe == NULL ) {
+        /// BORROW: result of `fopen`; valid in this function; never deleted here.
+        FILE *probeRef = fopen(rawPathRef, "rb");
+        if ( probeRef == NULL ) {
             return FALSE;
         }
         unsigned char byteProbe = 0;
         errno = 0;
-        const size_t readCount = fread(&byteProbe, 1, 1, probe);
-        const BOOLEAN isDirectory = (readCount == 0) && (ferror(probe) != 0) && (errno == EISDIR);
-        fclose(probe);
+        const size_t readCount = fread(&byteProbe, 1, 1, probeRef);
+        const BOOLEAN isDirectory = (readCount == 0) && (ferror(probeRef) != 0) && (errno == EISDIR);
+        fclose(probeRef);
         return isDirectory;
     }
 
@@ -180,9 +192,10 @@ File::isDirectoryByReadProbe(const char *rawPath) {
         return TRUE;
     }
 
-    const size_t pathLength = strlen(rawPath);
+    const size_t pathLength = strlen(rawPathRef);
+    /// OWN: deleted in this function.
     char *slashPath = new char[pathLength + 2];
-    memcpy(slashPath, rawPath, pathLength);
+    memcpy(slashPath, rawPathRef, pathLength);
     slashPath[pathLength] = '/';
     slashPath[pathLength + 1] = '\0';
 
@@ -195,8 +208,8 @@ File::isDirectoryByReadProbe(const char *rawPath) {
     return slashError == EISDIR || slashError == EACCES || slashError == EPERM;
 }
 
-File::File(const char *path):
-    path(path)
+File::File(const char *pathRef):
+    path(pathRef)
 {
 }
 
@@ -208,6 +221,7 @@ File::File(const String &path):
 String
 File::toPlatformName(const String &standardName) {
 #ifdef VITRAL_WITH_83_NAMES
+    /// OWN: buffer of `new83Buffer`; deleted in this function.
     char *converted = new83Buffer(standardName.c_str());
     convertTo83(standardName.c_str(), converted);
     String platformName(converted);
@@ -270,30 +284,32 @@ File::getName() const {
 BOOLEAN
 File::exists() const {
     const String platformPath = toPlatformName(path);
-    const char *rawPath = platformPath.c_str();
-    if ( !isValidPath(rawPath) ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawPathRef = platformPath.c_str();
+    if ( !isValidPath(rawPathRef) ) {
         return FALSE;
     }
 
     int readError = 0;
-    if ( canOpenWithMode(rawPath, "rb", &readError) ) {
+    if ( canOpenWithMode(rawPathRef, "rb", &readError) ) {
         return TRUE;
     }
     if ( readError == EACCES || readError == EPERM || readError == EISDIR ) {
         return TRUE;
     }
-    return isDirectoryByReadProbe(rawPath);
+    return isDirectoryByReadProbe(rawPathRef);
 }
 
 BOOLEAN
 File::isDirectory() const {
     const String platformPath = toPlatformName(path);
-    const char *rawPath = platformPath.c_str();
-    if ( !isValidPath(rawPath) ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawPathRef = platformPath.c_str();
+    if ( !isValidPath(rawPathRef) ) {
         return FALSE;
     }
 
-    return isDirectoryByReadProbe(rawPath);
+    return isDirectoryByReadProbe(rawPathRef);
 }
 
 BOOLEAN
@@ -307,41 +323,45 @@ File::isFile() const {
 BOOLEAN
 File::canRead() const {
     const String platformPath = toPlatformName(path);
-    const char *rawPath = platformPath.c_str();
-    if ( !isValidPath(rawPath) ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawPathRef = platformPath.c_str();
+    if ( !isValidPath(rawPathRef) ) {
         return FALSE;
     }
     // As Java, the permission of the file or the directory, which must exist
-    return access(rawPath, R_OK) == 0;
+    return access(rawPathRef, R_OK) == 0;
 }
 
 BOOLEAN
 File::canWrite() const {
     const String platformPath = toPlatformName(path);
-    const char *rawPath = platformPath.c_str();
-    if ( !isValidPath(rawPath) ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawPathRef = platformPath.c_str();
+    if ( !isValidPath(rawPathRef) ) {
         return FALSE;
     }
     // As Java, the permission of the file or the directory, which must
     // exist. Opening it to append would create it, and fails on a directory
-    return access(rawPath, W_OK) == 0;
+    return access(rawPathRef, W_OK) == 0;
 }
 
 BOOLEAN
 File::mkdirs() const {
     const String platformPath = toPlatformName(path);
-    const char *rawPath = platformPath.c_str();
-    if ( !isValidPath(rawPath) ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawPathRef = platformPath.c_str();
+    if ( !isValidPath(rawPathRef) ) {
         return FALSE;
     }
 
-    if ( isDirectoryByReadProbe(rawPath) ) {
+    if ( isDirectoryByReadProbe(rawPathRef) ) {
         return TRUE;
     }
 
-    const size_t len = strlen(rawPath);
+    const size_t len = strlen(rawPathRef);
+    /// OWN: deleted in this function.
     char *tmp = new char[len + 1];
-    memcpy(tmp, rawPath, len + 1);
+    memcpy(tmp, rawPathRef, len + 1);
 
     for ( size_t i = 1; i < len; i++ ) {
         if ( tmp[i] == '/' ) {
@@ -355,7 +375,7 @@ File::mkdirs() const {
     const BOOLEAN created = (mkdir(tmp, 0775) == 0);
     delete[] tmp;
 
-    return created || isDirectoryByReadProbe(rawPath);
+    return created || isDirectoryByReadProbe(rawPathRef);
 }
 
 BOOLEAN
@@ -374,23 +394,27 @@ ArrayList<String>
 File::list() const {
     ArrayList<String> names;
     const String platformPath = toPlatformName(path);
-    const char *rawPath = platformPath.c_str();
-    if ( !isValidPath(rawPath) ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawPathRef = platformPath.c_str();
+    if ( !isValidPath(rawPathRef) ) {
         return names;
     }
 #ifdef VITRAL_WITH_83_NAMES
+    /// OWN: buffer of `new83Buffer`; deleted in this function.
     char *converted = new83Buffer(path.c_str());
     const int folderNode = convertTo83(path.c_str(), converted);
     delete[] converted;
 #endif
     // Turbo C++ declares opendir(char *)
-    DIR *dir = opendir((char *)rawPath);
-    if ( dir == NULL ) {
+    /// BORROW: result of `opendir`; valid in this function; never deleted here.
+    DIR *dirRef = opendir((char *)rawPathRef);
+    if ( dirRef == NULL ) {
         return names;
     }
-    struct dirent *entry;
-    while ( (entry = readdir(dir)) != NULL ) {
-        if ( strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0 ) {
+    /// BORROW: result of `readdir`; valid in this function; never deleted here.
+    struct dirent *entryRef;
+    while ( (entryRef = readdir(dirRef)) != NULL ) {
+        if ( strcmp(entryRef->d_name, ".") == 0 || strcmp(entryRef->d_name, "..") == 0 ) {
             continue;
         }
 #ifdef VITRAL_WITH_83_NAMES
@@ -399,7 +423,7 @@ File::list() const {
         if ( folderNode >= 0 ) {
             for ( int i = 0; i < FILE_NAMES_83_COUNT && index < 0; i++ ) {
                 if ( fileNames83Parent[i] == folderNode &&
-                     equalsIgnoringCase(fileNames83Short(i), entry->d_name) ) {
+                     equalsIgnoringCase(fileNames83Short(i), entryRef->d_name) ) {
                     index = i;
                 }
             }
@@ -409,9 +433,9 @@ File::list() const {
             continue;
         }
 #endif
-        names.add(String(entry->d_name));
+        names.add(String(entryRef->d_name));
     }
-    closedir(dir);
+    closedir(dirRef);
     return names;
 }
 
@@ -423,6 +447,7 @@ File::listFiles() const {
     const BOOLEAN needsSlash = base.length() > 0 && base.charAt(base.length() - 1) != '/';
     for ( long int i = 0; i < names.size(); i++ ) {
         size_t total = strlen(base.c_str()) + strlen(names.get(i).c_str()) + 2;
+        /// OWN: deleted in this function.
         char *full = new char[total];
         snprintf(full, total, "%s%s%s", base.c_str(), needsSlash ? "/" : "", names.get(i).c_str());
         files.add(new File(full));

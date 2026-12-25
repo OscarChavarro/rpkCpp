@@ -39,36 +39,46 @@
 class _CircleTestCriterion : public _EncroachmentCriterion
 {
 public:
-  /** Whether the edge (`fh`, `i`) is encroached. */
+  /** Whether the edge (`fhRef`, `i`) is encroached. */
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   virtual BOOLEAN isEncroached(const _ConstrainedMesh& tr,
-                               const FaceHandle& fh,
+                               const FaceHandle& fhRef,
                                const int i) const;
 
-  /** The same test for the edge (`va`, `vb`). */
+  /** The same test for the edge (`vaRef`, `vbRef`). */
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
   virtual BOOLEAN isEncroached(const _ConstrainedMesh& tr,
-                               const VertexHandle& va,
-                               const VertexHandle& vb) const;
+                               const VertexHandle& vaRef,
+                               const VertexHandle& vbRef) const;
 
 private:
   /** Private function that computes the two vertex vi and mvi that are
       one each side of the edge (fh, i) (vi is in fh and mvi is in
       fh->neighbor(i)) and return true if one of them is infinite.
   */
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA: `viRef`, `mviRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
   BOOLEAN
   findOppositeVertices(const _ConstrainedMesh& tr,
-                       const FaceHandle& fh,
+                       const FaceHandle& fhRef,
                        const int i,
-                       VertexHandle& vi,
-                       VertexHandle& mvi) const;
+                       VertexHandle& viRef,
+                       VertexHandle& mviRef) const;
 
   /** Private function that returns true if the vertex vs is outside the
       oriented circle passing through vp, vq and vr.
   */
+  /// ARENA: `vpRef`, `vqRef`, `vrRef`, `vsRef`: vertex of the `_CompactContainer` of the
+  /// triangulation; valid until it is erased.
   BOOLEAN
-  isOutsideOfCircle(const VertexHandle& vp,
-                    const VertexHandle& vq,
-                    const VertexHandle& vr,
-                    const VertexHandle& vs) const;
+  isOutsideOfCircle(const VertexHandle& vpRef,
+                    const VertexHandle& vqRef,
+                    const VertexHandle& vrRef,
+                    const VertexHandle& vsRef) const;
 };
 
 #endif // CGAL_CIRCLE_TEST_CRITERION_H

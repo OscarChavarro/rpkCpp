@@ -52,10 +52,11 @@ _ConstrainedDelaunayTriangulation2::
 getConflictsAndBoundary(const Point& p,
                         ListFaces& faces,
                         ListEdges& boundary,
-                        FaceHandle start) const {
+                        FaceHandle startRef) const {
   int li;
   LocateType lt;
-  FaceHandle fh = locate(p,lt,li, start);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fhRef = locate(p,lt,li, startRef);
   switch(lt) {
   case _Triangulation2::OUTSIDE_AFFINE_HULL:
   case _Triangulation2::VERTEX:
@@ -63,35 +64,36 @@ getConflictsAndBoundary(const Point& p,
   case _Triangulation2::FACE:
   case _Triangulation2::EDGE:
   case _Triangulation2::OUTSIDE_CONVEX_HULL:
-    faces.add(fh);
-    propagateConflicts(p,fh,0,faces,boundary);
-    propagateConflicts(p,fh,1,faces,boundary);
-    propagateConflicts(p,fh,2,faces,boundary);
+    faces.add(fhRef);
+    propagateConflicts(p,fhRef,0,faces,boundary);
+    propagateConflicts(p,fhRef,1,faces,boundary);
+    propagateConflicts(p,fhRef,2,faces,boundary);
   }
 }
 
 void
 _ConstrainedDelaunayTriangulation2::
 nonRecursivePropagateConflicts(const Point  &p,
-                               FaceHandle fh,
+                               FaceHandle fhRef,
                                int i,
                                ListFaces& faces,
                                ListEdges& boundary)  const
 {
   ArrayDeque<Edge> stack;
-  stack.push(Edge(fh, i));
+  stack.push(Edge(fhRef, i));
   while(!stack.isEmpty()) {
     const Edge edge = stack.pop();
-    fh = edge.first;
-    i = edge.second;
-    const FaceHandle fn = fh->neighbor(i);
-    if ( fh->isConstrained(i) || ! testConflict(p,fn)) {
-      boundary.add(Edge(fn, fn->index(fh)));
+    fhRef = edge.getFirst();
+    i = edge.getSecond();
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    const FaceHandle fnRef = fhRef->neighbor(i);
+    if ( fhRef->isConstrained(i) || ! testConflict(p,fnRef)) {
+      boundary.add(Edge(fnRef, fnRef->index(fhRef)));
     } else {
-      faces.add(fn);
-      int j = fn->index(fh);
-      stack.push(Edge(fn, cw(j)));
-      stack.push(Edge(fn,ccw(j)));
+      faces.add(fnRef);
+      int j = fnRef->index(fhRef);
+      stack.push(Edge(fnRef, cw(j)));
+      stack.push(Edge(fnRef,ccw(j)));
     }
   }
 }
@@ -99,34 +101,35 @@ nonRecursivePropagateConflicts(const Point  &p,
 void
 _ConstrainedDelaunayTriangulation2::
 propagateConflicts(const Point  &p,
-                    FaceHandle fh,
+                    FaceHandle fhRef,
                     int i,
                     ListFaces& faces,
                     ListEdges& boundary,
                     int depth)  const
 {
   if ( depth==100) {
-    nonRecursivePropagateConflicts(p,fh,i,faces,boundary);
+    nonRecursivePropagateConflicts(p,fhRef,i,faces,boundary);
     return;
   }
-  FaceHandle fn = fh->neighbor(i);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fnRef = fhRef->neighbor(i);
 
-  if ( fh->isConstrained(i) || ! testConflict(p,fn)) {
-    boundary.add(Edge(fn, fn->index(fh)));
+  if ( fhRef->isConstrained(i) || ! testConflict(p,fnRef)) {
+    boundary.add(Edge(fnRef, fnRef->index(fhRef)));
   } else {
-    faces.add(fn);
-    int j = fn->index(fh);
-    propagateConflicts(p,fn,ccw(j),faces,boundary,depth+1);
-    propagateConflicts(p,fn,cw(j),faces,boundary,depth+1);
+    faces.add(fnRef);
+    int j = fnRef->index(fhRef);
+    propagateConflicts(p,fnRef,ccw(j),faces,boundary,depth+1);
+    propagateConflicts(p,fnRef,cw(j),faces,boundary,depth+1);
   }
 }
 
 _ConstrainedDelaunayTriangulation2::PositionedEdge
 _ConstrainedDelaunayTriangulation2::
-canonicalEdge(FaceHandle f, int i) const
+canonicalEdge(FaceHandle fRef, int i) const
 {
-  const Edge edge(f, i);
-  const Edge mirroredEdge(f->neighbor(i), mirrorIndex(f, i));
+  const Edge edge(fRef, i);
+  const Edge mirroredEdge(fRef->neighbor(i), mirrorIndex(fRef, i));
   const PositionedEdge e(edge);
   const PositionedEdge mirrored(mirroredEdge);
   if(e.compareTo(mirrored) < 0)
@@ -143,7 +146,9 @@ optimizeLocally(ListEdges & edges) {
   // edges contains all edges of the input triangulation that need to be
   // flipped (plus possibly others)
   int i, indf, indn;
-  FaceHandle ni = NULL, f = NULL;
+  /// ARENA: `niRef`, `fRef`: face of the `_CompactContainer` of the triangulation; valid until it
+  /// is erased.
+  FaceHandle niRef = NULL, fRef = NULL;
 
   TreeSet<_ConstrainedDelaunayTriangulation2::PositionedEdge> edgeSet;
 
@@ -151,47 +156,47 @@ optimizeLocally(ListEdges & edges) {
 
   // initialization of the set of edges to be flip
   for (long k = 0; k < edges.size(); ++k) {
-    f=edges.get(k).first;
-    i=edges.get(k).second;
-    if (isFlippable(f,i)) {
-      edgeSet.add(canonicalEdge(f,i));
+    fRef=edges.get(k).getFirst();
+    i=edges.get(k).getSecond();
+    if (isFlippable(fRef,i)) {
+      edgeSet.add(canonicalEdge(fRef,i));
     }
   }
 
   // flip edges and updates the set of edges to be flipped
   while (!edgeSet.isEmpty()) {
-    f=edgeSet.first().edge.first;
-    indf=edgeSet.first().edge.second;
+    fRef=edgeSet.first().getEdge().getFirst();
+    indf=edgeSet.first().getEdge().getSecond();
 
     // erase from edgeSet the 4 edges of the wing of the edge to be
     // flipped (the first one), i.e. the edges of the faces f and
     // f->neighbor(indf) that are distinct from the edge to be flipped
 
-    ni = f->neighbor(indf);
-    indn=mirrorIndex(f,indf);
-    edgeSet.remove(PositionedEdge(Edge(f,indf)));
-    e[0]= Edge(f,cw(indf));
-    e[1]= Edge(f,ccw(indf));
-    e[2]= Edge(ni,cw(indn));
-    e[3]= Edge(ni,ccw(indn));
+    niRef = fRef->neighbor(indf);
+    indn=mirrorIndex(fRef,indf);
+    edgeSet.remove(PositionedEdge(Edge(fRef,indf)));
+    e[0]= Edge(fRef,cw(indf));
+    e[1]= Edge(fRef,ccw(indf));
+    e[2]= Edge(niRef,cw(indn));
+    e[3]= Edge(niRef,ccw(indn));
 
     for(i=0;i<4;i++) {
-      edgeSet.remove(canonicalEdge(e[i].first,e[i].second));
+      edgeSet.remove(canonicalEdge(e[i].getFirst(),e[i].getSecond()));
     }
 
     // here is the flip
-    flip(f, indf);
+    flip(fRef, indf);
 
     //insert in edgeSet the 4 edges of the wing of the edge that
     //have been flipped
-    e[0]= Edge(f,indf);
-    e[1]= Edge(f,cw(indf));
-    e[2]= Edge(ni,indn);
-    e[3]= Edge(ni,cw(indn));
+    e[0]= Edge(fRef,indf);
+    e[1]= Edge(fRef,cw(indf));
+    e[2]= Edge(niRef,indn);
+    e[3]= Edge(niRef,cw(indn));
 
     for(i=0;i<4;i++) {
-      if (isFlippable(e[i].first,e[i].second)) {
-        edgeSet.add(canonicalEdge(e[i].first,e[i].second));
+      if (isFlippable(e[i].getFirst(),e[i].getSecond())) {
+        edgeSet.add(canonicalEdge(e[i].getFirst(),e[i].getSecond()));
       }
     }
   }
@@ -212,13 +217,14 @@ optimizeLocally(ListEdges & edges) {
  */
 BOOLEAN
 _ConstrainedDelaunayTriangulation2::
-isFlippable(FaceHandle f, int i, BOOLEAN perturb) const
+isFlippable(FaceHandle fRef, int i, BOOLEAN perturb) const
   // determines if edge (f,i) can be flipped
 {
-  FaceHandle ni = f->neighbor(i);
-  if (isInfinite(f) || isInfinite(ni)) return FALSE;
-  if (f->isConstrained(i)) return FALSE;
-  return (sideOfOrientedCircle(ni, f->vertex(i)->point(), perturb)
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle niRef = fRef->neighbor(i);
+  if (isInfinite(fRef) || isInfinite(niRef)) return FALSE;
+  if (fRef->isConstrained(i)) return FALSE;
+  return (sideOfOrientedCircle(niRef, fRef->vertex(i)->point(), perturb)
                                         == ON_POSITIVE_SIDE);
 }
 
@@ -228,42 +234,47 @@ isFlippable(FaceHandle f, int i, BOOLEAN perturb) const
  */
 void
 _ConstrainedDelaunayTriangulation2::
-flip (FaceHandle f, int i)
+flip (FaceHandle fRef, int i)
 {
-  FaceHandle g = f->neighbor(i);
-  int j = mirrorIndex(f,i);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle gRef = fRef->neighbor(i);
+  int j = mirrorIndex(fRef,i);
 
   // save wings neighbors to be able to restore constraint status
-  FaceHandle f1 = f->neighbor(cw(i));
-  int i1 = mirrorIndex(f,cw(i));
-  FaceHandle f2 = f->neighbor(ccw(i));
-  int i2 = mirrorIndex(f,ccw(i));
-  FaceHandle f3 = g->neighbor(cw(j));
-  int i3 = mirrorIndex(g,cw(j));
-  FaceHandle f4 = g->neighbor(ccw(j));
-  int i4 = mirrorIndex(g,ccw(j));
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle f1Ref = fRef->neighbor(cw(i));
+  int i1 = mirrorIndex(fRef,cw(i));
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle f2Ref = fRef->neighbor(ccw(i));
+  int i2 = mirrorIndex(fRef,ccw(i));
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle f3Ref = gRef->neighbor(cw(j));
+  int i3 = mirrorIndex(gRef,cw(j));
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle f4Ref = gRef->neighbor(ccw(j));
+  int i4 = mirrorIndex(gRef,ccw(j));
 
   // The following precondition prevents the test suit
   // of triangulation to work on constrained Delaunay triangulation
-  dataStructure.flip(f, i);
+  dataStructure.flip(fRef, i);
 
   // restore constraint status
-  f->setConstraint(f->index(g), FALSE);
-  g->setConstraint(g->index(f), FALSE);
-  f1->neighbor(i1)->setConstraint(mirrorIndex(f1,i1),
-                                   f1->isConstrained(i1));
-  f2->neighbor(i2)->setConstraint(mirrorIndex(f2,i2),
-                                   f2->isConstrained(i2));
-  f3->neighbor(i3)->setConstraint(mirrorIndex(f3,i3),
-                                   f3->isConstrained(i3));
-  f4->neighbor(i4)->setConstraint(mirrorIndex(f4,i4),
-                                   f4->isConstrained(i4));
+  fRef->setConstraint(fRef->index(gRef), FALSE);
+  gRef->setConstraint(gRef->index(fRef), FALSE);
+  f1Ref->neighbor(i1)->setConstraint(mirrorIndex(f1Ref,i1),
+                                   f1Ref->isConstrained(i1));
+  f2Ref->neighbor(i2)->setConstraint(mirrorIndex(f2Ref,i2),
+                                   f2Ref->isConstrained(i2));
+  f3Ref->neighbor(i3)->setConstraint(mirrorIndex(f3Ref,i3),
+                                   f3Ref->isConstrained(i3));
+  f4Ref->neighbor(i4)->setConstraint(mirrorIndex(f4Ref,i4),
+                                   f4Ref->isConstrained(i4));
   return;
 }
 
 /**
  * Restores the Delaunay property after the insertion of a vertex, following the incremental
- * algorithm of section [GUIB1985].10.1. The edges that are opposite to the new vertex X = `va` are
+ * algorithm of section [GUIB1985].10.1. The edges that are opposite to the new vertex X = `vaRef` are
  * the "suspect" ones. Each of them is tested, and when one is flipped, the two edges behind it
  * become suspect (figure [GUIB1985].26). Once there are no suspect edges left, all the edges pass
  * the circle test (lemma 10.4 of section [GUIB1985].10.1).
@@ -275,42 +286,47 @@ flip (FaceHandle f, int i)
  */
 void
 _ConstrainedDelaunayTriangulation2::
-flipAround(VertexHandle va)
+flipAround(VertexHandle vaRef)
   // makes the triangles incident to vertex va Delaunay using flips
 {
   if (dimension() <= 1) return;
-  FaceHandle f=va->face();
-  FaceHandle next = NULL;
-  FaceHandle start(f);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fRef=vaRef->face();
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle nextRef = NULL;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle startRef(fRef);
   int i;
   do {
-    i = f->index(va); // FRAGILE : DIM 1
-    next = f->neighbor(ccw(i));  // turns ccw around a
-    flipSuspectEdge(f,i);
-    f=next;
-  } while(next != start);
+    i = fRef->index(vaRef); // FRAGILE : DIM 1
+    nextRef = fRef->neighbor(ccw(i));  // turns ccw around a
+    flipSuspectEdge(fRef,i);
+    fRef=nextRef;
+  } while(nextRef != startRef);
 }
 
 /** The same as `flipSuspectEdge`, with a stack of suspect edges for the deep recursions. */
 void
 _ConstrainedDelaunayTriangulation2::
-flipSuspectEdgesWithStack(FaceHandle f , int i)
+flipSuspectEdgesWithStack(FaceHandle fRef , int i)
 {
   ArrayDeque<Edge> edges;
-  const VertexHandle vp = f->vertex(i);
-  edges.push(Edge(f,i));
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const VertexHandle vpRef = fRef->vertex(i);
+  edges.push(Edge(fRef,i));
 
   while(! edges.isEmpty()){
     const Edge e = edges.peekFirst();
-    f = e.first;
-    i = e.second;
+    fRef = e.getFirst();
+    i = e.getSecond();
 
-    FaceHandle ni = f->neighbor(i);
-    flip(f,i);
-    if ( !isFlippable(f,i) ) edges.pop();
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    FaceHandle niRef = fRef->neighbor(i);
+    flip(fRef,i);
+    if ( !isFlippable(fRef,i) ) edges.pop();
 
-    i = ni->index(vp);
-    if ( isFlippable(ni,i) ) edges.push( Edge(ni,i) );
+    i = niRef->index(vpRef);
+    if ( isFlippable(niRef,i) ) edges.push( Edge(niRef,i) );
   }
 }
 
@@ -320,20 +336,21 @@ flipSuspectEdgesWithStack(FaceHandle f , int i)
  */
 void
 _ConstrainedDelaunayTriangulation2::
-flipSuspectEdge(FaceHandle f,int i, int depth)
+flipSuspectEdge(FaceHandle fRef,int i, int depth)
 {
-  if (!isFlippable(f,i)) return;
+  if (!isFlippable(fRef,i)) return;
   int maxDepth = 100;
   if(depth==maxDepth){
-    flipSuspectEdgesWithStack(f,i);
+    flipSuspectEdgesWithStack(fRef,i);
     return;
   }
 
-  FaceHandle ni = f->neighbor(i);
-  flip(f, i); // flip for constrained triangulations
-  flipSuspectEdge(f,i, depth+1);
-  i = ni->index(f->vertex(i));
-  flipSuspectEdge(ni,i, depth+1);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle niRef = fRef->neighbor(i);
+  flip(fRef, i); // flip for constrained triangulations
+  flipSuspectEdge(fRef,i, depth+1);
+  i = niRef->index(fRef->vertex(i));
+  flipSuspectEdge(niRef,i, depth+1);
 }
 
 /**
@@ -343,19 +360,19 @@ flipSuspectEdge(FaceHandle f,int i, int depth)
  */
 BOOLEAN
 _ConstrainedDelaunayTriangulation2::
-testConflict(const Point& p, FaceHandle fh) const
+testConflict(const Point& p, FaceHandle fhRef) const
   // true if point P lies inside the circle circumscribing face fh
 {
   // return true  if P is inside the circumcircle of fh
   // if fh is infinite, return true when p is in the positive
   // halfspace or on the boundary and in the  finite edge of fh
-  _OrientedSide os = sideOfOrientedCircle(fh,p,TRUE);
+  _OrientedSide os = sideOfOrientedCircle(fhRef,p,TRUE);
   if (os == ON_POSITIVE_SIDE) return TRUE;
 
-  if (os == ON_ORIENTED_BOUNDARY && isInfinite(fh)) {
-    int i = fh->index(infiniteVertex());
-    return collinearBetween(fh->vertex(cw(i))->point(), p,
-                            fh->vertex(ccw(i))->point() );
+  if (os == ON_ORIENTED_BOUNDARY && isInfinite(fhRef)) {
+    int i = fhRef->index(infiniteVertex());
+    return collinearBetween(fhRef->vertex(cw(i))->point(), p,
+                            fhRef->vertex(ccw(i))->point() );
   }
 
   return FALSE;
@@ -363,45 +380,47 @@ testConflict(const Point& p, FaceHandle fh) const
 
 _ConstrainedDelaunayTriangulation2::VertexHandle
 _ConstrainedDelaunayTriangulation2::
-virtualInsert(const Point & a, FaceHandle start)
+virtualInsert(const Point & a, FaceHandle startRef)
   // virtual version of the insertion
 {
-  return insert(a,start);
+  return insert(a,startRef);
 }
 
 _ConstrainedDelaunayTriangulation2::VertexHandle
 _ConstrainedDelaunayTriangulation2::
 virtualInsert(const Point& a,
               LocateType lt,
-              FaceHandle loc,
+              FaceHandle locRef,
               int li )
 // virtual version of insert
 {
-  return insert(a,lt,loc,li);
+  return insert(a,lt,locRef,li);
 }
 
 _ConstrainedDelaunayTriangulation2::VertexHandle
 _ConstrainedDelaunayTriangulation2::
-insert(const Point & a, FaceHandle start)
+insert(const Point & a, FaceHandle startRef)
  // inserts a in the triangulation
 // constrained edges are updated
 // Delaunay property is restored
 {
-  VertexHandle va= _ConstrainedTriangulation2::insert(a, start);
-  flipAround(va);
-  return va;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vaRef= _ConstrainedTriangulation2::insert(a, startRef);
+  flipAround(vaRef);
+  return vaRef;
 }
 
 _ConstrainedDelaunayTriangulation2::VertexHandle
 _ConstrainedDelaunayTriangulation2::
-insert(const Point& a, LocateType lt, FaceHandle loc, int li)
+insert(const Point& a, LocateType lt, FaceHandle locRef, int li)
 // insert a point p, whose localization is known (lt, f, i)
 // constrained edges are updated
 // Delaunay property is restored
 {
-  VertexHandle va= _ConstrainedTriangulation2::insert(a,lt,loc,li);
-  flipAround(va);
-  return va;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vaRef= _ConstrainedTriangulation2::insert(a,lt,locRef,li);
+  flipAround(vaRef);
+  return vaRef;
 }
 
 /**
@@ -427,12 +446,12 @@ triangulateHole(ListFaces& intersectedFaces,
 
 void
 _ConstrainedDelaunayTriangulation2::
-remove(VertexHandle v)
+remove(VertexHandle vRef)
   // remove a vertex and updates the constrained edges of the new faces
   // precondition : there is no incident constraints
 {
-  if  (dimension() <= 1)    _ConstrainedTriangulation2::remove(v);
-  else  remove2D(v);
+  if  (dimension() <= 1)    _ConstrainedTriangulation2::remove(vRef);
+  else  remove2D(vRef);
   return;
 }
 
@@ -445,16 +464,16 @@ remove(VertexHandle v)
  */
 void
 _ConstrainedDelaunayTriangulation2::
-remove2D(VertexHandle v)
+remove2D(VertexHandle vRef)
 {
- if (testDimDown(v)) {  dataStructure.removeDimDown(v);  }
+ if (testDimDown(vRef)) {  dataStructure.removeDimDown(vRef);  }
   else {
     ListEdges hole;
     _DelaunayHoleFiller holeFiller(*this);
-    holeFiller.makeHole(v, hole);
+    holeFiller.makeHole(vRef, hole);
     holeFiller.fillHole(hole);
     updateConstraints(hole);
-    deleteVertex(v);
+    deleteVertex(vRef);
   }
   return;
 }

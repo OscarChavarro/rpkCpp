@@ -71,9 +71,9 @@ BOOLEAN RGBAImageCompressed::initCompressed(
     int width,
     int height,
     int compressionFormat_,
-    char* compressedData,
+    char* compressedDataRef,
     int dataSize) {
-    if (width <= 0 || height <= 0 || compressedData == NULL) {
+    if (width <= 0 || height <= 0 || compressedDataRef == NULL) {
         data = NULL;
         xSize = 0;
         ySize = 0;
@@ -99,7 +99,7 @@ BOOLEAN RGBAImageCompressed::initCompressed(
         delete[] data;
     }
     data = new char[dataSize];
-    memcpy(data, compressedData, dataSize);
+    memcpy(data, compressedDataRef, dataSize);
     return TRUE;
 }
 
@@ -107,9 +107,9 @@ void RGBAImageCompressed::setRawImage(
     int width,
     int height,
     int compressionFormat_,
-    char* compressedData,
+    char* compressedDataRef,
     int dataSize) {
-    initCompressed(width, height, compressionFormat_, compressedData, dataSize);
+    initCompressed(width, height, compressionFormat_, compressedDataRef, dataSize);
 }
 
 int RGBAImageCompressed::getCompressionFormat() const {
@@ -124,6 +124,7 @@ char* RGBAImageCompressed::getRawImage() const {
     if (data == NULL) {
         return NULL;
     }
+    /// OWN: returned to the caller.
     char* copy = new char[compressedDataSize];
     memcpy(copy, data, compressedDataSize);
     return copy;
@@ -133,8 +134,8 @@ const char* RGBAImageCompressed::getRawImageDirectBuffer() const {
     return data;
 }
 
-void RGBAImageCompressed::reportUnsupportedPixelAccess(const char* method) const {
-    fprintf(stderr, "FATAL_ERROR in %s: Pixel access is not implemented for RGBAImageCompressed.\n", method);
+void RGBAImageCompressed::reportUnsupportedPixelAccess(const char* methodRef) const {
+    fprintf(stderr, "FATAL_ERROR in %s: Pixel access is not implemented for RGBAImageCompressed.\n", methodRef);
 }
 
 void RGBAImageCompressed::putPixelRgb(int /*x*/, int /*y*/, RGBPixel* /*p*/) {
@@ -185,7 +186,8 @@ ArrayList<unsigned char> RGBAImageCompressed::decompressToRgba() const
 
     int width = xSize;
     int height = ySize;
-    const unsigned char* src = (const unsigned char*)(data);
+    /// BORROW: `data`; valid in this function; never deleted here.
+    const unsigned char* srcRef = (const unsigned char*)(data);
     long rgbaSize = (long)width * (long)height * 4L;
     long k;
     int by;
@@ -211,9 +213,9 @@ ArrayList<unsigned char> RGBAImageCompressed::decompressToRgba() const
                 : srcOffset + 8;
 
             // Decode the 4x4 colour block (DXT1 core)
-            long c0 = readUShort(src, colorOffset);
-            long c1 = readUShort(src, colorOffset + 2);
-            long lookup = readInt(src, colorOffset + 4);
+            long c0 = readUShort(srcRef, colorOffset);
+            long c1 = readUShort(srcRef, colorOffset + 2);
+            long lookup = readInt(srcRef, colorOffset + 4);
 
             int cr[4];
             int cg[4];
@@ -268,18 +270,18 @@ ArrayList<unsigned char> RGBAImageCompressed::decompressToRgba() const
                     else if ( fmt == COMPRESSION_DXT3 ) {
                         // 4-bit alpha per pixel packed in first 8 bytes
                         int alphaShift = (py * 4 + px) * 4;
-                        int alphaVal = (src[alphaOffset + alphaShift / 8] >>
+                        int alphaVal = (srcRef[alphaOffset + alphaShift / 8] >>
                             (alphaShift % 8)) & 0xF;
                         rgba.get(dstBase + 3) =
                             (unsigned char)((alphaVal << 4) | alphaVal);
                     }
                     else {
                         // DXT5: interpolated alpha
-                        int a0 = src[alphaOffset] & 0xFF;
-                        int a1 = src[alphaOffset + 1] & 0xFF;
+                        int a0 = srcRef[alphaOffset] & 0xFF;
+                        int a1 = srcRef[alphaOffset + 1] & 0xFF;
                         int aTable[8];
                         buildAlphaTable(a0, a1, aTable);
-                        int aIdx = readAlphaIndex(src, alphaOffset + 2,
+                        int aIdx = readAlphaIndex(srcRef, alphaOffset + 2,
                             py * 4 + px);
                         rgba.get(dstBase + 3) = (unsigned char)aTable[aIdx];
                     }
@@ -293,61 +295,61 @@ ArrayList<unsigned char> RGBAImageCompressed::decompressToRgba() const
     return rgba;
 }
 
-long RGBAImageCompressed::readUShort(const unsigned char* data, long offset)
+long RGBAImageCompressed::readUShort(const unsigned char* dataRef, long offset)
 {
-    return (long)(data[offset] & 0xFF) | ((long)(data[offset + 1] & 0xFF) << 8);
+    return (long)(dataRef[offset] & 0xFF) | ((long)(dataRef[offset + 1] & 0xFF) << 8);
 }
 
-long RGBAImageCompressed::readInt(const unsigned char* data, long offset)
+long RGBAImageCompressed::readInt(const unsigned char* dataRef, long offset)
 {
-    return (long)((unsigned long)(data[offset] & 0xFF)
-        | ((unsigned long)(data[offset + 1] & 0xFF) << 8)
-        | ((unsigned long)(data[offset + 2] & 0xFF) << 16)
-        | ((unsigned long)(data[offset + 3] & 0xFF) << 24));
+    return (long)((unsigned long)(dataRef[offset] & 0xFF)
+        | ((unsigned long)(dataRef[offset + 1] & 0xFF) << 8)
+        | ((unsigned long)(dataRef[offset + 2] & 0xFF) << 16)
+        | ((unsigned long)(dataRef[offset + 3] & 0xFF) << 24));
 }
 
 /** The 3 bit alpha index of the pixel, from the 6 bytes from offset, little
 endian */
-int RGBAImageCompressed::readAlphaIndex(const unsigned char* data,
+int RGBAImageCompressed::readAlphaIndex(const unsigned char* dataRef,
     long offset, int pixel)
 {
     int bit = 3 * pixel;
     int byteIndex = bit / 8;
-    unsigned int pair = (unsigned int)(data[offset + byteIndex] & 0xFF);
+    unsigned int pair = (unsigned int)(dataRef[offset + byteIndex] & 0xFF);
 
     if ( byteIndex + 1 < 6 ) {
-        pair |= (unsigned int)(data[offset + byteIndex + 1] & 0xFF) << 8;
+        pair |= (unsigned int)(dataRef[offset + byteIndex + 1] & 0xFF) << 8;
     }
     return (int)((pair >> (bit % 8)) & 0x7);
 }
 
-void RGBAImageCompressed::decodeRgb565(long packed, int r[4], int g[4],
-                                       int b[4], int index)
+void RGBAImageCompressed::decodeRgb565(long packed, int rRef[4], int gRef[4],
+                                       int bRef[4], int index)
 {
     // C++ port note: long products (31 * 255 overflows a 16 bit int)
-    r[index] = (int)(((packed >> 11) & 0x1FL) * 255L / 31L);
-    g[index] = (int)(((packed >> 5) & 0x3FL) * 255L / 63L);
-    b[index] = (int)((packed & 0x1FL) * 255L / 31L);
+    rRef[index] = (int)(((packed >> 11) & 0x1FL) * 255L / 31L);
+    gRef[index] = (int)(((packed >> 5) & 0x3FL) * 255L / 63L);
+    bRef[index] = (int)((packed & 0x1FL) * 255L / 31L);
 }
 
-void RGBAImageCompressed::buildAlphaTable(int a0, int a1, int outTable[8])
+void RGBAImageCompressed::buildAlphaTable(int a0, int a1, int outTableRef[8])
 {
-    outTable[0] = a0;
-    outTable[1] = a1;
+    outTableRef[0] = a0;
+    outTableRef[1] = a1;
     if ( a0 > a1 ) {
-        outTable[2] = (6 * a0 + 1 * a1) / 7;
-        outTable[3] = (5 * a0 + 2 * a1) / 7;
-        outTable[4] = (4 * a0 + 3 * a1) / 7;
-        outTable[5] = (3 * a0 + 4 * a1) / 7;
-        outTable[6] = (2 * a0 + 5 * a1) / 7;
-        outTable[7] = (1 * a0 + 6 * a1) / 7;
+        outTableRef[2] = (6 * a0 + 1 * a1) / 7;
+        outTableRef[3] = (5 * a0 + 2 * a1) / 7;
+        outTableRef[4] = (4 * a0 + 3 * a1) / 7;
+        outTableRef[5] = (3 * a0 + 4 * a1) / 7;
+        outTableRef[6] = (2 * a0 + 5 * a1) / 7;
+        outTableRef[7] = (1 * a0 + 6 * a1) / 7;
     }
     else {
-        outTable[2] = (4 * a0 + 1 * a1) / 5;
-        outTable[3] = (3 * a0 + 2 * a1) / 5;
-        outTable[4] = (2 * a0 + 3 * a1) / 5;
-        outTable[5] = (1 * a0 + 4 * a1) / 5;
-        outTable[6] = 0;
-        outTable[7] = 255;
+        outTableRef[2] = (4 * a0 + 1 * a1) / 5;
+        outTableRef[3] = (3 * a0 + 2 * a1) / 5;
+        outTableRef[4] = (2 * a0 + 3 * a1) / 5;
+        outTableRef[5] = (1 * a0 + 4 * a1) / 5;
+        outTableRef[6] = 0;
+        outTableRef[7] = 255;
     }
 }

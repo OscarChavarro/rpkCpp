@@ -20,15 +20,18 @@ class Matrix4x4f {
 public:
     Matrix4x4f();
     Matrix4x4f(const Matrix4x4f& other);
-    explicit Matrix4x4f(const float values[4][4]);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    explicit Matrix4x4f(const float valuesRef[4][4]);
     Matrix4x4f& operator=(const Matrix4x4f& other);
 
     static Matrix4x4f copyOf(const Matrix4x4f& other) { return Matrix4x4f(other); }
-    static Matrix4x4f copyOf(const float values[4][4]) { return Matrix4x4f(values); }
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    static Matrix4x4f copyOf(const float valuesRef[4][4]) { return Matrix4x4f(valuesRef); }
     static Matrix4x4f identityMatrix() { return Matrix4x4f(); }
 
     Matrix4x4f identity() const { return identityMatrix(); }
     float get(int row, int col) const { return m_[row][col]; }
+    /// OWN (return): new array of rows; the caller releases each row and the array with `delete[]`.
     float** toArrayCopy() const;
     Matrix4x4f withVal(int row, int col, float val) const;
     Matrix4x4f withoutTranslation() const;
@@ -63,10 +66,15 @@ public:
     Vector4Df multiply(const Vector4Df& e) const;
     Matrix4x4f multiply(const Matrix4x4f& second) const;
     float determinant() const;
+    /// OWN (return): new object; the caller deletes it.
     String* toString() const;
+    /// OWN (return): new array; the caller releases it with `delete[]`.
     double* exportToDoubleArrayRowOrder() const;
+    /// OWN (return): new array; the caller releases it with `delete[]`.
     float* exportToFloatArrayRowOrder() const;
+    /// OWN (return): new array; the caller releases it with `delete[]`.
     double* exportToDoubleArrayColumnOrder() const;
+    /// OWN (return): new array; the caller releases it with `delete[]`.
     float* exportToFloatArrayColumnOrder() const;
 
     Quaterniond exportToQuaternion() const;

@@ -22,12 +22,12 @@
 
 BOOLEAN
 _BadTriangleQueue::PositionLess::
-goesBefore(_BadTriangleQueue::Entry* const& a,
-           _BadTriangleQueue::Entry* const& b) const
+goesBefore(_BadTriangleQueue::Entry* const& aRef,
+           _BadTriangleQueue::Entry* const& bRef) const
 {
   for(int i = 0; i < 3; ++i) {
-    const int order = _PlanarPredicates::compareXY(a->face->vertex(i)->point(),
-                                                  b->face->vertex(i)->point());
+    const int order = _PlanarPredicates::compareXY(aRef->getFace()->vertex(i)->point(),
+                                                  bRef->getFace()->vertex(i)->point());
     if(order != 0)
       return order < 0;
   }
@@ -36,32 +36,35 @@ goesBefore(_BadTriangleQueue::Entry* const& a,
 
 void
 _BadTriangleQueue::
-insert(const FaceHandle& face, const Quality& quality)
+insert(const FaceHandle& faceRef, const Quality& quality)
 {
-  if(entries.get(face) != NULL)
+  if(entries.get(faceRef) != NULL)
     return;
 
-  Entry* entry = new Entry(face, quality);
-  entry->positionNode = byPosition.add(entry, PositionLess());
-  _TreapNode<_BadTriangleQueue::Entry*>* next = byPosition.next(entry->positionNode);
-  if(next == NULL || quality < next->value->quality)
-    entry->qualityNode = byQuality.add(entry, IsWorse());
-  else if(next->value->quality < quality)
-    entry->qualityNode = byQuality.add(entry, IsNotBetter());
+  /// OWN: handed to `entries`; deleted in `_BadTriangleQueue::erase`.
+  Entry* entry = new Entry(faceRef, quality);
+  entry->setPositionNode(byPosition.add(entry, PositionLess()));
+  /// ARENA: node of the treap `byPosition`; deleted by the treap.
+  _TreapNode<_BadTriangleQueue::Entry*>* nextRef = byPosition.next(entry->getPositionNode());
+  if(nextRef == NULL || quality < nextRef->getValue()->getQuality())
+    entry->setQualityNode(byQuality.add(entry, IsWorse()));
+  else if(nextRef->getValue()->getQuality() < quality)
+    entry->setQualityNode(byQuality.add(entry, IsNotBetter()));
   else
-    entry->qualityNode = byQuality.addBefore(entry, next->value->qualityNode);
-  entries.get(face) = entry;
+    entry->setQualityNode(byQuality.addBefore(entry, nextRef->getValue()->getQualityNode()));
+  entries.get(faceRef) = entry;
 }
 
 void
 _BadTriangleQueue::
-erase(const FaceHandle& face)
+erase(const FaceHandle& faceRef)
 {
-  Entry* entry = entries.get(face);
+  /// OWN: entry of `entries` for this face; taken out and deleted here.
+  Entry* entry = entries.get(faceRef);
   if(entry == NULL)
     return;
-  byPosition.remove(entry->positionNode);
-  byQuality.remove(entry->qualityNode);
-  entries.get(face) = NULL;
+  byPosition.remove(entry->getPositionNode());
+  byQuality.remove(entry->getQualityNode());
+  entries.get(faceRef) = NULL;
   delete entry;
 }

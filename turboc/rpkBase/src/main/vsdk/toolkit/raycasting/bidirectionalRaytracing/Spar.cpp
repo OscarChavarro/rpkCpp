@@ -93,7 +93,7 @@ Spar::evalPdfAndWeight(const SparConfig * /*config*/, const BiPath *path) const 
 
     if ( path->lightSize == 1 ) {
         // Account for the importance sampling of the light point
-        pdf = pdf * path->pdfLNE / path->lightEndNode->pdfFromPrev;
+        pdf = pdf * path->pdfLNE / path->lightEndNode->getPdfFromPrev();
     }
 
     return 1.0 / pdf;
@@ -147,7 +147,7 @@ already filled in, otherwise any current value is made zero
 */
 void
 LeSpar::getStoredRadiance(const SparConfig * /*config*/, SimpleRaytracingPathNode *node) const {
-    if ( node->rayType == ENVIRONMENT ) {
+    if ( node->getRayType() == ENVIRONMENT ) {
         return;
     }
 
@@ -213,7 +213,7 @@ LDSpar::getStoredRadiance(const SparConfig *config, SimpleRaytracingPathNode *no
     patch->uv(&position, &u, &v);
 
     const ColorRgb radiance = config->radianceMethod->getRadiance(
-        config->camera, patch, u, v, node->inDirF, config->smoothShading, config->epsilon);
+        config->camera, patch, u, v, node->getInDirF(), config->smoothShading, config->epsilon);
 
     node->bsdfComp.Fill(
         radiance.maximum(ColorRgb(0.0, 0.0, 0.0)),

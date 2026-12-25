@@ -51,24 +51,46 @@ class GalerkinLinkTable {
         ArrayList<char> sourceBasisSize;
         ArrayList<char> receiverCubatureSize;
         // The cells of the columns (data() of the lists, which never grow)
-        int *receiverCells;
-        int *sourceCells;
-        double *coefficientCells;
-        double *deltaKCells;
-        char *visibilityCells;
-        char *receiverBasisSizeCells;
-        char *sourceBasisSizeCells;
-        char *receiverCubatureSizeCells;
+        /// BORROW: cells of the column list `receiver` of this chunk, which owns them; never
+        /// deleted here.
+        int *receiverCellsRef;
+        /// BORROW: cells of the column list `source` of this chunk, which owns them; never deleted
+        /// here.
+        int *sourceCellsRef;
+        /// BORROW: cells of the column list `coefficients` of this chunk, which owns them; never
+        /// deleted here.
+        double *coefficientCellsRef;
+        /// BORROW: cells of the column list `deltaK` of this chunk, which owns them; never deleted
+        /// here.
+        double *deltaKCellsRef;
+        /// BORROW: cells of the column list `visibility` of this chunk, which owns them; never
+        /// deleted here.
+        char *visibilityCellsRef;
+        /// BORROW: cells of the column list `receiverBasisSize` of this chunk, which owns them;
+        /// never deleted here.
+        char *receiverBasisSizeCellsRef;
+        /// BORROW: cells of the column list `sourceBasisSize` of this chunk, which owns them; never
+        /// deleted here.
+        char *sourceBasisSizeCellsRef;
+        /// BORROW: cells of the column list `receiverCubatureSize` of this chunk, which owns them;
+        /// never deleted here.
+        char *receiverCubatureSizeCellsRef;
+        /// OWN: deleted in `GalerkinLinkTable::~GalerkinLinkTable`.
         Interaction *links;
 };
 
+    /// BORROW (return): element of `chunks`; never deleted by the caller.
     Chunk *chunk(int row) const;
 
     void clearRow(int row);
 
     const int coefficientsPerLink;
-    const GalerkinElementTable *elements;
-    ArrayAllocator *allocator;
+    /// BORROW: element table of the state; outlives this table; never deleted here.
+    const GalerkinElementTable *elementsRef;
+    /// BORROW: shared allocator (`HeapArrayAllocator::getInstance`); outlives this table; never
+    /// deleted here.
+    ArrayAllocator *allocatorRef;
+    /// OWN: deleted in `GalerkinLinkTable::~GalerkinLinkTable`.
     Chunk **chunks;
     // Every worker reads the fields above at each access to a row, and writes
     // the ones below at each allocation: the padding keeps them in different
@@ -98,30 +120,41 @@ class GalerkinLinkTable {
     static const int MAXIMUM_CHUNKS = 1 << 17;
 #endif
 
+    /// BORROW: `inElementsRef`: kept in attribute `elementsRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `inAllocatorRef`: kept in attribute `allocatorRef` (see its owner); never deleted
+    /// here.
     explicit GalerkinLinkTable(
         int inCoefficientsPerLink,
-        const GalerkinElementTable *inElements,
-        ArrayAllocator *inAllocator);
+        const GalerkinElementTable *inElementsRef,
+        ArrayAllocator *inAllocatorRef);
     ~GalerkinLinkTable();
 
     /** @return the handle of a new cleared row */
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction::release`.
     Interaction *allocate();
 
     /** Gives back the row of the handle */
-    void release(Interaction *link);
+    /// BORROW: `linkRef`: valid during the call; never deleted here.
+    void release(Interaction *linkRef);
 
     /** @return the handle of an allocated row */
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction::release`.
     Interaction *getLink(int row) const;
 
     /** @return the number of coefficients of every row */
     int getCoefficientsPerLink() const;
 
+    /// BORROW (return): attribute `elementsRef`; never deleted by the caller.
     const GalerkinElementTable *getElements() const;
 
     int getReceiver(int row) const;
     void setReceiver(int row, int element);
     int getSource(int row) const;
     void setSource(int row, int element);
+    /// BORROW (return): attribute `coefficientCellsRef`; never deleted by the caller.
     double *getCoefficients(int row) const;
     double getDeltaK(int row) const;
     void setDeltaK(int row, double value);
@@ -142,82 +175,82 @@ GalerkinLinkTable::getCoefficientsPerLink() const {
 
 inline const GalerkinElementTable *
 GalerkinLinkTable::getElements() const {
-    return elements;
+    return elementsRef;
 }
 
 inline int
 GalerkinLinkTable::getReceiver(int row) const {
-    return chunk(row)->receiverCells[row & CHUNK_MASK];
+    return chunk(row)->receiverCellsRef[row & CHUNK_MASK];
 }
 
 inline void
 GalerkinLinkTable::setReceiver(int row, int element) {
-    chunk(row)->receiverCells[row & CHUNK_MASK] = element;
+    chunk(row)->receiverCellsRef[row & CHUNK_MASK] = element;
 }
 
 inline int
 GalerkinLinkTable::getSource(int row) const {
-    return chunk(row)->sourceCells[row & CHUNK_MASK];
+    return chunk(row)->sourceCellsRef[row & CHUNK_MASK];
 }
 
 inline void
 GalerkinLinkTable::setSource(int row, int element) {
-    chunk(row)->sourceCells[row & CHUNK_MASK] = element;
+    chunk(row)->sourceCellsRef[row & CHUNK_MASK] = element;
 }
 
 inline double *
 GalerkinLinkTable::getCoefficients(int row) const {
-    return chunk(row)->coefficientCells + ((long int)(row & CHUNK_MASK)) * coefficientsPerLink;
+    return chunk(row)->coefficientCellsRef + ((long int)(row & CHUNK_MASK)) * coefficientsPerLink;
 }
 
 inline double
 GalerkinLinkTable::getDeltaK(int row) const {
-    return chunk(row)->deltaKCells[row & CHUNK_MASK];
+    return chunk(row)->deltaKCellsRef[row & CHUNK_MASK];
 }
 
 inline void
 GalerkinLinkTable::setDeltaK(int row, double value) {
-    chunk(row)->deltaKCells[row & CHUNK_MASK] = value;
+    chunk(row)->deltaKCellsRef[row & CHUNK_MASK] = value;
 }
 
 inline unsigned char
 GalerkinLinkTable::getVisibility(int row) const {
-    return ((unsigned char)(chunk(row)->visibilityCells[row & CHUNK_MASK]));
+    return ((unsigned char)(chunk(row)->visibilityCellsRef[row & CHUNK_MASK]));
 }
 
 inline void
 GalerkinLinkTable::setVisibility(int row, unsigned char value) {
-    chunk(row)->visibilityCells[row & CHUNK_MASK] = ((char)(value));
+    chunk(row)->visibilityCellsRef[row & CHUNK_MASK] = ((char)(value));
 }
 
 inline unsigned char
 GalerkinLinkTable::getReceiverBasisSize(int row) const {
-    return ((unsigned char)(chunk(row)->receiverBasisSizeCells[row & CHUNK_MASK]));
+    return ((unsigned char)(chunk(row)->receiverBasisSizeCellsRef[row & CHUNK_MASK]));
 }
 
 inline void
 GalerkinLinkTable::setReceiverBasisSize(int row, unsigned char value) {
-    chunk(row)->receiverBasisSizeCells[row & CHUNK_MASK] = ((char)(value));
+    chunk(row)->receiverBasisSizeCellsRef[row & CHUNK_MASK] = ((char)(value));
 }
 
 inline unsigned char
 GalerkinLinkTable::getSourceBasisSize(int row) const {
-    return ((unsigned char)(chunk(row)->sourceBasisSizeCells[row & CHUNK_MASK]));
+    return ((unsigned char)(chunk(row)->sourceBasisSizeCellsRef[row & CHUNK_MASK]));
 }
 
 inline void
 GalerkinLinkTable::setSourceBasisSize(int row, unsigned char value) {
-    chunk(row)->sourceBasisSizeCells[row & CHUNK_MASK] = ((char)(value));
+    chunk(row)->sourceBasisSizeCellsRef[row & CHUNK_MASK] = ((char)(value));
 }
 
 inline unsigned char
 GalerkinLinkTable::getReceiverCubatureSize(int row) const {
-    return ((unsigned char)(chunk(row)->receiverCubatureSizeCells[row & CHUNK_MASK]));
+    return ((unsigned char)(chunk(row)->receiverCubatureSizeCellsRef[row & CHUNK_MASK]));
 }
 
 inline void
 GalerkinLinkTable::setReceiverCubatureSize(int row, unsigned char value) {
-    chunk(row)->receiverCubatureSizeCells[row & CHUNK_MASK] = ((char)(value));
+    chunk(row)->receiverCubatureSizeCellsRef[row & CHUNK_MASK] = ((char)(value));
 }
 
 inline GalerkinLinkTable::Chunk *

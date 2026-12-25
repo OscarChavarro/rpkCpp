@@ -130,8 +130,8 @@ RayTools::pathNodesVisible(
     ray.setOrigin(node1->hit.getPoint());
     ray.setDirection(dir);
 
-    cosRay1 = dir.dotProduct(node1->normal);
-    cosRay2 = -dir.dotProduct(node2->normal);
+    cosRay1 = dir.dotProduct(node1->getNormal());
+    cosRay2 = -dir.dotProduct(node2->getNormal());
 
     doTest = false;
 
@@ -246,8 +246,8 @@ RayTools::eyeNodeVisible(
                 ray.setOrigin(eyeNode->hit.getPoint());
                 ray.setDirection(dir);
 
-                cosRayEye = dir.dotProduct(eyeNode->normal);
-                cosRayLight = -dir.dotProduct(node->normal);
+                cosRayEye = dir.dotProduct(eyeNode->getNormal());
+                cosRayLight = -dir.dotProduct(node->getNormal());
 
                 if ( (cosRayLight > 0) && (cosRayEye > 0) ) {
                     fDistance = ((double)(dist));

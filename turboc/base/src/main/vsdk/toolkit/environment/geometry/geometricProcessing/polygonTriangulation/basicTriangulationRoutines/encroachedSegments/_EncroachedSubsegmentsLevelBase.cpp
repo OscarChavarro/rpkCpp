@@ -40,56 +40,61 @@ isEncroached(const _ConstrainedMesh&,
 BOOLEAN
 _DiametralCircleCriterion::
 isEncroached(const _ConstrainedMesh& tr,
-             const FaceHandle& fh,
+             const FaceHandle& fhRef,
              const int i) const
 {
-  const VertexHandle va = fh->vertex(tr. cw(i));
-  const VertexHandle vb = fh->vertex(tr.ccw(i));
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const VertexHandle vaRef = fhRef->vertex(tr. cw(i));
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const VertexHandle vbRef = fhRef->vertex(tr.ccw(i));
 
-  const VertexHandle vi = fh->vertex(i);
-  const VertexHandle mvi = tr.tds().mirrorVertex(fh, i);
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const VertexHandle viRef = fhRef->vertex(i);
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const VertexHandle mviRef = tr.tds().mirrorVertex(fhRef, i);
 
-  return ( !tr.isInfinite(vi) &&
-           isEncroached(tr, va, vb, vi->point()) )
+  return ( !tr.isInfinite(viRef) &&
+           isEncroached(tr, vaRef, vbRef, viRef->point()) )
          ||
-         ( !tr.isInfinite(mvi) &&
-           isEncroached(tr, va, vb, mvi->point()) );
+         ( !tr.isInfinite(mviRef) &&
+           isEncroached(tr, vaRef, vbRef, mviRef->point()) );
 }
 
 BOOLEAN
 _DiametralCircleCriterion::
 isEncroached(const _ConstrainedMesh& tr,
-             const VertexHandle& va,
-             const VertexHandle& vb) const
+             const VertexHandle& vaRef,
+             const VertexHandle& vbRef) const
 {
-  FaceHandle fh = NULL;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fhRef = NULL;
   int i = 0;
-  tr.isEdge(va, vb, fh, i);
+  tr.isEdge(vaRef, vbRef, fhRef, i);
 
-  return isEncroached(tr, fh, i);
+  return isEncroached(tr, fhRef, i);
 }
 
 BOOLEAN
 _DiametralCircleCriterion::
 isEncroached(const _ConstrainedMesh& tr,
-             const FaceHandle& fh,
+             const FaceHandle& fhRef,
              const int i,
              const Point& p) const
 {
   return isEncroached(tr,
-                      fh->vertex(tr. cw(i)),
-                      fh->vertex(tr.ccw(i)),
+                      fhRef->vertex(tr. cw(i)),
+                      fhRef->vertex(tr.ccw(i)),
                       p);
 }
 
 BOOLEAN
 _DiametralCircleCriterion::
 isEncroached(const _ConstrainedMesh&,
-             const VertexHandle& va,
-             const VertexHandle& vb,
+             const VertexHandle& vaRef,
+             const VertexHandle& vbRef,
              const Point& p) const
 {
-  return _PlanarPredicates::angle(va->point(), p, vb->point()) < 0;
+  return _PlanarPredicates::angle(vaRef->point(), p, vbRef->point()) < 0;
 }
 
 _EncroachedSubsegmentsLevelBase::
@@ -99,7 +104,7 @@ _EncroachedSubsegmentsLevelBase(_ConstrainedMesh& tr,
   : Mesher(previous),
     Container(_IsAConstrainedEdge(tr)),
     constrainedTriangulation(tr), isAConstrainedEdge(tr),
-    encroachmentCriterion(criterion), startVertex(NULL), endVertex(NULL),
+    encroachmentCriterion(criterion), startVertexRef(NULL), endVertexRef(NULL),
     isTriangleOversized(FALSE)
 {
 }
@@ -117,8 +122,8 @@ scanSubsegments()
       ei != constrainedTriangulation.finiteEdgesEnd();
       ++ei)
   {
-    if((*ei).first->isConstrained((*ei).second) &&
-       encroachmentCriterion.isEncroached(constrainedTriangulation, (*ei).first, (*ei).second) )
+    if((*ei).getFirst()->isConstrained((*ei).getSecond()) &&
+       encroachmentCriterion.isEncroached(constrainedTriangulation, (*ei).getFirst(), (*ei).getSecond()) )
     {
       addEncroachedSubsegment(*ei);
     }
@@ -138,87 +143,101 @@ conflictsZoneImpl(const Point& p, const Edge& edge)
 {
   Zone zone;
 
-  const FaceHandle f = edge.first;
-  const int i = edge.second;
-  const VertexHandle va = f->vertex(_TriangulationCwCcw2::ccw(i));
-  const VertexHandle vb = f->vertex(_TriangulationCwCcw2:: cw(i));
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const FaceHandle fRef = edge.getFirst();
+  const int i = edge.getSecond();
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const VertexHandle vaRef = fRef->vertex(_TriangulationCwCcw2::ccw(i));
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const VertexHandle vbRef = fRef->vertex(_TriangulationCwCcw2:: cw(i));
 
-  zone.locatedFace = triangulationRefImpl().locate(p, zone.locateType,
-                                                   zone.locatedIndex, edge.first);
+  _Triangulation2::LocateType locateType = _Triangulation2::FACE;
+  int locatedIndex = 0;
+  zone.setLocatedFace(triangulationRefImpl().locate(p, locateType, locatedIndex, edge.getFirst()));
+  zone.setLocateType(locateType);
+  zone.setLocatedIndex(locatedIndex);
 
-  const FaceHandle n = f->neighbor(i);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const FaceHandle nRef = fRef->neighbor(i);
 
-  const BOOLEAN fDoesConflict = (zone.locateType == _Triangulation2::EDGE) ||
-    triangulationRefImpl().testConflict(p, f);
+  const BOOLEAN fDoesConflict = (zone.getLocateType() == _Triangulation2::EDGE) ||
+    triangulationRefImpl().testConflict(p, fRef);
 
-  const BOOLEAN nDoesConflict = (zone.locateType == _Triangulation2::EDGE) ||
-    triangulationRefImpl().testConflict(p, n);
+  const BOOLEAN nDoesConflict = (zone.getLocateType() == _Triangulation2::EDGE) ||
+    triangulationRefImpl().testConflict(p, nRef);
 
-  if(zone.locateType == _Triangulation2::VERTEX) {
-    const VertexHandle v = zone.locatedFace->vertex(zone.locatedIndex);
+  if(zone.getLocateType() == _Triangulation2::VERTEX) {
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    const VertexHandle vRef = zone.getLocatedFace()->vertex(zone.getLocatedIndex());
     // restore the constrained Delaunay property by edge flips around v
     { // first: flip edges incident to v
-      FaceHandle fh = v->face();
-      const FaceHandle start = fh;
+      /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+      FaceHandle fhRef = vRef->face();
+      /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+      const FaceHandle startRef = fhRef;
       do {
-        int i = _TriangulationCwCcw2::cw(fh->index(v));
-        VertexHandle w = fh->vertex(_TriangulationCwCcw2::cw(i));
-        if(w == va || w == vb) {
+        int i = _TriangulationCwCcw2::cw(fhRef->index(vRef));
+        /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+        VertexHandle wRef = fhRef->vertex(_TriangulationCwCcw2::cw(i));
+        if(wRef == vaRef || wRef == vbRef) {
           // do not flip the edges [va, v] and [vb, v]
           break;
         }
-        if(isFlippable(fh, i)) {
-          triangulationRefImpl().flip(fh, i);
-          zone.edgesToFlip.add(Edge(fh, i));
-          fh = fh->neighbor(i);
-          i = _TriangulationCwCcw2::cw(fh->index(v));
+        if(isFlippable(fhRef, i)) {
+          triangulationRefImpl().flip(fhRef, i);
+          zone.getEdgesToFlip().add(Edge(fhRef, i));
+          fhRef = fhRef->neighbor(i);
+          i = _TriangulationCwCcw2::cw(fhRef->index(vRef));
         }
-        fh = fh->neighbor(i);
-      } while(fh != start);
+        fhRef = fhRef->neighbor(i);
+      } while(fhRef != startRef);
     }
     // then collect the conflict zone by a BFS, trying to flip edges around v
     ArrayDeque<_HandlePair<_DelaunayMeshFaceBase2*, int> > edgesToFlip;
-    FaceCirculator circ = triangulationRefImpl().incidentFaces(v), done(circ);
+    FaceCirculator circ = triangulationRefImpl().incidentFaces(vRef), done(circ);
     do {
-      zone.faces.add(circ);
-      const int i = circ->index(v);
+      zone.getFaces().add(circ);
+      const int i = circ->index(vRef);
       if(isFlippable(circ, i)) {
         edgesToFlip.push(Edge(circ, i));
       } else {
-        zone.boundaryEdges.add(Edge(circ, i));
+        zone.getBoundaryEdges().add(Edge(circ, i));
       }
     } while(++circ != done);
 
     while(!edgesToFlip.isEmpty()) {
       const Edge edgeToFlip = edgesToFlip.peekFirst();
-      const FaceHandle f = edgeToFlip.first;
-      const int i = edgeToFlip.second;
+      /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+      const FaceHandle fRef = edgeToFlip.getFirst();
+      const int i = edgeToFlip.getSecond();
 
-      const FaceHandle n = f->neighbor(i);
-      zone.faces.add(n);
-      triangulationRefImpl().flip(f, i);
-      zone.edgesToFlip.add(Edge(f, i));
-      if(!isFlippable(f, i)) {
+      /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+      const FaceHandle nRef = fRef->neighbor(i);
+      zone.getFaces().add(nRef);
+      triangulationRefImpl().flip(fRef, i);
+      zone.getEdgesToFlip().add(Edge(fRef, i));
+      if(!isFlippable(fRef, i)) {
         edgesToFlip.pop();
       } else {
-        zone.boundaryEdges.add(Edge(f, i));
+        zone.getBoundaryEdges().add(Edge(fRef, i));
       }
 
-      const int ni = n->index(f->vertex(i));
-      if(isFlippable(n, ni)) {
-        edgesToFlip.push(Edge(n, ni));
+      const int ni = nRef->index(fRef->vertex(i));
+      if(isFlippable(nRef, ni)) {
+        edgesToFlip.push(Edge(nRef, ni));
       } else {
-        zone.boundaryEdges.add(Edge(n, ni));
+        zone.getBoundaryEdges().add(Edge(nRef, ni));
       }
     }
-    for(long k = zone.edgesToFlip.size() - 1; k >= 0; --k)
+    for(long k = zone.getEdgesToFlip().size() - 1; k >= 0; --k)
     {
-      const FaceHandle f = zone.edgesToFlip.get(k).first;
-      const int i = zone.edgesToFlip.get(k).second;
+      /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+      const FaceHandle fRef = zone.getEdgesToFlip().get(k).getFirst();
+      const int i = zone.getEdgesToFlip().get(k).getSecond();
       int newI = i;
       for(int turn = 0; turn < 3 + 8; ++turn) {
         newI = _TriangulationCwCcw2::ccw(newI);
-        triangulationRefImpl().flip(f, newI);
+        triangulationRefImpl().flip(fRef, newI);
       }
     }
     return zone;
@@ -229,28 +248,28 @@ conflictsZoneImpl(const Point& p, const Edge& edge)
   }
 
   if(fDoesConflict) {
-     zone.faces.add(f);
+     zone.getFaces().add(fRef);
   }
 
-  const int ni = triangulationRefImpl().tds().mirrorIndex(f, i);
+  const int ni = triangulationRefImpl().tds().mirrorIndex(fRef, i);
 
   if(nDoesConflict) {
-     zone.faces.add(n);
+     zone.getFaces().add(nRef);
      if(!fDoesConflict) {
-       zone.boundaryEdges.add(Edge(f, i));
+       zone.getBoundaryEdges().add(Edge(fRef, i));
      }
   } else {
-    zone.boundaryEdges.add(Edge(n, ni));
+    zone.getBoundaryEdges().add(Edge(nRef, ni));
   }
 
   if(fDoesConflict) {
-    triangulationRefImpl().propagateConflicts(p,f,_TriangulationCwCcw2::ccw(i),zone.faces,zone.boundaryEdges);
-    triangulationRefImpl().propagateConflicts(p,f,_TriangulationCwCcw2:: cw(i),zone.faces,zone.boundaryEdges);
+    triangulationRefImpl().propagateConflicts(p,fRef,_TriangulationCwCcw2::ccw(i),zone.getFaces(),zone.getBoundaryEdges());
+    triangulationRefImpl().propagateConflicts(p,fRef,_TriangulationCwCcw2:: cw(i),zone.getFaces(),zone.getBoundaryEdges());
   }
 
   if(nDoesConflict) {
-    triangulationRefImpl().propagateConflicts(p,n,_TriangulationCwCcw2::ccw(ni),zone.faces,zone.boundaryEdges);
-    triangulationRefImpl().propagateConflicts(p,n,_TriangulationCwCcw2:: cw(ni),zone.faces,zone.boundaryEdges);
+    triangulationRefImpl().propagateConflicts(p,nRef,_TriangulationCwCcw2::ccw(ni),zone.getFaces(),zone.getBoundaryEdges());
+    triangulationRefImpl().propagateConflicts(p,nRef,_TriangulationCwCcw2:: cw(ni),zone.getFaces(),zone.getBoundaryEdges());
   }
   return zone;
 }
@@ -259,25 +278,26 @@ _EncroachedSubsegmentsLevelBase::VertexHandle
 _EncroachedSubsegmentsLevelBase::
 insertImpl(const Point& p, Zone& zone)
 {
-  if( zone.locateType == _Triangulation2::VERTEX ) {
-    for(long k = 0; k < zone.edgesToFlip.size(); ++k) {
-      const Edge& edgeToFlip = zone.edgesToFlip.get(k);
-      triangulationRefImpl().flip(edgeToFlip.first, edgeToFlip.second);
+  if( zone.getLocateType() == _Triangulation2::VERTEX ) {
+    for(long k = 0; k < zone.getEdgesToFlip().size(); ++k) {
+      const Edge& edgeToFlip = zone.getEdgesToFlip().get(k);
+      triangulationRefImpl().flip(edgeToFlip.getFirst(), edgeToFlip.getSecond());
     }
-    return zone.locatedFace->vertex(zone.locatedIndex);
+    return zone.getLocatedFace()->vertex(zone.getLocatedIndex());
   }
-  VertexHandle v = triangulationRefImpl().starHole(p, zone.boundaryEdges, zone.faces);
-  return v;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vRef = triangulationRefImpl().starHole(p, zone.getBoundaryEdges(), zone.getFaces());
+  return vRef;
 }
 
 _EncroachedSubsegmentsLevelBase::Point
 _EncroachedSubsegmentsLevelBase::
 refinementPointImpl(const Edge& edge)
 {
-  startVertex = edge.first->vertex(constrainedTriangulation.cw (edge.second));
-  endVertex = edge.first->vertex(constrainedTriangulation.ccw(edge.second));
+  startVertexRef = edge.getFirst()->vertex(constrainedTriangulation.cw (edge.getSecond()));
+  endVertexRef = edge.getFirst()->vertex(constrainedTriangulation.ccw(edge.getSecond()));
 
-  Point p = _PlanarConstructions::midpoint(startVertex->point(), endVertex->point());
+  Point p = _PlanarConstructions::midpoint(startVertexRef->point(), endVertexRef->point());
 
   return maybeSnapToExistingVertex(edge, p);
 }
@@ -290,20 +310,24 @@ getClosestEncroachingVertex(Edge e) const
   _DiametralCircleCriterion diametralCircleCriterion;
 
   for(int i = 0; i < 2; ++i, e = constrainedTriangulation.mirrorEdge(e)) {
-    const FaceHandle c = e.first;
-    const int index = e.second;
-    if(constrainedTriangulation.isInfinite(c))
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    const FaceHandle cRef = e.getFirst();
+    const int index = e.getSecond();
+    if(constrainedTriangulation.isInfinite(cRef))
       continue;
-    VertexHandle v = c->vertex(index);
-    Point p = v->point();
-    if(!diametralCircleCriterion.isEncroached(constrainedTriangulation, c, index, p))
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle vRef = cRef->vertex(index);
+    Point p = vRef->point();
+    if(!diametralCircleCriterion.isEncroached(constrainedTriangulation, cRef, index, p))
       continue;
-    VertexHandle va = e.first->vertex(constrainedTriangulation.cw (e.second));
-    VertexHandle vb = e.first->vertex(constrainedTriangulation.ccw(e.second));
-    const _PlanarSegment ab(va->point(), vb->point());
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle vaRef = e.getFirst()->vertex(constrainedTriangulation.cw (e.getSecond()));
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle vbRef = e.getFirst()->vertex(constrainedTriangulation.ccw(e.getSecond()));
+    const _PlanarSegment ab(vaRef->point(), vbRef->point());
     const double heightSquared = _PlanarConstructions::squaredDistance(p, ab);
-    if(result.vertex == NULL || heightSquared < result.squaredDistance) {
-      result = EncroachingVertex(c->vertex(index), heightSquared);
+    if(result.getVertex() == NULL || heightSquared < result.getSquaredDistance()) {
+      result = EncroachingVertex(cRef->vertex(index), heightSquared);
     }
   }
   return result;
@@ -314,26 +338,28 @@ _EncroachedSubsegmentsLevelBase::
 maybeSnapToExistingVertex(const Edge& edge, Point p) const
 {
   {
-    VertexHandle va = edge.first->vertex(constrainedTriangulation.cw (edge.second));
-    VertexHandle vb = edge.first->vertex(constrainedTriangulation.ccw(edge.second));
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle vaRef = edge.getFirst()->vertex(constrainedTriangulation.cw (edge.getSecond()));
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle vbRef = edge.getFirst()->vertex(constrainedTriangulation.ccw(edge.getSecond()));
 
     const EncroachingVertex closestEncroachingVertex = getClosestEncroachingVertex(edge);
-    if(closestEncroachingVertex.vertex == NULL) {
+    if(closestEncroachingVertex.getVertex() == NULL) {
       return p;
     }
-    const double edgeLengthSquared = _PlanarConstructions::squaredDistance(va->point(), vb->point());
-    if(closestEncroachingVertex.squaredDistance * 10000 > edgeLengthSquared) {
+    const double edgeLengthSquared = _PlanarConstructions::squaredDistance(vaRef->point(), vbRef->point());
+    if(closestEncroachingVertex.getSquaredDistance() * 10000 > edgeLengthSquared) {
       return p;
     }
 
     // here, the angle is smaller than approx 0.5 degree, and the distance is very small
     // so we consider that the point is aligned with ab
 
-    _PlanarBox box(closestEncroachingVertex.vertex->point());
+    _PlanarBox box(closestEncroachingVertex.getVertex()->point());
     box.dilate(4);
-    if(_PlanarPredicates::intersects(box, _PlanarSegment(va->point(), vb->point())))
+    if(_PlanarPredicates::intersects(box, _PlanarSegment(vaRef->point(), vbRef->point())))
     {
-      p = closestEncroachingVertex.vertex->point();
+      p = closestEncroachingVertex.getVertex()->point();
       return p;
     }
   }
@@ -342,40 +368,41 @@ maybeSnapToExistingVertex(const Edge& edge, Point p) const
 
 void
 _EncroachedSubsegmentsLevelBase::
-afterInsertionImpl(const VertexHandle& v)
+afterInsertionImpl(const VertexHandle& vRef)
 {
   // @todo Perhaps we should remove destroyed edges too.
   // @warning This code has been rewritten!
 
-  FaceCirculator fc = constrainedTriangulation.incidentFaces(v), fcbegin(fc);
+  FaceCirculator fc = constrainedTriangulation.incidentFaces(vRef), fcbegin(fc);
   if( fc.isEmpty() ) return;
 
   do {
-    const int i = fc->index(v);
+    const int i = fc->index(vRef);
     if( fc->isConstrained(i) &&
         encroachmentCriterion.isEncroached(constrainedTriangulation, (FaceHandle)fc, i) )
       addEncroachedSubsegment(Edge(fc, i));
     ++fc;
   } while( fc != fcbegin );
 
-  FaceHandle fh = NULL;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fhRef = NULL;
   int index = 0; // Avoids a warning.
                  // We know that isEdge must return true, and isEdge will assign something to index
                  // but the compiler does not so it will issue a maybe-uninitialized warning
 
-  constrainedTriangulation.isEdge(startVertex, v, fh, index);
+  constrainedTriangulation.isEdge(startVertexRef, vRef, fhRef, index);
 
-  fh->setConstraint(index, TRUE);
-  fh->neighbor(index)->setConstraint(triangulationRefImpl().tds().mirrorIndex(fh, index), TRUE);
+  fhRef->setConstraint(index, TRUE);
+  fhRef->neighbor(index)->setConstraint(triangulationRefImpl().tds().mirrorIndex(fhRef, index), TRUE);
 
-  constrainedTriangulation.isEdge(endVertex, v, fh, index);
+  constrainedTriangulation.isEdge(endVertexRef, vRef, fhRef, index);
 
-  fh->setConstraint(index, TRUE);
-  fh->neighbor(index)->setConstraint(triangulationRefImpl().tds().mirrorIndex(fh, index), TRUE);
+  fhRef->setConstraint(index, TRUE);
+  fhRef->neighbor(index)->setConstraint(triangulationRefImpl().tds().mirrorIndex(fhRef, index), TRUE);
 
-  if(encroachmentCriterion.isEncroached(constrainedTriangulation, startVertex, v))
-    addEncroachedSubsegment(startVertex, v);
+  if(encroachmentCriterion.isEncroached(constrainedTriangulation, startVertexRef, vRef))
+    addEncroachedSubsegment(startVertexRef, vRef);
 
-  if(encroachmentCriterion.isEncroached(constrainedTriangulation, endVertex, v))
-    addEncroachedSubsegment(endVertex, v);
+  if(encroachmentCriterion.isEncroached(constrainedTriangulation, endVertexRef, vRef))
+    addEncroachedSubsegment(endVertexRef, vRef);
 }

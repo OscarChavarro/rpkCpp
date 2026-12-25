@@ -91,7 +91,7 @@ SimpleRaytracingPathNode::ensureNext() {
 
 inline bool
 SimpleRaytracingPathNode::ends() const {
-    return (rayType == STOPS) || (rayType == ENVIRONMENT);
+    return (getRayType() == STOPS) || (getRayType() == ENVIRONMENT);
 }
 
 #endif

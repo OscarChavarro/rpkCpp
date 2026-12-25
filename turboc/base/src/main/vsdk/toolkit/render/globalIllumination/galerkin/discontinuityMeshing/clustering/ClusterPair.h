@@ -9,14 +9,17 @@ class ClusterPair {
   private:
     ClusterEndpoint receiver;
     ClusterEndpoint source;
+    /// BORROW: `outputRef`: valid during the call; never deleted here.
     static void appendDisjoint(const ClusterEndpoint &receiver, const ClusterEndpoint &source,
-        ArrayList<ClusterPair> *output);
+        ArrayList<ClusterPair> *outputRef);
   public:
     ClusterPair();
     ClusterPair(const ClusterEndpoint &inReceiver, const ClusterEndpoint &inSource);
     const ClusterEndpoint &getReceiver() const;
     const ClusterEndpoint &getSource() const;
-    static void buildInitial(ClusterNode *root, ArrayList<ClusterPair> *output);
+    /// ARENA: `rootRef`: node of the `ClusterHierarchy` of the solver; deleted with the hierarchy.
+    /// BORROW: `outputRef`: valid during the call; never deleted here.
+    static void buildInitial(ClusterNode *rootRef, ArrayList<ClusterPair> *outputRef);
 };
 
 #endif

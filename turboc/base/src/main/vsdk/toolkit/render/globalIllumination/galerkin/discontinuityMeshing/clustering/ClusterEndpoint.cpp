@@ -2,24 +2,24 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterNode.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
 
-ClusterEndpoint::ClusterEndpoint(): cluster(NULL), triangle(NULL) {}
-ClusterEndpoint::ClusterEndpoint(ClusterNode *value): cluster(value), triangle(NULL) {}
-ClusterEndpoint::ClusterEndpoint(TriangleElement *value): cluster(NULL), triangle(value) {}
-ClusterNode *ClusterEndpoint::getCluster() const { return cluster; }
-TriangleElement *ClusterEndpoint::getTriangle() const { return triangle; }
+ClusterEndpoint::ClusterEndpoint(): clusterRef(NULL), triangleRef(NULL) {}
+ClusterEndpoint::ClusterEndpoint(ClusterNode *valueRef): clusterRef(valueRef), triangleRef(NULL) {}
+ClusterEndpoint::ClusterEndpoint(TriangleElement *valueRef): clusterRef(NULL), triangleRef(valueRef) {}
+ClusterNode *ClusterEndpoint::getCluster() const { return clusterRef; }
+TriangleElement *ClusterEndpoint::getTriangle() const { return triangleRef; }
 int ClusterEndpoint::getFirstFace() const {
-    return cluster != NULL ? cluster->getFirstFace() : triangle->getMesh()->getFaceIndex();
+    return clusterRef != NULL ? clusterRef->getFirstFace() : triangleRef->getMesh()->getFaceIndex();
 }
 int ClusterEndpoint::getLastFace() const {
-    return cluster != NULL ? cluster->getLastFace() : triangle->getMesh()->getFaceIndex();
+    return clusterRef != NULL ? clusterRef->getLastFace() : triangleRef->getMesh()->getFaceIndex();
 }
 int ClusterEndpoint::getNumberOfChildren() const {
-    if ( triangle != NULL ) return triangle->getNumberOfChildren();
-    if ( cluster->getMesh() != NULL ) return cluster->getMesh()->getNumberOfRoots();
-    return cluster->getNumberOfChildren();
+    if ( triangleRef != NULL ) return triangleRef->getNumberOfChildren();
+    if ( clusterRef->getMesh() != NULL ) return clusterRef->getMesh()->getNumberOfRoots();
+    return clusterRef->getNumberOfChildren();
 }
 ClusterEndpoint ClusterEndpoint::getChild(int index) const {
-    if ( triangle != NULL ) return ClusterEndpoint(triangle->getChild(index));
-    if ( cluster->getMesh() != NULL ) return ClusterEndpoint(cluster->getMesh()->getRoot(index));
-    return ClusterEndpoint(cluster->getChild(index));
+    if ( triangleRef != NULL ) return ClusterEndpoint(triangleRef->getChild(index));
+    if ( clusterRef->getMesh() != NULL ) return ClusterEndpoint(clusterRef->getMesh()->getRoot(index));
+    return ClusterEndpoint(clusterRef->getChild(index));
 }

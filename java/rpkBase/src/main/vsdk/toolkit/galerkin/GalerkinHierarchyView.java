@@ -121,9 +121,9 @@ public final class GalerkinHierarchyView implements RadianceHierarchyView {
         }
 
         final GalerkinElement topLevelElement = topLevelElementOf(galerkin);
-        if ( galerkinState.useAmbientRadiance != 0 && topLevelElement != null ) {
+        if ( galerkinState.getUseAmbientRadiance() != 0 && topLevelElement != null ) {
             final ColorRgbCell rho = topLevelElement.getRd();
-            final ColorRgb ambient = galerkinState.ambientRadiance;
+            final ColorRgb ambient = galerkinState.getAmbientRadiance();
             radiance = new ColorRgb(rho.getR() * ambient.getR() + radiance.getR(),
                                     rho.getG() * ambient.getG() + radiance.getG(),
                                     rho.getB() * ambient.getB() + radiance.getB());
@@ -137,9 +137,9 @@ public final class GalerkinHierarchyView implements RadianceHierarchyView {
         ColorRgb radiance = GalerkinBasis.radianceAtPoint(galerkin, galerkin.getRadiance(), u, v);
 
         final GalerkinElement topLevelElement = topLevelElementOf(galerkin);
-        if ( galerkinState.useAmbientRadiance != 0 && topLevelElement != null ) {
+        if ( galerkinState.getUseAmbientRadiance() != 0 && topLevelElement != null ) {
             final ColorRgbCell reflectivity = topLevelElement.getRd();
-            final ColorRgb ambientRadiance = galerkinState.ambientRadiance;
+            final ColorRgb ambientRadiance = galerkinState.getAmbientRadiance();
             final ColorRgb ambient = new ColorRgb(reflectivity.getR() * ambientRadiance.getR(),
                                                   reflectivity.getG() * ambientRadiance.getG(),
                                                   reflectivity.getB() * ambientRadiance.getB());

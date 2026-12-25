@@ -100,39 +100,39 @@ export class ToneMapOptions extends CommandLineOptionGroup {
   */
   public applyTo(context: ToneMappingContext, epsilon: number): void {
     if (this.brightness.isGiven()) {
-      context.brightnessAdjust = this.brightness.getValue();
-      context.powBrightnessAdjust = globalThis.Math.pow(2.0, context.brightnessAdjust);
+      context.setBrightnessAdjust(this.brightness.getValue());
+      context.setPowBrightnessAdjust(globalThis.Math.pow(2.0, context.getBrightnessAdjust()));
     }
     if (this.adaptation.isGiven()) {
-      context.staticAdaptationMethod = this.adaptation.getValue() as ToneMapAdaptationMethod;
+      context.setStaticAdaptationMethod(this.adaptation.getValue() as ToneMapAdaptationMethod);
     }
     if (this.worldAdaptationLuminance.isGiven()) {
-      context.realWorldAdaptionLuminance = this.worldAdaptationLuminance.getValue();
+      context.setRealWorldAdaptionLuminance(this.worldAdaptationLuminance.getValue());
     }
     if (this.maximumDisplayLuminance.isGiven()) {
-      context.maximumDisplayLuminance = this.maximumDisplayLuminance.getValue();
+      context.setMaximumDisplayLuminance(this.maximumDisplayLuminance.getValue());
     }
     if (this.maximumDisplayContrast.isGiven()) {
-      context.maximumDisplayContrast = this.maximumDisplayContrast.getValue();
+      context.setMaximumDisplayContrast(this.maximumDisplayContrast.getValue());
     }
     if (this.gamma.isGiven()) {
-      context.gamma = new ColorRgb(this.gamma.getValue(), this.gamma.getValue(), this.gamma.getValue());
+      context.setGamma(new ColorRgb(this.gamma.getValue(), this.gamma.getValue(), this.gamma.getValue()));
     }
     if (this.gammaRgb.isGiven()) {
-      context.gamma = this.gammaRgb.getValue();
+      context.setGamma(this.gammaRgb.getValue());
     }
     if (this.red.isGiven() || this.green.isGiven() || this.blue.isGiven() || this.white.isGiven()) {
       const c = context.getColorSpace();
       context.setColorSpace(new Cie(
-        this.red.isGiven() ? this.red.getValue().x : c.getRedX(),
-        this.red.isGiven() ? this.red.getValue().y : c.getRedY(),
-        this.green.isGiven() ? this.green.getValue().x : c.getGreenX(),
-        this.green.isGiven() ? this.green.getValue().y : c.getGreenY(),
-        this.blue.isGiven() ? this.blue.getValue().x : c.getBlueX(),
-        this.blue.isGiven() ? this.blue.getValue().y : c.getBlueY(),
-        this.white.isGiven() ? this.white.getValue().x : c.getWhiteX(),
-        this.white.isGiven() ? this.white.getValue().y : c.getWhiteY()));
+        this.red.isGiven() ? this.red.getValue().x() : c.getRedX(),
+        this.red.isGiven() ? this.red.getValue().y() : c.getRedY(),
+        this.green.isGiven() ? this.green.getValue().x() : c.getGreenX(),
+        this.green.isGiven() ? this.green.getValue().y() : c.getGreenY(),
+        this.blue.isGiven() ? this.blue.getValue().x() : c.getBlueX(),
+        this.blue.isGiven() ? this.blue.getValue().y() : c.getBlueY(),
+        this.white.isGiven() ? this.white.getValue().x() : c.getWhiteX(),
+        this.white.isGiven() ? this.white.getValue().y() : c.getWhiteY()));
     }
-    ToneMap.recomputeGammaTables(context, context.gamma, epsilon);
+    ToneMap.recomputeGammaTables(context, context.getGamma(), epsilon);
   }
 }

@@ -54,10 +54,12 @@ class GalerkinSolver {
     char isolationBefore[CACHE_LINE_BYTES];
     GalerkinState state;
     char isolationAfter[CACHE_LINE_BYTES];
+    /// OWN: deleted in `GalerkinSolver::deleteGatheringStrategy`.
     GatheringStrategy *gatheringStrategy; // Owned; chosen by initialize from the clustering option
     // The top-level nodes of the cluster and scene hierarchies, as occluder candidates
     GalerkinCandidateList clusterWorld;
     GalerkinCandidateList sceneWorld;
+    /// OWN: deleted in `GalerkinSolver::deleteVisibilityWorkspace`.
     GalerkinVisibilityWorkspace *visibilityWorkspace; // Owned; the serial solver's
     // The direct potentials bound when the caller gives none: zero for every face
     GalerkinDirectPotentials noDirectPotentials;
@@ -84,11 +86,15 @@ class GalerkinSolver {
     and the basis before the first top-level element) and, read only, its
     elements and statistics
     */
+    /// BORROW (return): address of `state`; never deleted by the caller.
     GalerkinState *getState();
+    /// BORROW (return): address of `state`; never deleted by the caller.
     const GalerkinState *getState() const;
 
     /** Binds the faces of the solve; the table is borrowed */
-    void setFaces(const GalerkinFaceTable *faces);
+    /// BORROW: `facesRef`: kept in attribute `facesRef` (see its owner); never deleted here.
+    void setFaces(const GalerkinFaceTable *facesRef);
+    /// BORROW (return): result of `GalerkinState::getFaces`; never deleted by the caller.
     const GalerkinFaceTable *getFaces() const;
 
     /**
@@ -101,7 +107,9 @@ class GalerkinSolver {
     void destroyTopLevelElement(int faceIndex);
 
     /** Binds the geometry hierarchies, read by initialize; the table is borrowed */
-    void setGeometries(const GalerkinGeometryTable *geometries);
+    /// BORROW: `geometriesRef`: kept in attribute `geometriesRef` (see its owner); never deleted
+    /// here.
+    void setGeometries(const GalerkinGeometryTable *geometriesRef);
 
     /** The radiometric summary of the faces; may be updated between iterations */
     void setRadiometry(const GalerkinRadiometry &radiometry);
@@ -111,7 +119,9 @@ class GalerkinSolver {
     table is borrowed and may be rewritten between iterations. nullptr (the
     default) stands for a zero potential on every face
     */
-    void setDirectPotentials(const GalerkinDirectPotentials *directPotentials);
+    /// BORROW: `directPotentialsRef`: kept in attribute `directPotentialsRef` (see its owner);
+    /// never deleted here.
+    void setDirectPotentials(const GalerkinDirectPotentials *directPotentialsRef);
 
     /**
     Binds the visibility query (borrowed) and the workspace of the serial
@@ -119,7 +129,11 @@ class GalerkinSolver {
     one. (The parallel Jacobi workers of the cpp port ask the query for
     their own)
     */
-    void setVisibility(const GalerkinVisibilityQuery *visibility, GalerkinVisibilityWorkspace *serialWorkspace);
+    /// BORROW: `visibilityRef`: kept in attribute `visibilityRef` (see its owner); never deleted
+    /// here.
+    /// OWN: `serialWorkspace`: ownership passes to this solver; deleted in
+    /// `deleteVisibilityWorkspace`, or at once when there is no visibility query.
+    void setVisibility(const GalerkinVisibilityQuery *visibilityRef, GalerkinVisibilityWorkspace *serialWorkspace);
 
     /**
     Prepares the solve over the bound inputs: the initial radiance (and
@@ -152,8 +166,12 @@ class GalerkinSolver {
     void acknowledgeRadianceChange();
 
     /** The top-level element of a face, or nullptr */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     const GalerkinElement *getTopLevelElement(int faceIndex) const;
     /** The top cluster of the solve, or nullptr without clusters */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     const GalerkinElement *getTopCluster() const;
 
     /** Average radiance of a face (its top-level element) */

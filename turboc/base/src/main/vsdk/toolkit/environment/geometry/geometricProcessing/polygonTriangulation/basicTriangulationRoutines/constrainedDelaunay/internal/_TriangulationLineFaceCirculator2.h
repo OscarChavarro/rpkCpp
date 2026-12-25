@@ -60,21 +60,30 @@ public:
                EDGE_EDGE};
 
 private:
-  FaceHandle pos;
-  const Triangulation* triangulation;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle posRef;
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
+  const Triangulation* triangulationRef;
   State state;
   int vertexIndex;
   Point origin, target;
 
 public:
 
-  _TriangulationLineFaceCirculator2(VertexHandle v,
-                                    const Triangulation* tr,
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// BORROW: `trRef`: kept in attribute `triangulationRef` (see its owner); never deleted here.
+  _TriangulationLineFaceCirculator2(VertexHandle vRef,
+                                    const Triangulation* trRef,
                                     const Point& dir);
 
   LineFaceCirculator&   operator++() ;
-  Face*                   operator->() {return pos;}
-  operator FaceHandle() const {return pos;}
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  Face*                   operator->() {return posRef;}
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  operator FaceHandle() const {return posRef;}
 
 private:
   void increment();

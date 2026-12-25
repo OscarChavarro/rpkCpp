@@ -104,7 +104,9 @@ public:
   static void markConvexHull(_ConstrainedMesh& tr);
 
   /** Propagates the mark `mark` recursively. */
-  static void propagateMarks(const FaceHandle fh, BOOLEAN mark);
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  static void propagateMarks(const FaceHandle fhRef, BOOLEAN mark);
   /** \name MESHING FUNCTIONS */
 
   /**

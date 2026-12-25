@@ -8,17 +8,22 @@
 
 class BufferedInputStream : public InputStream {
   protected:
-    InputStream *inputStream;
+    /// BORROW: stream of the caller; must outlive this one, which closes it but never deletes it;
+    /// null once closed.
+    InputStream *inputStreamRef;
 
   public:
-    explicit BufferedInputStream(InputStream *inputStream = NULL);
+    /// BORROW: `inputStreamRef`: stream of the caller; must outlive this one, which closes it but
+    /// never deletes it.
+    explicit BufferedInputStream(InputStream *inputStreamRef = NULL);
     ~BufferedInputStream();
 
     int
     read();
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     int
-    read(unsigned char *buffer, int offset, int length);
+    read(unsigned char *bufferRef, int offset, int length);
 
     void
     close();

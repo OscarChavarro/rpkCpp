@@ -69,11 +69,13 @@ private:
     of a section and their rotated copies, an isosceles trapezoid symmetric
     about the bisector plane of both sections.
     */
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid(int majorDivisions,
         int minorDivisions);
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     Torus(double inMajorRadius, double inMinorRadius);
@@ -84,15 +86,21 @@ public:
     double getMinorRadius() const;
     void setMinorRadius(double rMinor);
 
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 
     /**
     @return a new boundary representation of the torus with the default
     divisions, owned by the caller
     */
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid();
 
     /**
@@ -103,6 +111,7 @@ public:
     @return a new polyhedral approximation of current torus, owned by the
     caller
     */
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(
         int majorDivisions, int minorDivisions);
 };

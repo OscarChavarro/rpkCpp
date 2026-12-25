@@ -8,9 +8,12 @@ class _MgfTessellationMath {
   public:
     enum { MGF_PV_SIZE = 24 };
 
-    static void formatFloat(char *target, int targetLength, double value);
-    static void mgfMakeAxes(Vector3Dd *u, Vector3Dd *v, const Vector3Dd *w, double epsilon);
-    static double normalizeAndGivePreviousNorm(Vector3Dd *vector, double epsilon);
+    /// BORROW: `targetRef`: valid during the call; never deleted here.
+    static void formatFloat(char *targetRef, int targetLength, double value);
+    /// BORROW: `uRef`, `vRef`, `wRef`: valid during the call; never deleted here.
+    static void mgfMakeAxes(Vector3Dd *uRef, Vector3Dd *vRef, const Vector3Dd *wRef, double epsilon);
+    /// BORROW: `vectorRef`: valid during the call; never deleted here.
+    static double normalizeAndGivePreviousNorm(Vector3Dd *vectorRef, double epsilon);
     static BOOLEAN isNull(const Vector3Dd &vector, double epsilon);
     static BOOLEAN doubleEqual(double a, double b, double tolerance);
     static void roundDeltaToZero(double &x, double epsilon);

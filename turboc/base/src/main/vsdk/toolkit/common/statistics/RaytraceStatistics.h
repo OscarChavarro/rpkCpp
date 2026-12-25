@@ -57,11 +57,13 @@ public:
 
     /** `recordInstanceLevelTraversal` into the counters of a workspace, or
     into the totals when there are none (a temporary workspace) */
-    static void recordInstanceLevelTraversal(RaytraceCounters *counters,
+    /// BORROW: `countersRef`: valid during the call; never deleted here.
+    static void recordInstanceLevelTraversal(RaytraceCounters *countersRef,
         long int nodeVisits, long int entryTests);
     /** `recordPrimitiveLevelTraversal` into the counters of a workspace, or
     into the totals when there are none (a temporary workspace) */
-    static void recordPrimitiveLevelTraversal(RaytraceCounters *counters,
+    /// BORROW: `countersRef`: valid during the call; never deleted here.
+    static void recordPrimitiveLevelTraversal(RaytraceCounters *countersRef,
         long int nodeVisits, long int primitiveTests);
     /** Adds the counters of a thread to the totals and clears them: one
     write per counter, when the work of the thread ends */

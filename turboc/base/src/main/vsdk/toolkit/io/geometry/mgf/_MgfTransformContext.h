@@ -17,12 +17,14 @@ class _MgfTransformContext {
     // The arguments of this "xf" entity (without the entity name), as written;
     // an array "-a n" is applied as the iteration "-i counter"
     ArrayList<String> arguments;
+    /// OWN: deleted in `_MgfTransformContext::~_MgfTransformContext`.
     _MgfTransformArray *array;
     short argumentCount; // Arguments of this context and the enclosing ones
     _MgfTransform transform; // Cumulative transformation
     BOOLEAN reversed; // The transform mirrors: faces are reversed
     long id; // Unique transform id
-    _MgfTransformContext *previous; // Enclosing transformation context
+    /// ARENA: context below in the `_MgfTransformStack`; deleted by the stack when popped.
+    _MgfTransformContext *previousRef; // Enclosing transformation context
 
     // Not copyable: declared, not defined
     _MgfTransformContext(const _MgfTransformContext &);
@@ -30,10 +32,14 @@ class _MgfTransformContext {
 
   public:
     // @param inArray owned; NULL when the entity has no arrays
+    /// OWN: `inArray`: ownership passes to this context, which deletes it in the destructor; null
+    /// without array.
     _MgfTransformContext(const ArrayList<String> &inArguments, _MgfTransformArray *inArray, short inArgumentCount);
     ~_MgfTransformContext();
 
     const ArrayList<String> &getArguments() const;
+    /// BORROW (return): attribute of this context, or null; valid while it lives; never deleted by
+    /// the caller.
     _MgfTransformArray *getArray() const;
     short getArgumentCount() const;
 
@@ -42,8 +48,12 @@ class _MgfTransformContext {
     long getId() const;
     void setTransform(const _MgfTransform &inTransform, BOOLEAN inReversed, long inId);
 
+    /// ARENA (return): context below in the `_MgfTransformStack`, or null; deleted by the stack
+    /// when popped.
     _MgfTransformContext *getPrevious() const;
-    void setPrevious(_MgfTransformContext *context);
+    /// ARENA: `contextRef`: context below in the `_MgfTransformStack`, or null; deleted by the
+    /// stack when popped.
+    void setPrevious(_MgfTransformContext *contextRef);
 };
 
 #endif

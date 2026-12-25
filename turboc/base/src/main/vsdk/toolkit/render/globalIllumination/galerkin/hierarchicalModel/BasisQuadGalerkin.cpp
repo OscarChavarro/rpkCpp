@@ -61,23 +61,22 @@ BasisQuadGalerkin::qg9(double /*u*/, double v) {
 
 GalerkinBasis &
 BasisQuadGalerkin::instance() {
-    static GalerkinBasis quadBasis = {
+    static const GalerkinBasis::BasisFunction functions[GalerkinBasis::MAX_BASIS_SIZE] = {
+        BasisQuadGalerkin::qg0,
+        BasisQuadGalerkin::qg1,
+        BasisQuadGalerkin::qg2,
+        BasisQuadGalerkin::qg3,
+        BasisQuadGalerkin::qg4,
+        BasisQuadGalerkin::qg5,
+        BasisQuadGalerkin::qg6,
+        BasisQuadGalerkin::qg7,
+        BasisQuadGalerkin::qg8,
+        BasisQuadGalerkin::qg9
+    };
+    static GalerkinBasis quadBasis(
         "orthonormal basis for the unit square", // Description
         GalerkinBasis::MAX_BASIS_SIZE, // Size
-        {
-            BasisQuadGalerkin::qg0,
-            BasisQuadGalerkin::qg1,
-            BasisQuadGalerkin::qg2,
-            BasisQuadGalerkin::qg3,
-            BasisQuadGalerkin::qg4,
-            BasisQuadGalerkin::qg5,
-            BasisQuadGalerkin::qg6,
-            BasisQuadGalerkin::qg7,
-            BasisQuadGalerkin::qg8,
-            BasisQuadGalerkin::qg9
-        }, // Functions
-        {} // regularFilter (computed later)
-    };
+        functions);
 
     return quadBasis;
 }

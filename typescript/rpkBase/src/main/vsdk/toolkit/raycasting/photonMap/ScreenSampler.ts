@@ -50,20 +50,20 @@ export class ScreenSampler extends Sampler {
       (1.0 / (camera.getViewPlaneWidth() * camera.getViewPlaneHeight())) // 1 / Area screen
       * (distScreen2 / cosScreen);
 
-    thisNode.rayType = PathRayType.STARTS;
+    thisNode.setRayType(PathRayType.STARTS);
     newNode.inBsdf = thisNode.outBsdf;
 
     if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir, epsilon)) {
-      thisNode.rayType = PathRayType.STOPS;
+      thisNode.setRayType(PathRayType.STOPS);
       return false;
     }
 
-    thisNode.bsdfEval.setMonochrome(1.0);
+    thisNode.getBsdfEval().setMonochrome(1.0);
     thisNode.bsdfComp.Clear();
-    thisNode.bsdfComp.Fill(thisNode.bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
+    thisNode.bsdfComp.Fill(thisNode.getBsdfEval(), ScatteringComponent.REFLECTION_DIFFUSE);
 
-    thisNode.usedComponents = 0;
-    newNode.accUsedComponents = thisNode.accUsedComponents | thisNode.usedComponents;
+    thisNode.setUsedComponents(0);
+    newNode.setAccUsedComponents(thisNode.getAccUsedComponents() | thisNode.getUsedComponents());
     return true;
   }
 
@@ -85,11 +85,11 @@ export class ScreenSampler extends Sampler {
     const dist = globalThis.Math.sqrt(dist2);
     outDir = outDir.multiplyByInverse(dist, epsilon);
 
-    const cosA = thisNode.normal.dotProduct(outDir);
+    const cosA = thisNode.getNormal().dotProduct(outDir);
     let pdf = 1.0 /
       (camera.getViewPlaneHeight() * camera.getViewPlaneWidth() * cosA * cosA * cosA);
 
-    const cosB = -newNode.normal.dotProduct(outDir);
+    const cosB = -newNode.getNormal().dotProduct(outDir);
     pdf = PathVertex.areaDensity(pdf, cosB, dist2);
 
     if (probabilityDensityFunction !== null && probabilityDensityFunction.length > 0) {

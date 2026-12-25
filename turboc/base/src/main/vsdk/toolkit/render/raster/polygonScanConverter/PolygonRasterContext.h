@@ -13,6 +13,7 @@ class PolygonRasterContext {
     const int height;
     RasterRectangle2D viewport;
     Matrix4x4d transform;
+    /// OWN: deleted in `PolygonRasterContext::~PolygonRasterContext`.
     RasterDepthValue *const depthBuffer;
 
     // Not copyable (deleted in the cpp port)
@@ -28,11 +29,13 @@ class PolygonRasterContext {
     int getViewportWidth() const { return viewport.getMaxX() - viewport.getMinX() + 1; }
     int getViewportHeight() const { return viewport.getMaxY() - viewport.getMinY() + 1; }
     const RasterRectangle2D &getViewport() const { return viewport; }
+    /// BORROW (return): attribute `depthBuffer`; never deleted by the caller.
     RasterDepthValue *getDepthBuffer() { return depthBuffer; }
 
     void setViewport(int x, int y, int viewportWidth, int viewportHeight);
     void setTransform(const Matrix4x4d &matrix) { transform = matrix; }
-    ScreenPolygon projectPolygon(int numberOfVertices, const Vector3Dd *vertices) const;
+    /// BORROW: `verticesRef`: valid during the call; never deleted here.
+    ScreenPolygon projectPolygon(int numberOfVertices, const Vector3Dd *verticesRef) const;
 };
 
 #endif

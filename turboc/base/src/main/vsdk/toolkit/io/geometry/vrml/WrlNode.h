@@ -20,7 +20,9 @@ interface declarations; any node body may hold PROTO and ROUTE statements
 */
 class WrlNode {
   private:
-    const WrlNodeType *type;
+    /// BORROW: built-in type, never deleted, or the type inside a `WrlPrototype`, which must
+    /// outlive this node.
+    const WrlNodeType *typeRef;
     String defName;
     ArrayList<WrlNodeField> fields;
     ArrayList<WrlFieldDeclaration> interfaceDeclarations;
@@ -28,8 +30,10 @@ class WrlNode {
     int line;
 
   public:
+    /// BORROW: `inTypeRef`: built-in type, or the type inside a `WrlPrototype`; must outlive this
+    /// node; never deleted here.
     WrlNode(
-        const WrlNodeType *inType,
+        const WrlNodeType *inTypeRef,
         const String &inDefName,
         const ArrayList<WrlNodeField> &inFields,
         const ArrayList<WrlFieldDeclaration> &inInterfaceDeclarations,
@@ -40,6 +44,8 @@ class WrlNode {
     WrlNode &operator=(const WrlNode &);
   public:
 
+    /// BORROW (return): built-in type, or the type inside a `WrlPrototype`; never deleted by the
+    /// caller.
     const WrlNodeType *getType() const;
     const String &getTypeName() const;
     BOOLEAN hasDefName() const;
@@ -50,6 +56,8 @@ class WrlNode {
     int getFieldCount() const;
     const WrlNodeField &getField(int index) const;
     /// The field written with that name (the last one, if written twice), or nullptr
+    /// BORROW (return): field held by value in this node; valid while it lives; null when not
+    /// found.
     const WrlNodeField *findField(const String &fieldName) const;
 
     int getInterfaceDeclarationCount() const;
@@ -59,8 +67,14 @@ class WrlNode {
     const WrlStatement &getStatement(int index) const;
 
     /// The declaration of a field of the type or of the node's own interface
+    /// BORROW (return): declaration held by value in the node or its type; valid while they live;
+    /// null when not found.
     const WrlFieldDeclaration *findDeclaration(const String &fieldName) const;
+    /// BORROW (return): declaration held by value in the node or its type; valid while they live;
+    /// null when not found.
     const WrlFieldDeclaration *findEventIn(const String &eventName) const;
+    /// BORROW (return): declaration held by value in the node or its type; valid while they live;
+    /// null when not found.
     const WrlFieldDeclaration *findEventOut(const String &eventName) const;
 
     /**

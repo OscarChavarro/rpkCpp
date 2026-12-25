@@ -39,29 +39,29 @@ PixelSampler::sample(
                      (distPixel2 / cosPixel));  // Spherical angle measure
 
     // Determine ray type
-    thisNode->rayType = STARTS;
+    thisNode->setRayType(STARTS);
     newNode->inBsdf = thisNode->outBsdf; // The camera can be placed in a medium
 
     // Transfer
     if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
-        thisNode->rayType = STOPS;
+        thisNode->setRayType(STOPS);
         return false;
     }
 
     // "Bsdf" in thisNode
 
     // Potential is one for all directions through a pixel
-    thisNode->bsdfEval = ColorRgb(1.0, 1.0, 1.0);
+    thisNode->setBsdfEval(ColorRgb(1.0, 1.0, 1.0));
 
     // Make sure evaluation of eye components always includes the diff ref.
     thisNode->bsdfComp.Clear();
-    thisNode->bsdfComp.Fill(thisNode->bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
+    thisNode->bsdfComp.Fill(thisNode->getBsdfEval(), ScatteringComponent::REFLECTION_DIFFUSE);
 
     // Component propagation
-    thisNode->usedComponents = ScatteringComponent::NONE; // the eye...
-    newNode->accUsedComponents = ((int)(thisNode->accUsedComponents | thisNode->usedComponents));
+    thisNode->setUsedComponents(ScatteringComponent::NONE); // the eye...
+    newNode->setAccUsedComponents(((int)(thisNode->getAccUsedComponents() | thisNode->getUsedComponents())));
 
-    newNode->accmlRssnRlttFctrs = thisNode->accmlRssnRlttFctrs; // No russian roulette
+    newNode->setAccmlRssnRlttFctrs(thisNode->getAccmlRssnRlttFctrs()); // No russian roulette
 
     return true;
 }
@@ -102,7 +102,7 @@ PixelSampler::evalPDF(
 
     // pdf = 1 / A_pixel transformed to area measure
 
-    cosA = thisNode->normal.dotProduct(outDir);
+    cosA = thisNode->getNormal().dotProduct(outDir);
 
     // pdf = 1/APixel * (r^2 / cos(dir, eyeNormal) * (cos(dir, patchNormal) / d^2)
     //                 |__> to spherical.angle           |__> to area on patch
@@ -113,7 +113,7 @@ PixelSampler::evalPDF(
         (camera->getViewPlaneHeight() / camera->getViewportYSize());
     pdf = 1.0 / (pixelArea * cosA * cosA * cosA);
 
-    cosB = -newNode->normal.dotProduct(outDir);
+    cosB = -newNode->getNormal().dotProduct(outDir);
     pdf = PathVertex::areaDensity(pdf, cosB, dist2);
 
     return pdf;

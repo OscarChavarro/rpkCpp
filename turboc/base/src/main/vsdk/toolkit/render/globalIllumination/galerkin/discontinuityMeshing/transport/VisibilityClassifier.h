@@ -29,7 +29,8 @@ class VisibilityClassifier {
     /** @param inWithRegions whether the discontinuity location computed shadow regions */
     explicit VisibilityClassifier(BOOLEAN inWithRegions);
 
-    ShadowRegions::Visibility classify(const TriangleElement *receiver, const TriangleElement *source) const;
+    /// BORROW: `receiverRef`, `sourceRef`: valid during the call; never deleted here.
+    ShadowRegions::Visibility classify(const TriangleElement *receiverRef, const TriangleElement *sourceRef) const;
 
     /**
     The visibility of the source polygon of the source patch from a point of
@@ -38,7 +39,8 @@ class VisibilityClassifier {
     patch, PARTIAL on a region boundary, for an unclassified pair and for a
     source that is not a trusted primary source
     */
-    static ShadowRegions::Visibility classifyPoint(const PatchMesh *receiver, const PatchMesh *source, const Vector2Dd &point);
+    /// BORROW: `receiverRef`, `sourceRef`: valid during the call; never deleted here.
+    static ShadowRegions::Visibility classifyPoint(const PatchMesh *receiverRef, const PatchMesh *sourceRef, const Vector2Dd &point);
 };
 
 #endif

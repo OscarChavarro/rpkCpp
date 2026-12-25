@@ -11,15 +11,20 @@ being built
 */
 class _MgfGeometryAssembly {
   private:
-    MgfSceneBuilder *sceneBuilder;
+    /// BORROW: scene builder of the caller of `MgfReader::read`; must outlive the read; never
+    /// deleted here.
+    MgfSceneBuilder *sceneBuilderRef;
     String currentObjectName;
     BOOLEAN inSurface;
     BOOLEAN inComplex;
 
   public:
-    explicit _MgfGeometryAssembly(MgfSceneBuilder *inSceneBuilder);
+    /// BORROW: `inSceneBuilderRef`: scene builder of the caller of `MgfReader::read`; must outlive
+    /// the read; never deleted here.
+    explicit _MgfGeometryAssembly(MgfSceneBuilder *inSceneBuilderRef);
 
     // Receives the vertices, faces, surfaces and objects read (not owned)
+    /// BORROW (return): scene builder of the caller of `MgfReader::read`; never deleted here.
     MgfSceneBuilder *getSceneBuilder() const;
 
     // The name given to the surface being built; empty when there is none

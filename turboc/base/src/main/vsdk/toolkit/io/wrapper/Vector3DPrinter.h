@@ -5,7 +5,8 @@
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 class Vector3DPrinter {
   public:
-    static void print(const Vector3Dd &vector, PrintStream *stream);
+    /// BORROW: `streamRef`: valid during the call; never deleted here.
+    static void print(const Vector3Dd &vector, PrintStream *streamRef);
 };
 
 #endif

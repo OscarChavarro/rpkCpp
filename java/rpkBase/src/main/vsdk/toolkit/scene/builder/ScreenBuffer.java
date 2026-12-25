@@ -222,9 +222,9 @@ Merge (add) two screen buffers (radiance only) from src1 and src2
             ToneMappingContext activeToneMapOptions = requireToneMappingContext();
             // For default radiance -> display RGB
             double[] gamma = new double[] {
-                activeToneMapOptions.gamma.getR(),
-                activeToneMapOptions.gamma.getG(),
-                activeToneMapOptions.gamma.getB()};
+                activeToneMapOptions.getGamma().getR(),
+                activeToneMapOptions.getGamma().getG(),
+                activeToneMapOptions.getGamma().getB()};
             RGBImageUncompressed image = new RGBImageUncompressed();
             if (image.initNoFill(width, height)) {
                 for (int row = 0; row < height; row++) {

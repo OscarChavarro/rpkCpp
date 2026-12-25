@@ -8,24 +8,31 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 BOOLEAN Logger::withSystemExit = TRUE;
 BOOLEAN Logger::withFatalExceptions = TRUE;
-LogFile *Logger::output = NULL;
+LogFile *Logger::outputRef = NULL;
 
 void Logger::setWithSystemExit(BOOLEAN flag) { withSystemExit = flag; }
 BOOLEAN Logger::isWithSystemExit() { return withSystemExit; }
 void Logger::setWithFatalExceptions(BOOLEAN flag) { withFatalExceptions = flag; }
-void Logger::setOutput(LogFile *log) { output = log; }
-LogFile *Logger::getOutput() { return output; }
+void Logger::setOutput(LogFile *logRef) { outputRef = logRef; }
+LogFile *Logger::getOutput() { return outputRef; }
+
+void Logger::forgetOutput(const LogFile *logRef)
+{
+    if ( outputRef == logRef ) {
+        outputRef = NULL;
+    }
+}
 
 void Logger::println(const String& line)
 {
-    if ( output != NULL && output->isOpen() ) {
-        output->write(line + "\n");
+    if ( outputRef != NULL && outputRef->isOpen() ) {
+        outputRef->write(line + "\n");
     } else {
         fprintf(stderr, "%s\n", line.c_str());
     }
 }
 
-void Logger::processFatalError(const String& method, const String& message, const Throwable* cause)
+void Logger::processFatalError(const String& method, const String& message, const Throwable* causeRef)
 {
     if ( withSystemExit ) {
         exit(1);
@@ -42,9 +49,9 @@ void Logger::processFatalError(const String& method, const String& message, cons
     if ( !message.isEmpty() ) {
         m += ": " + message;
     }
-    if ( cause != NULL ) {
+    if ( causeRef != NULL ) {
         m += " | cause: ";
-        m += cause->getMessage().c_str();
+        m += causeRef->getMessage().c_str();
     }
     throw VSDKFatalException(m);
 }
@@ -57,20 +64,20 @@ void Logger::reportMessage(const String& /*className*/, int level, const String&
     }
 }
 
-void Logger::reportMessageWithException(const String& /*className*/, int level, const String& method, const String& message, const Throwable* cause)
+void Logger::reportMessageWithException(const String& /*className*/, int level, const String& method, const String& message, const Throwable* causeRef)
 {
-    if ( cause != NULL ) {
+    if ( causeRef != NULL ) {
         // Turbo C++ 3.0 does not take String temporaries in conditional
         // expressions
         String line(message);
         line += " | exception: ";
-        line += cause->getMessage().c_str();
+        line += causeRef->getMessage().c_str();
         println(line);
     } else {
         println(message);
     }
     if ( level == FATAL_ERROR ) {
-        processFatalError(method, message, cause);
+        processFatalError(method, message, causeRef);
     }
 }
 

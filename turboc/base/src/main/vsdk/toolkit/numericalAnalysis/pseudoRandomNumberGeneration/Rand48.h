@@ -50,14 +50,19 @@ class Rand48 {
     // Shared state, zero until seeded (as in glibc)
     static unsigned short state[3];
 
-    // Shared state before the last seed48, which seed48 gives back
+    // Shared state before the last seed48, which seed48 gives back. It is a
+    // static array because that is the contract of the C function; not
+    // protected between threads: only the thread that seeds the generator may
+    // use the result of seed48, and it copies it before the next call
     static unsigned short previousState[3];
 
     /** One step of the generator on xsubi */
-    static void iterate(unsigned short xsubi[3]);
+    /// BORROW: `xsubiRef`: valid during the call; never deleted here.
+    static void iterate(unsigned short xsubiRef[3]);
 
     /** The 48-bit value of xsubi divided by 2^48 */
-    static double toUnitInterval(const unsigned short xsubi[3]);
+    /// BORROW: `xsubiRef`: valid during the call; never deleted here.
+    static double toUnitInterval(const unsigned short xsubiRef[3]);
 
     Rand48();
 
@@ -66,7 +71,8 @@ class Rand48 {
     static double drand48();
 
     /** Next value of the caller's state xsubi (advanced in place), in [0, 1) */
-    static double erand48(unsigned short xsubi[3]);
+    /// BORROW: `xsubiRef`: valid during the call; never deleted here.
+    static double erand48(unsigned short xsubiRef[3]);
 
     /** Next value of the shared state, as a long in [0, 2^31) */
     static long lrand48();
@@ -79,7 +85,10 @@ class Rand48 {
     buffer of this class that the next seed48 overwrites first: as with the
     C library, copy it before passing it back to seed48
     */
-    static unsigned short *seed48(const unsigned short seed16v[3]);
+    /// BORROW: `seed16vRef`: valid during the call; never deleted here.
+    /// BORROW (return): static array; valid until the next call, not protected between threads;
+    /// never deleted by the caller.
+    static unsigned short *seed48(const unsigned short seed16vRef[3]);
 };
 
 #endif

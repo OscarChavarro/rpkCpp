@@ -164,10 +164,10 @@ Returns true a component was chosen, false if absorbed
 
         if ( ok ) {
             // Adjust probabilityDensityFunction with s vs gd choice
-            newNode.pdfFromPrev *= pdfChoice[0];
+            newNode.setPdfFromPrev(newNode.getPdfFromPrev() * pdfChoice[0]);
 
             // Component propagation
-            newNode.accUsedComponents = (thisNode.accUsedComponents | thisNode.usedComponents);
+            newNode.setAccUsedComponents((thisNode.getAccUsedComponents() | thisNode.getUsedComponents()));
         }
 
         return ok;
@@ -247,8 +247,8 @@ Returns true a component was chosen, false if absorbed
             if ( (flags & ScatteringComponent.REFLECTION_SPECULAR) != 0 ) {
                 // Hack !?
                 F = 1.0;
-                reflectedDir = ScatteringFrame.idealReflection(thisNode.inDirT, thisNode.normal);
-                cosI = thisNode.normal.dotProduct(thisNode.inDirF);
+                reflectedDir = ScatteringFrame.idealReflection(thisNode.getInDirT(), thisNode.getNormal());
+                cosI = thisNode.getNormal().dotProduct(thisNode.getInDirF());
                 if ( cosI < 0 ) {
                     Logger.reportMessage(null, Logger.ERROR, "fresnelSample", "cosI < 0");
                 }
@@ -257,21 +257,21 @@ Returns true a component was chosen, false if absorbed
             }
         } else {
             refractedDir = ScatteringFrame.idealRefraction(
-                thisNode.inDirT, thisNode.normal, nc_in, nc_out, tir);
+                thisNode.getInDirT(), thisNode.getNormal(), nc_in, nc_out, tir);
 
             if ( !tir[0] ) {
-                reflectedDir = ScatteringFrame.idealReflection(thisNode.inDirT, thisNode.normal);
+                reflectedDir = ScatteringFrame.idealReflection(thisNode.getInDirT(), thisNode.getNormal());
             }
 
             // 4. Cosines and fresnel formulas are computed
-            cosI = thisNode.normal.dotProduct(thisNode.inDirF);
+            cosI = thisNode.getNormal().dotProduct(thisNode.getInDirF());
 
             if ( cosI < 0 ) {
                 Logger.reportMessage(null, Logger.ERROR, "fresnelSample", "cosI < 0");
             }
 
             if ( !tir[0] ) {
-                cost = -thisNode.normal.dotProduct(refractedDir);
+                cost = -thisNode.getNormal().dotProduct(refractedDir);
 
                 if ( cost < 0 ) {
                     Logger.reportMessage(null, Logger.ERROR, "fresnelSample", "cost < 0");
@@ -371,7 +371,7 @@ Returns true a component was chosen, false if absorbed
 
         // Transfer
         if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0], epsilon) ) {
-            thisNode.rayType = PathRayType.STOPS;
+            thisNode.setRayType(PathRayType.STOPS);
             return false;
         }
 
@@ -379,10 +379,10 @@ Returns true a component was chosen, false if absorbed
         // given by ChooseFresnelDirection, but may be divided by a cosine
         // -- No bsdf components yet here !!
         if ( doCosInverse[0] ) {
-            double cosB = Math.abs(newNode.hit.getNormal().dotProduct(newNode.inDirT));
-            thisNode.bsdfEval = scatteringColor.scaleInverse(cosB);
+            double cosB = Math.abs(newNode.hit.getNormal().dotProduct(newNode.getInDirT()));
+            thisNode.setBsdfEval(scatteringColor.scaleInverse(cosB));
         } else {
-            thisNode.bsdfEval = scatteringColor;
+            thisNode.setBsdfEval(scatteringColor);
         }
 
         // Fill in probability for previous node
@@ -391,10 +391,10 @@ Returns true a component was chosen, false if absorbed
         }
 
         // Component propagation
-        if ( thisNode.rayType == PathRayType.REFLECTS ) {
-            thisNode.usedComponents = ScatteringComponent.REFLECTION_SPECULAR;
+        if ( thisNode.getRayType() == PathRayType.REFLECTS ) {
+            thisNode.setUsedComponents(ScatteringComponent.REFLECTION_SPECULAR);
         } else {
-            thisNode.usedComponents = ScatteringComponent.TRANSMISSION_SPECULAR;
+            thisNode.setUsedComponents(ScatteringComponent.TRANSMISSION_SPECULAR);
         }
 
         return true; // Node filled in
@@ -423,7 +423,7 @@ Returns true a component was chosen, false if absorbed
             // We can just use standard bsdf sampling
             ok = super.sample(
                 camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, epsilon, false, flags);
-            thisNode.usedComponents = flags;
+            thisNode.setUsedComponents(flags);
             return ok;
         }
 
@@ -454,7 +454,7 @@ Returns true a component was chosen, false if absorbed
         if ( dChosen[0] ) {
             // Equation [ARVO1995b](6) in CoordinateSystem::setFromZAxis builds the
             // local tangent basis used by the spherical importance map.
-            coord.setFromZAxis(thisNode.normal, epsilon);
+            coord.setFromZAxis(thisNode.getNormal(), epsilon);
             glossy_exponent = 1;
             flags = ScatteringComponent.REFLECTION_DIFFUSE;
         } else {
@@ -483,8 +483,8 @@ Returns true a component was chosen, false if absorbed
 
         // Adjust probabilityDensityFunction
         if ( ok ) {
-            newNode.pdfFromPrev *= pdfChoice[0] * photonMapPdf;
-            thisNode.usedComponents = flags;
+            newNode.setPdfFromPrev(newNode.getPdfFromPrev() * (pdfChoice[0] * photonMapPdf));
+            thisNode.setUsedComponents(flags);
         }
 
         return ok;

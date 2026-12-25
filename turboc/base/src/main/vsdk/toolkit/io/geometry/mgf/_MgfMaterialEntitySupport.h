@@ -7,15 +7,22 @@
 
 class _MgfMaterialEntitySupport {
   private:
-    static int materialLookup(const char *name, const _MgfReaderState *state);
-    static void selectMaterial(int handle, _MgfReaderState *state);
-    static int readValue(const String &argument, double minimum, double maximum, double *value);
+    /// BORROW: `nameRef`, `stateRef`: valid during the call; never deleted here.
+    static int materialLookup(const char *nameRef, const _MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static void selectMaterial(int handle, _MgfReaderState *stateRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readValue(const String &argument, double minimum, double maximum, double *valueRef);
 
   public:
-    static int handleMaterialEntity(const ArrayList<String> &av, _MgfReaderState *state);
-    static void initMaterialContextTables(_MgfReaderState *state);
-    static BOOLEAN mgfMaterialChanged(const MgfMaterialDefinition *material, const _MgfReaderState *state);
-    static void mgfGetCurrentMaterial(BOOLEAN allSurfacesSided, _MgfReaderState *state);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int handleMaterialEntity(const ArrayList<String> &av, _MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static void initMaterialContextTables(_MgfReaderState *stateRef);
+    /// BORROW: `materialRef`, `stateRef`: valid during the call; never deleted here.
+    static BOOLEAN mgfMaterialChanged(const MgfMaterialDefinition *materialRef, const _MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static void mgfGetCurrentMaterial(BOOLEAN allSurfacesSided, _MgfReaderState *stateRef);
 };
 
 #endif

@@ -475,7 +475,7 @@ CameraSnapshot* Camera::exportToCameraSnapshot(int viewportXSizeIn, int viewport
         tmp.farPlaneDistance);
 }
 
-BOOLEAN Camera::projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixel)
+BOOLEAN Camera::projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixelRef)
 {
     if ( projectionMode == PROJECTION_MODE_ORTHOGONAL ) {
         Vector3Dd pixel;
@@ -486,7 +486,7 @@ BOOLEAN Camera::projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixel
              pixel.y() < 0.0 || pixel.y() > viewportYSize ) {
             return FALSE;
         }
-        *outPixel = pixel;
+        *outPixelRef = pixel;
         return TRUE;
     }
 
@@ -503,7 +503,7 @@ BOOLEAN Camera::projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixel
         return FALSE;
     }
 
-    *outPixel = Vector3Dd(
+    *outPixelRef = Vector3Dd(
         (p.x() + 1.0)/2.0 * getViewportXSize(),
         getViewportYSize() - (p.y() + 1.0)/2.0 * getViewportYSize(),
         0.0);
@@ -511,7 +511,7 @@ BOOLEAN Camera::projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixel
 }
 
 BOOLEAN Camera::projectPointUsingRayMethod(const Vector3Dd& inPoint,
-                                        Vector3Dd* outProjected)
+                                        Vector3Dd* outProjectedRef)
 {
     // 1. Calculate vectors
     Vector3Dd upCopy;
@@ -552,6 +552,7 @@ BOOLEAN Camera::projectPointUsingRayMethod(const Vector3Dd& inPoint,
         Ray r(p, inPoint.subtract(p));
 
         // 3.3. Project point in view plane from perspective eyepoint
+        /// OWN: deleted in this function.
         Ray* hit = viewPlane.doIntersectionFirstHit(r);
         if ( hit == NULL ||
              r.getDirection().length() < VSDK::EPSILON ) {
@@ -575,7 +576,7 @@ BOOLEAN Camera::projectPointUsingRayMethod(const Vector3Dd& inPoint,
         y = (1-(projected.dotProduct(upCopy)/2+0.5))*viewportYSize;
     }
 
-    *outProjected = Vector3Dd(x, y, 0.0);
+    *outProjectedRef = Vector3Dd(x, y, 0.0);
     return TRUE;
 }
 

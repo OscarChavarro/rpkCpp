@@ -18,12 +18,12 @@ Float::parseFloat(const String& text) {
 }
 
 BOOLEAN
-Float::parseFloat(const String& text, float* outValue) {
+Float::parseFloat(const String& text, float* outValueRef) {
     double value = 0.0;
     if ( !Double::parseDouble(text, &value) ) {
         return FALSE;
     }
-    *outValue = ((float)(value));
+    *outValueRef = ((float)(value));
     return TRUE;
 }
 

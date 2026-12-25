@@ -71,8 +71,8 @@ DiscontinuitySegment::compareTo(const DiscontinuitySegment &other) const {
             return keys[i] < 0 ? -1 : 1;
         }
     }
-    const double coordinates[4] = {start.x - other.start.x, start.y - other.start.y,
-        end.x - other.end.x, end.y - other.end.y};
+    const double coordinates[4] = {start.x() - other.start.x(), start.y() - other.start.y(),
+        end.x() - other.end.x(), end.y() - other.end.y()};
     for ( i = 0; i < 4; i++ ) {
         if ( coordinates[i] != 0.0 ) {
             return coordinates[i] < 0.0 ? -1 : 1;

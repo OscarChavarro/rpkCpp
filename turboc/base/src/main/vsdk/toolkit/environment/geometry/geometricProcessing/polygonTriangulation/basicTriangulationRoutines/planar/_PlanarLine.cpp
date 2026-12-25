@@ -19,25 +19,25 @@ _PlanarLine::_PlanarLine(const Vector2Dd& p, const Vector2Dd& q)
 {
     // Horizontal and vertical lines have exact coefficients, so that the
     // intersections with them keep the coordinate they share.
-    if (p.y == q.y) {
-        if (q.x > p.x) {
+    if (p.y() == q.y()) {
+        if (q.x() > p.x()) {
             yCoefficient = 1.0;
-            constantCoefficient = -p.y;
-        } else if (q.x < p.x) {
+            constantCoefficient = -p.y();
+        } else if (q.x() < p.x()) {
             yCoefficient = -1.0;
-            constantCoefficient = p.y;
+            constantCoefficient = p.y();
         }
-    } else if (p.x == q.x) {
-        if (q.y > p.y) {
+    } else if (p.x() == q.x()) {
+        if (q.y() > p.y()) {
             xCoefficient = -1.0;
-            constantCoefficient = p.x;
+            constantCoefficient = p.x();
         } else {
             xCoefficient = 1.0;
-            constantCoefficient = -p.x;
+            constantCoefficient = -p.x();
         }
     } else {
-        xCoefficient = p.y - q.y;
-        yCoefficient = q.x - p.x;
-        constantCoefficient = -p.x * xCoefficient - p.y * yCoefficient;
+        xCoefficient = p.y() - q.y();
+        yCoefficient = q.x() - p.x();
+        constantCoefficient = -p.x() * xCoefficient - p.y() * yCoefficient;
     }
 }

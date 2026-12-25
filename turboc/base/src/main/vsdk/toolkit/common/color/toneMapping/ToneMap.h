@@ -11,7 +11,10 @@ Most of the functions have similar meaning as for a radiance or ray-tracing meth
 */
 class ToneMap {
   private:
-    static ToneMap *activeToneMap;
+    /// BORROW: operator of the program, or null; its destructor sets it to null. Thread safety: not
+    /// protected; set it before starting the threads that use it, and delete the operator after
+    /// they end.
+    static ToneMap *activeToneMapRef;
     Cie colorSpace;
     static int gammaTableEntry(double x);
     static void recomputeGammaTable(ToneMappingContext &toneMapOptions, int index, double gamma, double epsilon);
@@ -60,7 +63,9 @@ class ToneMap {
     */
     virtual ColorRgb scaleForDisplay(const ColorRgb &radiance) const = 0;
 
-    static void setActiveToneMap(ToneMap *toneMap);
+    /// BORROW: `toneMapRef`: operator of the caller, kept until the next call or until it is
+    /// deleted; never deleted here.
+    static void setActiveToneMap(ToneMap *toneMapRef);
     static ColorRgb toneMappingGammaCorrection(const ColorRgb &rgb, const ToneMappingContext &toneMapOptions);
     static void recomputeGammaTables(ToneMappingContext &toneMapOptions, ColorRgb gamma, double epsilon);
     static ColorRgb radianceToRgb(const ColorRgb &color, const ToneMappingContext &toneMapOptions);

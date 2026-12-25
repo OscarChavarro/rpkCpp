@@ -42,53 +42,53 @@ compareTo(const Subconstraint& other) const
 
 void
 _ConstrainedTriangulationPlus2::
-insertConstraint(VertexHandle va, VertexHandle vb)
+insertConstraint(VertexHandle vaRef, VertexHandle vbRef)
 {
   // protects against inserting a zero length constraint
-  if(va == vb){
+  if(vaRef == vbRef){
     return;
   }
-  addMultiplicity(va, vb, 1);
-  insertSubconstraint(va,vb);
+  addMultiplicity(vaRef, vbRef, 1);
+  insertSubconstraint(vaRef,vbRef);
 }
 
 void
 _ConstrainedTriangulationPlus2::
-insertSegmentConstraint(VertexHandle va, VertexHandle vb, int segment)
+insertSegmentConstraint(VertexHandle vaRef, VertexHandle vbRef, int segment)
 {
-  if(va == vb){
+  if(vaRef == vbRef){
     return;
   }
-  addSegment(va, vb, segment);
-  insertSubconstraint(va,vb);
+  addSegment(vaRef, vbRef, segment);
+  insertSubconstraint(vaRef,vbRef);
 }
 
 long
 _ConstrainedTriangulationPlus2::
-numberOfEnclosingConstraints(VertexHandle va, VertexHandle vb) const
+numberOfEnclosingConstraints(VertexHandle vaRef, VertexHandle vbRef) const
 {
-  return multiplicities.getOrDefault(Subconstraint(va->point(), vb->point()), (long)0);
+  return multiplicities.getOrDefault(Subconstraint(vaRef->point(), vbRef->point()), (long)0);
 }
 
 int
 _ConstrainedTriangulationPlus2::
-lowestEnclosingSegment(VertexHandle va, VertexHandle vb) const
+lowestEnclosingSegment(VertexHandle vaRef, VertexHandle vbRef) const
 {
-  return lowestSegments.getOrDefault(Subconstraint(va->point(), vb->point()), -1);
+  return lowestSegments.getOrDefault(Subconstraint(vaRef->point(), vbRef->point()), -1);
 }
 
 void
 _ConstrainedTriangulationPlus2::
-addMultiplicity(VertexHandle va, VertexHandle vb, long count)
+addMultiplicity(VertexHandle vaRef, VertexHandle vbRef, long count)
 {
-  multiplicities.putIfAbsent(Subconstraint(va->point(), vb->point()), (long)0) += count;
+  multiplicities.putIfAbsent(Subconstraint(vaRef->point(), vbRef->point()), (long)0) += count;
 }
 
 void
 _ConstrainedTriangulationPlus2::
-addSegment(VertexHandle va, VertexHandle vb, int segment)
+addSegment(VertexHandle vaRef, VertexHandle vbRef, int segment)
 {
-  int& lowest = lowestSegments.putIfAbsent(Subconstraint(va->point(), vb->point()), segment);
+  int& lowest = lowestSegments.putIfAbsent(Subconstraint(vaRef->point(), vbRef->point()), segment);
   if(segment < lowest) {
     lowest = segment;
   }
@@ -96,47 +96,49 @@ addSegment(VertexHandle va, VertexHandle vb, int segment)
 
 void
 _ConstrainedTriangulationPlus2::
-splitConstraint(VertexHandle va, VertexHandle vb, VertexHandle vc)
+splitConstraint(VertexHandle vaRef, VertexHandle vbRef, VertexHandle vcRef)
 {
-  const Subconstraint whole(va->point(), vb->point());
+  const Subconstraint whole(vaRef->point(), vbRef->point());
   const int segment = lowestSegments.getOrDefault(whole, -1);
   if(segment >= 0) {
     lowestSegments.remove(whole);
-    addSegment(va, vc, segment);
-    addSegment(vc, vb, segment);
+    addSegment(vaRef, vcRef, segment);
+    addSegment(vcRef, vbRef, segment);
   }
   const long count = multiplicities.getOrDefault(whole, (long)0);
   if(count == 0) {
     return;
   }
   multiplicities.remove(whole);
-  addMultiplicity(va, vc, count);
-  addMultiplicity(vc, vb, count);
+  addMultiplicity(vaRef, vcRef, count);
+  addMultiplicity(vcRef, vbRef, count);
 }
 
 void
 _ConstrainedTriangulationPlus2::
-insertSubconstraint(VertexHandle vaa,
-                    VertexHandle vbb)
+insertSubconstraint(VertexHandle vaaRef,
+                    VertexHandle vbbRef)
   // insert the subconstraint [vaa vbb]
   // it will eventually be split into several subconstraints
 {
   ArrayDeque<VertexPair> stack;
-  stack.push(VertexPair(vaa,vbb));
+  stack.push(VertexPair(vaaRef,vbbRef));
 
   while(! stack.isEmpty()){
     const VertexPair constraint = stack.pop();
-    vaa = constraint.first;
-    vbb = constraint.second;
-    VertexHandle vi = NULL;
+    vaaRef = constraint.getFirst();
+    vbbRef = constraint.getSecond();
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle viRef = NULL;
 
-    FaceHandle fr = NULL;
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    FaceHandle frRef = NULL;
     int i;
-    if(includesEdge(vaa,vbb,vi,fr,i)) {
-      markConstraint(fr,i);
-      if (vi != vbb)  {
-        splitConstraint(vaa,vbb,vi);
-        stack.push(VertexPair(vi,vbb));
+    if(includesEdge(vaaRef,vbbRef,viRef,frRef,i)) {
+      markConstraint(frRef,i);
+      if (viRef != vbbRef)  {
+        splitConstraint(vaaRef,vbbRef,viRef);
+        stack.push(VertexPair(viRef,vbbRef));
       }
       continue;
     }
@@ -145,20 +147,20 @@ insertSubconstraint(VertexHandle vaa,
     ListEdges conflictBoundaryAb, conflictBoundaryBa;
 
     BOOLEAN intersection  = findIntersectedFaces(
-                                                      vaa, vbb,
+                                                      vaaRef, vbbRef,
                                                       intersectedFaces,
                                                       conflictBoundaryAb,
                                                       conflictBoundaryBa,
-                                                      vi);
+                                                      viRef);
 
     if ( intersection) {
-      if (vi != vaa && vi != vbb) {
-        splitConstraint(vaa,vbb,vi);
-        stack.push(VertexPair(vaa,vi));
-        stack.push(VertexPair(vi,vbb));
+      if (viRef != vaaRef && viRef != vbbRef) {
+        splitConstraint(vaaRef,vbbRef,viRef);
+        stack.push(VertexPair(vaaRef,viRef));
+        stack.push(VertexPair(viRef,vbbRef));
       }
       else {
-        stack.push(VertexPair(vaa,vbb));
+        stack.push(VertexPair(vaaRef,vbbRef));
       }
 
       continue;
@@ -169,71 +171,78 @@ insertSubconstraint(VertexHandle vaa,
                            conflictBoundaryAb,
                            conflictBoundaryBa);
 
-    if (vi != vbb) {
-      splitConstraint(vaa,vbb,vi);
-      stack.push(VertexPair(vi,vbb));
+    if (viRef != vbbRef) {
+      splitConstraint(vaaRef,vbbRef,viRef);
+      stack.push(VertexPair(viRef,vbbRef));
     }
   }
 }
 
 _ConstrainedTriangulationPlus2::VertexHandle
 _ConstrainedTriangulationPlus2::
-insert(const Point& a, FaceHandle start)
+insert(const Point& a, FaceHandle startRef)
 {
   LocateType lt;
   int li;
-  FaceHandle loc = locate(a, lt, li, start);
-  return insert(a,lt,loc,li);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle locRef = locate(a, lt, li, startRef);
+  return insert(a,lt,locRef,li);
 }
 
 _ConstrainedTriangulationPlus2::VertexHandle
 _ConstrainedTriangulationPlus2::
-insert(const Point& a, LocateType lt, FaceHandle loc, int li)
+insert(const Point& a, LocateType lt, FaceHandle locRef, int li)
 {
-  VertexHandle v1 = NULL, v2 = NULL;
+  /// ARENA: `v1Ref`, `v2Ref`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  VertexHandle v1Ref = NULL, v2Ref = NULL;
   BOOLEAN insertInConstrainedEdge = FALSE;
 
-  if ( lt == _Triangulation2::EDGE && loc->isConstrained(li) )
+  if ( lt == _Triangulation2::EDGE && locRef->isConstrained(li) )
   {
     insertInConstrainedEdge = TRUE;
-    v1=loc->vertex(ccw(li)); //endpoint of the constraint
-    v2=loc->vertex(cw(li)); // endpoint of the constraint
+    v1Ref=locRef->vertex(ccw(li)); //endpoint of the constraint
+    v2Ref=locRef->vertex(cw(li)); // endpoint of the constraint
   }
 
-  VertexHandle va = _ConstrainedMesh::insert(a,lt,loc,li);
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vaRef = _ConstrainedMesh::insert(a,lt,locRef,li);
   if (insertInConstrainedEdge) {
-    splitConstraint(v1,v2,va);
+    splitConstraint(v1Ref,v2Ref,vaRef);
   }
-  return va;
+  return vaRef;
 }
 
 _ConstrainedTriangulationPlus2::VertexHandle
 _ConstrainedTriangulationPlus2::
-intersect(FaceHandle f, int i,
-          VertexHandle vaa,
-          VertexHandle vbb)
+intersect(FaceHandle fRef, int i,
+          VertexHandle vaaRef,
+          VertexHandle vbbRef)
 {
-  VertexHandle  vcc = NULL, vdd = NULL;
-  vcc = f->vertex(cw(i));
-  vdd = f->vertex(ccw(i));
+  /// ARENA: `vccRef`, `vddRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  VertexHandle  vccRef = NULL, vddRef = NULL;
+  vccRef = fRef->vertex(cw(i));
+  vddRef = fRef->vertex(ccw(i));
 
-  const Point& pa = vaa->point();
-  const Point& pb = vbb->point();
-  const Point& pc = vcc->point();
-  const Point& pd = vdd->point();
+  const Point& pa = vaaRef->point();
+  const Point& pb = vbbRef->point();
+  const Point& pc = vccRef->point();
+  const Point& pd = vddRef->point();
 
-  VertexHandle vi = _ConstrainedMesh::insertIntersection(
-      f, i, vaa, vbb, vcc, vdd, pa, pb, pc, pd);
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle viRef = _ConstrainedMesh::insertIntersection(
+      fRef, i, vaaRef, vbbRef, vccRef, vddRef, pa, pb, pc, pd);
 
   // vi == vc or vi == vd may happen even if intersection==true
   // due to approximate construction of the intersection
-  if (vi != vcc && vi != vdd) {
-    splitConstraint(vcc,vdd,vi);
-    insertSubconstraint(vcc,vi);
-    insertSubconstraint(vi, vdd);
+  if (viRef != vccRef && viRef != vddRef) {
+    splitConstraint(vccRef,vddRef,viRef);
+    insertSubconstraint(vccRef,viRef);
+    insertSubconstraint(viRef, vddRef);
   }
   else {
-    insertSubconstraint(vcc,vdd);
+    insertSubconstraint(vccRef,vddRef);
   }
-  return vi;
+  return viRef;
 }

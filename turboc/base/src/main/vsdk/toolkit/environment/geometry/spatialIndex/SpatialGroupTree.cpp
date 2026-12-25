@@ -4,7 +4,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree.h"
 
-SpatialGroupTree::SpatialGroupTree(const ArrayList<double> &inPrimitiveBoxes, const double *rootBox) :
+SpatialGroupTree::SpatialGroupTree(const ArrayList<double> &inPrimitiveBoxes, const double *rootBoxRef) :
     primitiveBoxes(inPrimitiveBoxes),
     groupBoxes(),
     groupBounded(),
@@ -17,7 +17,7 @@ SpatialGroupTree::SpatialGroupTree(const ArrayList<double> &inPrimitiveBoxes, co
     for ( int i = 0; i < numberOfPrimitives; i++ ) {
         primitiveGrouped.add(0);
     }
-    newGroup(-1, rootBox);
+    newGroup(-1, rootBoxRef);
 }
 
 SpatialGroupTree::~SpatialGroupTree()
@@ -28,13 +28,13 @@ SpatialGroupTree::~SpatialGroupTree()
 }
 
 int
-SpatialGroupTree::newGroup(const int parent, const double *box)
+SpatialGroupTree::newGroup(const int parent, const double *boxRef)
 {
     const int group = (int)groupParent.size();
     for ( int k = 0; k < 6; k++ ) {
-        groupBoxes.add(box != NULL ? box[k] : 0.0);
+        groupBoxes.add(boxRef != NULL ? boxRef[k] : 0.0);
     }
-    groupBounded.add(box != NULL ? 1 : 0);
+    groupBounded.add(boxRef != NULL ? 1 : 0);
     groupParent.add(parent);
     groupMembers.add(new ArrayList<int>());
     groupPrimitiveCount.add(0);
@@ -42,12 +42,12 @@ SpatialGroupTree::newGroup(const int parent, const double *box)
 }
 
 int
-SpatialGroupTree::addGroup(const int parent, const double *box)
+SpatialGroupTree::addGroup(const int parent, const double *boxRef)
 {
     if ( parent < 0 || parent >= getNumberOfGroups() ) {
         return -1;
     }
-    const int group = newGroup(parent, box);
+    const int group = newGroup(parent, boxRef);
     groupMembers.get(parent)->add(-group - 1);
     return group;
 }

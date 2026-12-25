@@ -16,7 +16,7 @@ export class Photon {
   public constructor(pos: Vector3Dd, power: ColorRgbMutable, dir: Vector3Dd);
   public constructor(pos?: Vector3Dd, power?: ColorRgbMutable, dir?: Vector3Dd) {
     this.position = pos === undefined ? new Vector3Dd() : new Vector3Dd(pos.x(), pos.y(), pos.z());
-    this.photonPower = power === undefined ? new ColorRgbMutable() : new ColorRgbMutable(power.red, power.green, power.blue);
+    this.photonPower = power === undefined ? new ColorRgbMutable() : new ColorRgbMutable(power.getRed(), power.getGreen(), power.getBlue());
     this.photonDirection = dir === undefined ? new Vector3Dd() : new Vector3Dd(dir.x(), dir.y(), dir.z());
   }
 

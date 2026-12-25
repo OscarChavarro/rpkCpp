@@ -24,7 +24,7 @@ export class GalerkinSceneTables {
   }
 
   private static toColorRgb(color: ColorRgbMutable): ColorRgb {
-    return new ColorRgb(color.red, color.green, color.blue);
+    return new ColorRgb(color.getRed(), color.getGreen(), color.getBlue());
   }
 
   /**

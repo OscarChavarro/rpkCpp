@@ -24,12 +24,13 @@ class WeightedChoice {
     double getTotal() const { return total; }
 
     /**
-    @param inOutVariate uniform in [0, 1]; on return it holds a new uniform
+    @param inOutVariateRef uniform in [0, 1]; on return it holds a new uniform
     variate, that the caller can use to sample the chosen element
-    @param outProbability of the chosen element
+    @param outProbabilityRef of the chosen element
     @return the chosen element, or -1 (and nothing changes) if there is none
     */
-    int sample(double* inOutVariate, double* outProbability) const;
+    /// BORROW: `inOutVariateRef`, `outProbabilityRef`: valid during the call; never deleted here.
+    int sample(double* inOutVariateRef, double* outProbabilityRef) const;
 };
 
 #endif

@@ -65,7 +65,7 @@ export class ScreenBuffer {
     const black = new ColorRgbMutable(0.0, 0.0, 0.0);
     for (let i = 0; i < this.getHRes() * this.getVRes(); i++) {
       (this.radiance as ColorRgbMutable[])[i]!.setMonochrome(0.0);
-      (this.rgbColor as ColorRgbMutable[])[i]!.set(black.red, black.green, black.blue);
+      (this.rgbColor as ColorRgbMutable[])[i]!.set(black.getRed(), black.getGreen(), black.getBlue());
     }
 
     this.factor = 1.0;
@@ -97,7 +97,7 @@ export class ScreenBuffer {
     this.rgbImage = source.isRgbImage();
 
     for (let i = 0; i < this.getHRes() * this.getVRes(); i++) {
-      (this.radiance as ColorRgbMutable[])[i]!.set((source.radiance as ColorRgbMutable[])[i]!.red, (source.radiance as ColorRgbMutable[])[i]!.green, (source.radiance as ColorRgbMutable[])[i]!.blue);
+      (this.radiance as ColorRgbMutable[])[i]!.set((source.radiance as ColorRgbMutable[])[i]!.getRed(), (source.radiance as ColorRgbMutable[])[i]!.getGreen(), (source.radiance as ColorRgbMutable[])[i]!.getBlue());
     }
     this.synced = false;
   }
@@ -161,9 +161,9 @@ export class ScreenBuffer {
   }
 
   public static gammaCorrect(rgb: ColorRgbMutable, gamma: number[]): void {
-    rgb.red = gamma[0]! === 1.0 ? rgb.red : globalThis.Math.pow(rgb.red, 1.0 / gamma[0]!);
-    rgb.green = gamma[1]! === 1.0 ? rgb.green : globalThis.Math.pow(rgb.green, 1.0 / gamma[1]!);
-    rgb.blue = gamma[2]! === 1.0 ? rgb.blue : globalThis.Math.pow(rgb.blue, 1.0 / gamma[2]!);
+    rgb.setRed(gamma[0]! === 1.0 ? rgb.getRed() : globalThis.Math.pow(rgb.getRed(), 1.0 / gamma[0]!));
+    rgb.setGreen(gamma[1]! === 1.0 ? rgb.getGreen() : globalThis.Math.pow(rgb.getGreen(), 1.0 / gamma[1]!));
+    rgb.setBlue(gamma[2]! === 1.0 ? rgb.getBlue() : globalThis.Math.pow(rgb.getBlue(), 1.0 / gamma[2]!));
   }
 
   /**
@@ -206,7 +206,7 @@ export class ScreenBuffer {
               const i = height - 1 - row;
               for (let x = 0; x < width; x++) {
                 const color = radiance[i * width + x]!;
-                image.putPixel(x, row, color.red, color.green, color.blue);
+                image.putPixel(x, row, color.getRed(), color.getGreen(), color.getBlue());
               }
             }
             target.writeRadianceImage(image);
@@ -216,14 +216,14 @@ export class ScreenBuffer {
       else {
         const activeToneMapOptions = this.requireToneMappingContext();
         // For default radiance -> display RGB
-        const gamma = [activeToneMapOptions.gamma.getR(), activeToneMapOptions.gamma.getG(), activeToneMapOptions.gamma.getB()];
+        const gamma = [activeToneMapOptions.getGamma().getR(), activeToneMapOptions.getGamma().getG(), activeToneMapOptions.getGamma().getB()];
         const image = new RGBImageUncompressed();
         if (image.initNoFill(width, height)) {
           for (let row = 0; row < height; row++) {
             const i = height - 1 - row;
             for (let x = 0; x < width; x++) {
               const color = radiance[i * width + x]!;
-              const displayRgb = new ColorRgbMutable(color.red, color.green, color.blue);
+              const displayRgb = new ColorRgbMutable(color.getRed(), color.getGreen(), color.getBlue());
               if (!this.isRgbImage()) {
                 // Convert RGB radiance to display RGB
                 displayRgb.setFromImmutable(ToneMap.radianceToRgb(color.toImmutable(), activeToneMapOptions));
@@ -232,9 +232,9 @@ export class ScreenBuffer {
               image.putPixel(
                 x,
                 row,
-                ScreenBuffer.javaIntCast(displayRgb.red * 255.0) & 0xFF,
-                ScreenBuffer.javaIntCast(displayRgb.green * 255.0) & 0xFF,
-                ScreenBuffer.javaIntCast(displayRgb.blue * 255.0) & 0xFF
+                ScreenBuffer.javaIntCast(displayRgb.getRed() * 255.0) & 0xFF,
+                ScreenBuffer.javaIntCast(displayRgb.getGreen() * 255.0) & 0xFF,
+                ScreenBuffer.javaIntCast(displayRgb.getBlue() * 255.0) & 0xFF
               );
             }
           }
@@ -292,7 +292,7 @@ export class ScreenBuffer {
         (this.rgbColor as ColorRgbMutable[])[i]!.setFromImmutable(ToneMap.radianceToRgb(tmpRad.toImmutable(), activeToneMapOptions));
       }
       else {
-        tmpRad.set((this.rgbColor as ColorRgbMutable[])[i]!.red, (this.rgbColor as ColorRgbMutable[])[i]!.green, (this.rgbColor as ColorRgbMutable[])[i]!.blue);
+        tmpRad.set((this.rgbColor as ColorRgbMutable[])[i]!.getRed(), (this.rgbColor as ColorRgbMutable[])[i]!.getGreen(), (this.rgbColor as ColorRgbMutable[])[i]!.getBlue());
       }
     }
 
@@ -428,8 +428,8 @@ export class ScreenBuffer {
     const ny0 = ny0v[0]!;
     center = this.getPixelCenter(nx0, ny0);
 
-    x = (x - center.x) / this.getPixXSize();
-    y = (y - center.y) / this.getPixYSize();
+    x = (x - center.x()) / this.getPixXSize();
+    y = (y - center.y()) / this.getPixYSize();
 
     if (x < 0) {
       x = -x;

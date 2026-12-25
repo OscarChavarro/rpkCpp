@@ -31,20 +31,20 @@ public abstract class SurfaceSampler extends Sampler {
     }
 
     protected static void DetermineRayType(SimpleRaytracingPathNode thisNode, SimpleRaytracingPathNode newNode, Vector3Dd dir) {
-        double cosThisPatch = dir.dotProduct(thisNode.normal);
+        double cosThisPatch = dir.dotProduct(thisNode.getNormal());
 
         if ( cosThisPatch < 0 ) {
             // Refraction !
             if ( (thisNode.hit.getFlags() & RayHitFlag.BACK) != 0 ) {
-                thisNode.rayType = PathRayType.LEAVES;
+                thisNode.setRayType(PathRayType.LEAVES);
             } else {
-                thisNode.rayType = PathRayType.ENTERS;
+                thisNode.setRayType(PathRayType.ENTERS);
             }
 
             newNode.inBsdf = thisNode.outBsdf;
         } else {
             // Reflection
-            thisNode.rayType = PathRayType.REFLECTS;
+            thisNode.setRayType(PathRayType.REFLECTS);
             newNode.inBsdf = thisNode.inBsdf; // staying in same medium
         }
     }

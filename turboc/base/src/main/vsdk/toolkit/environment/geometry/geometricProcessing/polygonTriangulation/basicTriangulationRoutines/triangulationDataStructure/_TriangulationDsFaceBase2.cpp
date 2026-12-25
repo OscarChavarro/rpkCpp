@@ -21,26 +21,26 @@ _TriangulationDsFaceBase2()
 }
 
 _TriangulationDsFaceBase2 ::
-_TriangulationDsFaceBase2( VertexHandle v0,
-                           VertexHandle v1,
-                           VertexHandle v2)
+_TriangulationDsFaceBase2( VertexHandle v0Ref,
+                           VertexHandle v1Ref,
+                           VertexHandle v2Ref)
   : timeStamp(0), containerMark(0)
 {
-  setVertices(v0, v1, v2);
+  setVertices(v0Ref, v1Ref, v2Ref);
   setNeighbors();
 }
 
 _TriangulationDsFaceBase2 ::
-_TriangulationDsFaceBase2(VertexHandle v0,
-                          VertexHandle v1,
-                          VertexHandle v2,
-                          FaceHandle n0,
-                          FaceHandle n1,
-                          FaceHandle n2)
+_TriangulationDsFaceBase2(VertexHandle v0Ref,
+                          VertexHandle v1Ref,
+                          VertexHandle v2Ref,
+                          FaceHandle n0Ref,
+                          FaceHandle n1Ref,
+                          FaceHandle n2Ref)
   : timeStamp(0), containerMark(0)
 {
-  setVertices(v0, v1, v2);
-  setNeighbors(n0, n1, n2);
+  setVertices(v0Ref, v1Ref, v2Ref);
+  setNeighbors(n0Ref, n1Ref, n2Ref);
 }
 
 void
@@ -48,6 +48,6 @@ _TriangulationDsFaceBase2 ::
 reorient()
 {
   //exchange the vertices 0 and 1
-  setVertices (vertices[1],vertices[0],vertices[2]);
-  setNeighbors(neighbors[1],neighbors[0],neighbors[2]);
+  setVertices (verticesRef[1],verticesRef[0],verticesRef[2]);
+  setNeighbors(neighborsRef[1],neighborsRef[0],neighborsRef[2]);
 }

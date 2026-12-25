@@ -39,7 +39,8 @@ class ShaftPolygon {
     The vertices of the polygon, in order (at most MAXIMUM_VERTICES); the
     bounds become the empty box expanded by each of them, in that order
     */
-    void setVertices(const Vector3Dd *inVertices, int inNumberOfVertices);
+    /// BORROW: `inVerticesRef`: valid during the call; never deleted here.
+    void setVertices(const Vector3Dd *inVerticesRef, int inNumberOfVertices);
 };
 
 #endif

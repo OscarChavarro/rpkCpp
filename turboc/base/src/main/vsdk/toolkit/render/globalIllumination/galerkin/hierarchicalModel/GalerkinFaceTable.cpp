@@ -38,12 +38,19 @@ GalerkinFaceTable::ensureCapacity(const int rows) {
         newCapacity *= 2;
     }
 
+    /// OWN: handed to `face`.
     PlanarFace *newFace = new PlanarFace[newCapacity];
+    /// OWN: handed to `bounds`.
     AxisAlignedBoundingBox *newBounds = new AxisAlignedBoundingBox[newCapacity];
+    /// OWN: handed to `diffuseReflectance`.
     ColorRgb *newRd = new ColorRgb[newCapacity];
+    /// OWN: handed to `diffuseEmittance`.
     ColorRgb *newEd = new ColorRgb[newCapacity];
+    /// OWN: handed to `lightSource`.
     BOOLEAN *newLightSource = new BOOLEAN[newCapacity];
+    /// OWN: handed to `twin`.
     int *newTwin = new int[newCapacity];
+    /// OWN: handed to `order`.
     int *newOrder = new int[newCapacity];
     for ( int i = 0; i < newCapacity; i++ ) {
         if ( i < capacity ) {

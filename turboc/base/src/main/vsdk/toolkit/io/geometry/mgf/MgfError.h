@@ -22,9 +22,11 @@ class MgfError {
 };
 
   private:
+    /// BORROW: string constant; never deleted.
     static const char *const MESSAGES[MGF_NUMBER_OF_ERRORS];
 
   public:
+    /// BORROW (return): string constant; never deleted.
     static const char *message(int code);
 };
 

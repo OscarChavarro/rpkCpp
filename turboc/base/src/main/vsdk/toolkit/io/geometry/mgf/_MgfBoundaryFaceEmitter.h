@@ -47,40 +47,46 @@ class _MgfBoundaryFaceEmitter {
     /**
     Emits a face.
     @param numberOfVertices number of vertices of the face
-    @param localPoints its vertices in the local frame, counterclockwise seen
+    @param localPointsRef its vertices in the local frame, counterclockwise seen
     from the outside of the (not reversed) surface
-    @param mgfNormals vertex normals in MGF coordinates (oriented as the not
+    @param mgfNormalsRef vertex normals in MGF coordinates (oriented as the not
     reversed surface; a null vector for none), or null for no normals
     @return the MGF error code
     */
-    int emitFace(int numberOfVertices, const Vector3Dd *localPoints, const Vector3Dd *mgfNormals, _MgfReaderState *state) const;
+    /// BORROW: `localPointsRef`, `mgfNormalsRef`, `stateRef`: valid during the call; never deleted
+    /// here.
+    int emitFace(int numberOfVertices, const Vector3Dd *localPointsRef, const Vector3Dd *mgfNormalsRef, _MgfReaderState *stateRef) const;
 
     /**
-    Emits the faces of `solid` selected by `model`, with the vertex normals
+    Emits the faces of `solidRef` selected by `model`, with the vertex normals
     it gives.
     @return the MGF error code
     */
-    int emitSolid(PolyhedralBoundedSolid *solid, const _MgfSurfaceNormalModel &model, _MgfReaderState *state, double epsilon) const;
+    /// BORROW: `solidRef`, `stateRef`: valid during the call; never deleted here.
+    int emitSolid(PolyhedralBoundedSolid *solidRef, const _MgfSurfaceNormalModel &model, _MgfReaderState *stateRef, double epsilon) const;
 
     /**
-    @return the area of the faces of `solid` that emitSolid emits with
+    @return the area of the faces of `solidRef` that emitSolid emits with
     `model` (in the units of the solid: the frame of the emitter does not
     change areas)
     */
-    static double emittedArea(PolyhedralBoundedSolid *solid, const _MgfSurfaceNormalModel &model, double epsilon);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static double emittedArea(PolyhedralBoundedSolid *solidRef, const _MgfSurfaceNormalModel &model, double epsilon);
 
     /**
     Collects the vertices of the outer loop of face number `faceIndex` of
-    `solid` (in the list of faces), in their order.
+    `solidRef` (in the list of faces), in their order.
     @return the number of vertices (at most `maximumVertices`), or -1 if the
     face has holes or more vertices
     */
-    static int faceVertices(PolyhedralBoundedSolid *solid, long faceIndex, Vector3Dd *localPoints, int maximumVertices);
+    /// BORROW: `solidRef`, `localPointsRef`: valid during the call; never deleted here.
+    static int faceVertices(PolyhedralBoundedSolid *solidRef, long faceIndex, Vector3Dd *localPointsRef, int maximumVertices);
 
     /**
     @return the normal (Newell's method, not normalized) of a polygon
     */
-    static Vector3Dd polygonNormal(int numberOfVertices, const Vector3Dd *points);
+    /// BORROW: `pointsRef`: valid during the call; never deleted here.
+    static Vector3Dd polygonNormal(int numberOfVertices, const Vector3Dd *pointsRef);
 };
 
 #endif

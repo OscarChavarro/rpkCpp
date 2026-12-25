@@ -69,17 +69,33 @@ public:
    * The update steps, that are the insertions and the flips, only use exact predicates, so an error
    * of the search never damages the triangulation.
    */
+  /// ARENA: `startRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// BORROW (return): result of `_PointLocator::exactLocate`; never deleted by the caller.
   FaceHandle
-  locate(const Point& p, LocateType& lt, int& li, FaceHandle start) const
+  locate(const Point& p, LocateType& lt, int& li, FaceHandle startRef) const
   {
-    return exactLocate(p, lt, li, inexactLocate(p, start, MAXIMUM_STEPS));
+    return exactLocate(p, lt, li, inexactLocate(p, startRef, MAXIMUM_STEPS));
   }
 
 private:
-  FaceHandle exactLocate(const Point& p, LocateType& lt, int& li, FaceHandle start) const;
-  FaceHandle inexactLocate(const Point& t, FaceHandle start, int remainingSteps) const;
+  /// ARENA: `startRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  FaceHandle exactLocate(const Point& p, LocateType& lt, int& li, FaceHandle startRef) const;
+  /// ARENA: `startRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  FaceHandle inexactLocate(const Point& t, FaceHandle startRef, int remainingSteps) const;
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   FaceHandle locateIn1D(const Point& t, LocateType& lt, int& li) const;
-  FaceHandle walkIn2D(FaceHandle c, const Point& t, LocateType& lt, int& li) const;
+  /// ARENA: `cRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  FaceHandle walkIn2D(FaceHandle cRef, const Point& t, LocateType& lt, int& li) const;
   BOOLEAN hasInexactNegativeOrientation(const Point& p, const Point& q, const Point& r) const;
 };
 

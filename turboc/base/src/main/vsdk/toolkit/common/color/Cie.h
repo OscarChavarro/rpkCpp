@@ -118,12 +118,14 @@ class Cie {
         double xb, double yb,
         double xw, double yw);
 
+    /// BORROW: `matRef`: valid during the call; never deleted here.
     static void setColorTransform(
-        double mat[3][3],
+        double matRef[3][3],
         double a, double b, double c,
         double d, double e, double f,
         double g, double h, double i);
-    static void colorTransform(const double *col, const double mat[3][3], double *res);
+    /// BORROW: `colRef`, `matRef`, `resRef`: valid during the call; never deleted here.
+    static void colorTransform(const double *colRef, const double matRef[3][3], double *resRef);
 
   public:
     // Nominal CRT primaries and an equal-energy white point ([WARD1996] Sec. 6.1.2)
@@ -143,8 +145,10 @@ class Cie {
     double getWhiteY() const { return whiteY; }
     double getEfficacyInLumensPerWatt() const { return efficacyInLumensPerWatt; }
 
-    void transformColorFromXYZ2RGB(const double *xyz, double *rgb) const;
-    void transformColorFromRGB2XYZ(const double *rgb, double *xyz) const;
+    /// BORROW: `xyzRef`, `rgbRef`: valid during the call; never deleted here.
+    void transformColorFromXYZ2RGB(const double *xyzRef, double *rgbRef) const;
+    /// BORROW: `rgbRef`, `xyzRef`: valid during the call; never deleted here.
+    void transformColorFromRGB2XYZ(const double *rgbRef, double *xyzRef) const;
     double spectrumGray(double r, double g, double b) const;
     double spectrumLuminance(double r, double g, double b) const;
 };

@@ -37,33 +37,39 @@ class LinkShader {
     // Source polygons whose class at a node is remembered while shading it
     static const int NODE_CLASS_CACHE = 8;
 
+    /// ARENA: `elementRef`: element of the tree of its `PatchMesh`; deleted with the patch mesh.
+    /// BORROW: `leavesRef`: valid during the call; never deleted here.
     static void collectLeaves(
-        const TriangleElement *element,
+        const TriangleElement *elementRef,
         const Vector2Dd &point,
         double tolerance,
-        ArrayList<const TriangleElement *> *leaves);
+        ArrayList<const TriangleElement *> *leavesRef);
+    /// BORROW: `receiverRef`, `sourceRef`, `visibilityQueryRef`, `scratchRef`: valid during the
+    /// call; never deleted here.
     static double nodeVisibility(
         const Vector3Dd &point,
-        const TriangleElement *receiver,
-        const TriangleElement *source,
-        const GalerkinVisibilityQuery *visibilityQuery,
-        WorkerScratch *scratch,
+        const TriangleElement *receiverRef,
+        const TriangleElement *sourceRef,
+        const GalerkinVisibilityQuery *visibilityQueryRef,
+        WorkerScratch *scratchRef,
         double epsilon);
 
   public:
     /**
-    @param leaf the leaf of the node, for methods B and D
+    @param leafRef the leaf of the node, for methods B and D
     @param recomputeVisibility for method D: whether the source polygons
     have shadow regions (the solve located the events)
     */
+    /// BORROW: `meshRef`, `leafRef`, `visibilityQueryRef`, `scratchRef`: valid during the call;
+    /// never deleted here.
     static ColorRgb radianceAt(
         Method method,
-        const PatchMesh *mesh,
-        const TriangleElement *leaf,
+        const PatchMesh *meshRef,
+        const TriangleElement *leafRef,
         const Vector2Dd &point,
         BOOLEAN recomputeVisibility,
-        const GalerkinVisibilityQuery *visibilityQuery,
-        WorkerScratch *scratch,
+        const GalerkinVisibilityQuery *visibilityQueryRef,
+        WorkerScratch *scratchRef,
         double epsilon);
 };
 

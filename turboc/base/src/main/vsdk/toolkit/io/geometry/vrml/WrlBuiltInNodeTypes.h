@@ -17,8 +17,10 @@ the rest.
 */
 class WrlBuiltInNodeTypes {
   private:
+    /// BORROW: string constant; never deleted.
     static const char *const INTERFACES[];
 
+    /// OWN: elements deleted in `WrlBuiltInNodeTypes::~WrlBuiltInNodeTypes`.
     ArrayList<WrlNodeType *> types;
 
     WrlBuiltInNodeTypes();
@@ -33,8 +35,12 @@ class WrlBuiltInNodeTypes {
     ~WrlBuiltInNodeTypes();
 
     /// The built-in type of that name, or nullptr
+    /// BORROW (return): type of the built-in table, or null; valid until the program ends; never
+    /// deleted by the caller.
     static const WrlNodeType *find(const String &name);
     static int getCount();
+    /// BORROW (return): type of the built-in table; valid until the program ends; never deleted by
+    /// the caller.
     static const WrlNodeType *get(int index);
 };
 

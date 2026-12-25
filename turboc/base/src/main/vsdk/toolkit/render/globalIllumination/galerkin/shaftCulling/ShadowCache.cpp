@@ -20,9 +20,9 @@ Test ray against faces in the shadow cache. Returns -1 if the ray hits
 no faces in the shadow cache, or the first hit face otherwise
 */
 int
-ShadowCache::cacheHit(const GalerkinFaceTable &faces, const Ray *ray, double *distance, const GalerkinRayExclusions &exclusions, double epsilon) const {
+ShadowCache::cacheHit(const GalerkinFaceTable &faces, const Ray *rayRef, double *distanceRef, const GalerkinRayExclusions &exclusions, double epsilon) const {
     for ( int i = 0; i < numberOfCachedFaces; i++ ) {
-        if ( GalerkinOccluderTest::faceHit(faces, faceCache[i], ray, TRUE, FALSE, epsilon * (*distance), distance, exclusions) ) {
+        if ( GalerkinOccluderTest::faceHit(faces, faceCache[i], rayRef, TRUE, FALSE, epsilon * (*distanceRef), distanceRef, exclusions) ) {
             return faceCache[i];
         }
     }

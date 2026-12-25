@@ -76,6 +76,7 @@ class PhongLobe {
     ColorRgb reflectionEvaluate(const Vector3Dd &in, const Vector3Dd &out, const Vector3Dd &normal, int components) const;
 
     /** Samples a reflected direction; its density goes to *density */
+    /// BORROW: `densityRef`: valid during the call; never deleted here.
     Vector3Dd reflectionSample(
         const Vector3Dd &in,
         const Vector3Dd &normal,
@@ -83,20 +84,21 @@ class PhongLobe {
         int components,
         double x1,
         double x2,
-        double *density) const;
+        double *densityRef) const;
 
     /**
     Density with which reflectionSample (without Russian roulette) produces
     `out`, and the survival probability of the roulette; the normal is first
     turned to the side of `in`
     */
+    /// BORROW: `densityRef`, `survivalRef`: valid during the call; never deleted here.
     void reflectionDensity(
         const Vector3Dd &in,
         const Vector3Dd &out,
         const Vector3Dd &normal,
         int components,
-        double *density,
-        double *survival) const;
+        double *densityRef,
+        double *survivalRef) const;
 
     /**
     Transmitted radiance factor (BTDF value) of the requested components,
@@ -111,6 +113,7 @@ class PhongLobe {
         int components) const;
 
     /** Samples a transmitted direction; its density goes to *density */
+    /// BORROW: `densityRef`: valid during the call; never deleted here.
     Vector3Dd transmissionSample(
         double inIndex,
         double outIndex,
@@ -120,9 +123,10 @@ class PhongLobe {
         int components,
         double x1,
         double x2,
-        double *density) const;
+        double *densityRef) const;
 
     /** Density with which transmissionSample produces `out`, and the roulette survival */
+    /// BORROW: `densityRef`, `survivalRef`: valid during the call; never deleted here.
     void transmissionDensity(
         double inIndex,
         double outIndex,
@@ -130,8 +134,8 @@ class PhongLobe {
         const Vector3Dd &out,
         const Vector3Dd &normal,
         int components,
-        double *density,
-        double *survival) const;
+        double *densityRef,
+        double *survivalRef) const;
 };
 
 inline const ColorRgb &

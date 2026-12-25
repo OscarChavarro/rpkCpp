@@ -26,7 +26,9 @@ class LocalMesh {
     // A node off a D0 edge is looked up this fraction of the way to the centroid of its triangle
     static const double SIDE_OFFSET;
 
-    const PatchMesh *mesh;
+    /// BORROW: patch mesh that owns this local mesh; outlives it.
+    const PatchMesh *meshRef;
+    /// OWN: elements deleted in `LocalMesh::~LocalMesh`.
     ArrayList<QuadraticTriangle *> triangles; // Owned
     double minimumX;
     double minimumY;
@@ -39,6 +41,7 @@ class LocalMesh {
 
     // Between the constructor and finish
     ArrayList<Vector2Dd> nodePoint;
+    /// ARENA: leaves of the element trees of the patch mesh; deleted with it.
     ArrayList<const TriangleElement *> nodeLeaf;
     ArrayList<BOOLEAN> nodeShared;
     ArrayList<ColorRgb> nodeValue;
@@ -49,13 +52,16 @@ class LocalMesh {
     LocalMesh(const LocalMesh &);
     LocalMesh &operator=(const LocalMesh &);
 
-    static void collectCorners(const TriangleElement *element, ArrayList<Vector2Dd> *corners);
+    /// BORROW: `elementRef`, `cornersRef`: valid during the call; never deleted here.
+    static void collectCorners(const TriangleElement *elementRef, ArrayList<Vector2Dd> *cornersRef);
     void buildGrid();
-    void cellRange(double x0, double x1, double y0, double y1, int *c0, int *c1, int *r0, int *r1) const;
+    /// BORROW: `c0Ref`, `c1Ref`, `r0Ref`, `r1Ref`: valid during the call; never deleted here.
+    void cellRange(double x0, double x1, double y0, double y1, int *c0Ref, int *c1Ref, int *r0Ref, int *r1Ref) const;
 
   public:
     /** Triangulates the patch and places the nodes, without values yet */
-    LocalMesh(const PatchMesh *inMesh, const PolygonTriangulator &triangulator);
+    /// BORROW: `inMeshRef`: kept in attribute `meshRef` (see its owner); never deleted here.
+    LocalMesh(const PatchMesh *inMeshRef, const PolygonTriangulator &triangulator);
     ~LocalMesh();
 
     int getNumberOfNodes() const;
@@ -64,13 +70,14 @@ class LocalMesh {
     Computes the values of the nodes first to last - 1
     @param recomputeVisibility for shading method D, see LinkShader
     */
+    /// BORROW: `visibilityQueryRef`, `scratchRef`: valid during the call; never deleted here.
     void shadeNodes(
         int first,
         int last,
         LinkShader::Method method,
         BOOLEAN recomputeVisibility,
-        const GalerkinVisibilityQuery *visibilityQuery,
-        WorkerScratch *scratch,
+        const GalerkinVisibilityQuery *visibilityQueryRef,
+        WorkerScratch *scratchRef,
         double epsilon);
 
     /** Builds the quadratic triangles from the node values and the grid; releases the nodes */

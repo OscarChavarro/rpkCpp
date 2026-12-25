@@ -207,9 +207,9 @@ ScreenBuffer::writeFile(const ImageOutputTarget *target) {
         const ToneMappingContext &activeToneMapOptions = requireToneMappingContext();
         // For default radiance -> display RGB
         double gamma[3];
-        gamma[0] = activeToneMapOptions.gamma.getR();
-        gamma[1] = activeToneMapOptions.gamma.getG();
-        gamma[2] = activeToneMapOptions.gamma.getB();
+        gamma[0] = activeToneMapOptions.getGamma().getR();
+        gamma[1] = activeToneMapOptions.getGamma().getG();
+        gamma[2] = activeToneMapOptions.getGamma().getB();
         RGBImageUncompressed image;
         if ( image.initNoFill(width, height) ) {
             for ( int row = 0; row < height; row++ ) {
@@ -417,8 +417,8 @@ ScreenBuffer::getBiLinear(double x, double y) const {
     getPixel(x, y, &nx0, &ny0);
     center = getPixelCenter(nx0, ny0);
 
-    x = (x - center.x) / getPixXSize();
-    y = (y - center.y) / getPixYSize();
+    x = (x - center.x()) / getPixXSize();
+    y = (y - center.y()) / getPixYSize();
 
     if ( x < 0 ) {
         // Point on left side of pixel center

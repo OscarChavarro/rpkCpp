@@ -105,6 +105,7 @@ void ArrayDeque<E>::doubleCapacity() {
     long r = n - p;
     long newCapacity = n << 1;
 
+    /// OWN: handed to `elements`.
     E *a = new E[newCapacity];
 
     long i;
@@ -206,14 +207,15 @@ E ArrayDeque<E>::pollLast() {
 }
 
 template <class E>
-long ArrayDeque<E>::iteratorSize(const void *deque) {
-    return ((const ArrayDeque<E> *)deque)->size();
+long ArrayDeque<E>::iteratorSize(const void *dequeRef) {
+    return ((const ArrayDeque<E> *)dequeRef)->size();
 }
 
 template <class E>
-const E &ArrayDeque<E>::iteratorElement(const void *deque, long index) {
-    const ArrayDeque<E> *self = (const ArrayDeque<E> *)deque;
-    return self->elements[(self->head + index) & self->mask()];
+const E &ArrayDeque<E>::iteratorElement(const void *dequeRef, long index) {
+    /// BORROW: parameter `dequeRef`; valid in this function; never deleted here.
+    const ArrayDeque<E> *selfRef = (const ArrayDeque<E> *)dequeRef;
+    return selfRef->elements[(selfRef->head + index) & selfRef->mask()];
 }
 
 template <class E>

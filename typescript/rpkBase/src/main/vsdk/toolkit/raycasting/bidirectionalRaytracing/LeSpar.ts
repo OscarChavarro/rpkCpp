@@ -48,7 +48,7 @@ export class LeSpar extends Spar {
   */
   public override getStoredRadiance(config: SparConfig, node: SimpleRaytracingPathNode): void {
     void config;
-    if (node.rayType === PathRayType.ENVIRONMENT) {
+    if (node.getRayType() === PathRayType.ENVIRONMENT) {
       return;
     }
 

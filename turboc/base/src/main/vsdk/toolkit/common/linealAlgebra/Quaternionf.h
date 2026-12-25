@@ -32,6 +32,7 @@ public:
 
     BOOLEAN epsilonEquals(const Quaternionf& other) const { return epsilonEquals(other, 1e-6f); }
     BOOLEAN epsilonEquals(const Quaternionf& other, float epsilon) const;
+    /// OWN (return): new object; the caller deletes it.
     String* toString() const;
 };
 

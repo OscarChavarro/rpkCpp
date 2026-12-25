@@ -11,9 +11,10 @@ chapter [MANT1988].13.
 */
 class _GeometricStrictLoopsStrategy : public _PolyhedralBoundedSolidValidationStrategy {
 public:
-    virtual BOOLEAN validate(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`, `msgRef`: valid during the call; never deleted here.
+    virtual BOOLEAN validate(PolyhedralBoundedSolid* solidRef,
         const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-        String* msg);
+        String* msgRef);
 };
 
 #endif

@@ -6,28 +6,34 @@ class GalerkinElement;
 /** Immutable count of the scratch buffer samples a top-level element covers */
 class ElementSamples {
   private:
-    GalerkinElement *element;
+    /// ARENA: element of the `GalerkinElementTable` of the state; deleted with its tree by the
+    /// solver.
+    GalerkinElement *elementRef;
     int samples;
 
   public:
     ElementSamples();
-    ElementSamples(GalerkinElement *inElement, int inSamples);
+    /// ARENA: `inElementRef`: element of the `GalerkinElementTable` of the state; deleted with its
+    /// tree by the solver.
+    ElementSamples(GalerkinElement *inElementRef, int inSamples);
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     GalerkinElement *getElement() const;
     int getSamples() const;
 };
 
 inline
-ElementSamples::ElementSamples() : element(NULL), samples(0) {
+ElementSamples::ElementSamples() : elementRef(NULL), samples(0) {
 }
 
 inline
-ElementSamples::ElementSamples(GalerkinElement *inElement, int inSamples) : element(inElement), samples(inSamples) {
+ElementSamples::ElementSamples(GalerkinElement *inElementRef, int inSamples) : elementRef(inElementRef), samples(inSamples) {
 }
 
 inline GalerkinElement *
 ElementSamples::getElement() const {
-    return element;
+    return elementRef;
 }
 
 inline int

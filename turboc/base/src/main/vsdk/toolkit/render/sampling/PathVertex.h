@@ -15,7 +15,7 @@ as direction densities, which are measured over solid angle, as a BSDF
 samples them.
 */
 class PathVertex {
-  public:
+  private:
     Vector3Dd inDirT; // Incoming direction, towards the surface
     Vector3Dd inDirF; // The same one, from the surface
     Vector3Dd normal;
@@ -35,6 +35,7 @@ class PathVertex {
     PathRayType rayType;
     int depth; // The first vertex of a path has depth 0
 
+  public:
     PathVertex() :
         geometricFactor(0), pdfFromPrev(0), pdfFromNext(0), rrPdfFromNext(0),
         accmlRssnRlttFctrs(0), usedComponents(0), accUsedComponents(0),
@@ -73,6 +74,33 @@ class PathVertex {
     {
         return directionDensity * geometricFactor / cosineHere;
     }
+
+    const Vector3Dd &getInDirT() const { return inDirT; }
+    void setInDirT(const Vector3Dd &value) { inDirT = value; }
+    const Vector3Dd &getInDirF() const { return inDirF; }
+    void setInDirF(const Vector3Dd &value) { inDirF = value; }
+    const Vector3Dd &getNormal() const { return normal; }
+    void setNormal(const Vector3Dd &value) { normal = value; }
+    double getGeometricFactor() const { return geometricFactor; }
+    void setGeometricFactor(double value) { geometricFactor = value; }
+    double getPdfFromPrev() const { return pdfFromPrev; }
+    void setPdfFromPrev(double value) { pdfFromPrev = value; }
+    double getPdfFromNext() const { return pdfFromNext; }
+    void setPdfFromNext(double value) { pdfFromNext = value; }
+    double getRrPdfFromNext() const { return rrPdfFromNext; }
+    void setRrPdfFromNext(double value) { rrPdfFromNext = value; }
+    double getAccmlRssnRlttFctrs() const { return accmlRssnRlttFctrs; }
+    void setAccmlRssnRlttFctrs(double value) { accmlRssnRlttFctrs = value; }
+    const ColorRgb &getBsdfEval() const { return bsdfEval; }
+    void setBsdfEval(const ColorRgb &value) { bsdfEval = value; }
+    int getUsedComponents() const { return usedComponents; }
+    void setUsedComponents(int value) { usedComponents = value; }
+    int getAccUsedComponents() const { return accUsedComponents; }
+    void setAccUsedComponents(int value) { accUsedComponents = value; }
+    PathRayType getRayType() const { return rayType; }
+    void setRayType(PathRayType value) { rayType = value; }
+    int getDepth() const { return depth; }
+    void setDepth(int value) { depth = value; }
 };
 
 #endif

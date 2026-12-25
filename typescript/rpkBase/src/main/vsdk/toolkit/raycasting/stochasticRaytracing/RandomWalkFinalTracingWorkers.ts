@@ -255,7 +255,7 @@ export class RandomWalkFinalTracingWorkers {
           "Only a constant colour background can be given to the final tracing workers");
       }
       const color = (scene.background as ConstantColorBackground).getColor();
-      background = [color.red, color.green, color.blue];
+      background = [color.getRed(), color.getGreen(), color.getBlue()];
     }
 
     const options: { [key: string]: number } = {};

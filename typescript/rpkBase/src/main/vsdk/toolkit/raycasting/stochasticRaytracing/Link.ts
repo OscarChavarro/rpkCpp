@@ -1,4 +1,4 @@
-type StochasticRadiosityElement = any;
+import type { StochasticRadiosityElement } from "./StochasticRadiosityElement";
 
 export class Link {
   public rcv: StochasticRadiosityElement | null;

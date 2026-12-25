@@ -95,14 +95,16 @@ class ScatteringFrame {
     Direction distributed as cos(theta) around Z, from variates xi1 (azimuth)
     and xi2 (polar); its density cos(theta) / pi goes to *density
     */
-    Vector3Dd sampleCosine(double xi1, double xi2, double *density) const;
+    /// BORROW: `densityRef`: valid during the call; never deleted here.
+    Vector3Dd sampleCosine(double xi1, double xi2, double *densityRef) const;
 
     /**
     Direction distributed as cos(theta)^n around Z; its density
     (n + 1) cos(theta)^n / (2 pi), computed in double precision, goes to
     *density
     */
-    Vector3Dd samplePhong(double n, double xi1, double xi2, double *density) const;
+    /// BORROW: `densityRef`: valid during the call; never deleted here.
+    Vector3Dd samplePhong(double n, double xi1, double xi2, double *densityRef) const;
 
     /** Mirror direction of `in` about `normal`, normalized */
     static Vector3Dd idealReflection(const Vector3Dd &in, const Vector3Dd &normal);
@@ -113,12 +115,13 @@ class ScatteringFrame {
     the side of `in` and beyond; on total internal reflection
     *totalInternalReflection is set and the mirror direction is returned
     */
+    /// BORROW: `totalInternalReflectionRef`: valid during the call; never deleted here.
     static Vector3Dd idealRefraction(
         const Vector3Dd &in,
         const Vector3Dd &normal,
         double inIndex,
         double outIndex,
-        BOOLEAN *totalInternalReflection);
+        BOOLEAN *totalInternalReflectionRef);
 };
 
 inline const Vector3Dd &

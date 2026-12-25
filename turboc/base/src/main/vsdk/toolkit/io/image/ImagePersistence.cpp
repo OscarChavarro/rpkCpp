@@ -26,47 +26,53 @@
 #include "vsdk/toolkit/io/image/ImagePersistenceRgbe.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceTarga.h"
 #include "vsdk/toolkit/media/image/RGBImageFloatUncompressed.h"
-int readIntLE(const unsigned char* data, int offset) {
-    return (data[offset] & 0xFF) |
-           ((data[offset + 1] & 0xFF) << 8) |
-           ((data[offset + 2] & 0xFF) << 16) |
-           ((data[offset + 3] & 0xFF) << 24);
+/// BORROW: `dataRef`: valid during the call; never deleted here.
+int readIntLE(const unsigned char* dataRef, int offset) {
+    return (dataRef[offset] & 0xFF) |
+           ((dataRef[offset + 1] & 0xFF) << 8) |
+           ((dataRef[offset + 2] & 0xFF) << 16) |
+           ((dataRef[offset + 3] & 0xFF) << 24);
 }
 
-int ddsFourCCToCompressionFormat(const char fourCC[5]) {
-    if (strncmp(fourCC, "DXT1", 4) == 0) {
+/// BORROW: `fourCCRef`: valid during the call; never deleted here.
+int ddsFourCCToCompressionFormat(const char fourCCRef[5]) {
+    if (strncmp(fourCCRef, "DXT1", 4) == 0) {
         return RGBAImageCompressed::COMPRESSION_DXT1;
     }
-    if (strncmp(fourCC, "DXT3", 4) == 0) {
+    if (strncmp(fourCCRef, "DXT3", 4) == 0) {
         return RGBAImageCompressed::COMPRESSION_DXT3;
     }
-    if (strncmp(fourCC, "DXT5", 4) == 0) {
+    if (strncmp(fourCCRef, "DXT5", 4) == 0) {
         return RGBAImageCompressed::COMPRESSION_DXT5;
     }
     return RGBAImageCompressed::COMPRESSION_UNKNOWN;
 }
 
-unsigned short readU16BE(const unsigned char* p) {
-    return (unsigned short)((p[0] << 8) | p[1]);
+/// BORROW: `pRef`: valid during the call; never deleted here.
+unsigned short readU16BE(const unsigned char* pRef) {
+    return (unsigned short)((pRef[0] << 8) | pRef[1]);
 }
 
-unsigned int readU32BE(const unsigned char* p) {
-    return ((unsigned int)p[0] << 24) |
-           ((unsigned int)p[1] << 16) |
-           ((unsigned int)p[2] << 8) |
-           ((unsigned int)p[3]);
+/// BORROW: `pRef`: valid during the call; never deleted here.
+unsigned int readU32BE(const unsigned char* pRef) {
+    return ((unsigned int)pRef[0] << 24) |
+           ((unsigned int)pRef[1] << 16) |
+           ((unsigned int)pRef[2] << 8) |
+           ((unsigned int)pRef[3]);
 }
 
+/// OWN (return): new object; the caller deletes it.
 IndexedColorImageUncompressed* importSgiIndexed(const File& inImageFd)
 {
     String filePath = inImageFd.getPath();
     const String platformName = File::toPlatformName(filePath);
-    FILE* f = fopen(platformName.c_str(), "rb");
-    if (f == NULL) return NULL;
+    /// BORROW: result of `fopen`; valid in this function; never deleted here.
+    FILE* fRef = fopen(platformName.c_str(), "rb");
+    if (fRef == NULL) return NULL;
 
     unsigned char header[512];
-    if (fread(header, 1, sizeof(header), f) != sizeof(header)) {
-        fclose(f);
+    if (fread(header, 1, sizeof(header), fRef) != sizeof(header)) {
+        fclose(fRef);
         return NULL;
     }
 
@@ -81,7 +87,7 @@ IndexedColorImageUncompressed* importSgiIndexed(const File& inImageFd)
 
     if (magic != 474 || storageFormat != 0x01 || bytesPerChannel != 1 ||
         dimensions < 2 || channels != 1 || colormapId != 0 || xSize == 0 || ySize == 0) {
-        fclose(f);
+        fclose(fRef);
         return NULL;
     }
 
@@ -96,21 +102,22 @@ IndexedColorImageUncompressed* importSgiIndexed(const File& inImageFd)
     ArrayList<unsigned char> tmp;
     tmp.ensureCapacity((long int)tables * 4);
     for (i = 0; i < (long int)tables * 4; i++) tmp.add(0u);
-    if (fread(ArrayListStorage<unsigned char>::data(tmp), 1, (size_t)tmp.size(), f) != (size_t)tmp.size()) {
-        fclose(f);
+    if (fread(ArrayListStorage<unsigned char>::data(tmp), 1, (size_t)tmp.size(), fRef) != (size_t)tmp.size()) {
+        fclose(fRef);
         return NULL;
     }
     for (i = 0; i < tables; i++) starts.get((long int)i) = readU32BE(&tmp.get((long int)i * 4));
-    if (fread(ArrayListStorage<unsigned char>::data(tmp), 1, (size_t)tmp.size(), f) != (size_t)tmp.size()) {
-        fclose(f);
+    if (fread(ArrayListStorage<unsigned char>::data(tmp), 1, (size_t)tmp.size(), fRef) != (size_t)tmp.size()) {
+        fclose(fRef);
         return NULL;
     }
     for (i = 0; i < tables; i++) lengths.get((long int)i) = readU32BE(&tmp.get((long int)i * 4));
 
+    /// OWN: deleted in this function, returned to the caller.
     IndexedColorImageUncompressed* img = new IndexedColorImageUncompressed(new GrayScalePalette());
     if (!img->init((int)xSize, (int)ySize)) {
         delete img;
-        fclose(f);
+        fclose(fRef);
         return NULL;
     }
 
@@ -118,11 +125,11 @@ IndexedColorImageUncompressed* importSgiIndexed(const File& inImageFd)
         const unsigned int start = starts.get((long int)y);
         const unsigned int length = lengths.get((long int)y);
         if (length == 0) continue;
-        if (fseek(f, (long)start, SEEK_SET) != 0) continue;
+        if (fseek(fRef, (long)start, SEEK_SET) != 0) continue;
         ArrayList<unsigned char> line;
         line.ensureCapacity((long int)length);
         for (long int li = 0; li < (long int)length; li++) line.add(0u);
-        if (fread(ArrayListStorage<unsigned char>::data(line), 1, length, f) != length) continue;
+        if (fread(ArrayListStorage<unsigned char>::data(line), 1, length, fRef) != length) continue;
 
         int x = 0;
         for (unsigned int pos = 0; pos < length && x < (int)xSize; pos++) {
@@ -150,24 +157,26 @@ IndexedColorImageUncompressed* importSgiIndexed(const File& inImageFd)
         }
     }
 
-    fclose(f);
+    fclose(fRef);
     return img;
 }
 
+/// OWN (return): new object; the caller deletes it.
 RGBAImageCompressed* importDDSCompressed(const File& inImageFd) {
     String filePath = inImageFd.getPath();
     const String platformName = File::toPlatformName(filePath);
-    FILE* f = fopen(platformName.c_str(), "rb");
-    if (f == NULL) {
+    /// BORROW: result of `fopen`; valid in this function; never deleted here.
+    FILE* fRef = fopen(platformName.c_str(), "rb");
+    if (fRef == NULL) {
         fprintf(stderr, "Error: could not open DDS file \"%s\"\\n", filePath.c_str());
         return NULL;
     }
 
-    fseek(f, 0, SEEK_END);
-    long fileSize = ftell(f);
-    fseek(f, 0, SEEK_SET);
+    fseek(fRef, 0, SEEK_END);
+    long fileSize = ftell(fRef);
+    fseek(fRef, 0, SEEK_SET);
     if (fileSize < 128) {
-        fclose(f);
+        fclose(fRef);
         fprintf(stderr, "Error: DDS file too short\\n");
         return NULL;
     }
@@ -175,8 +184,8 @@ RGBAImageCompressed* importDDSCompressed(const File& inImageFd) {
     ArrayList<unsigned char> fileData;
     fileData.ensureCapacity((long int)fileSize);
     for (long int i = 0; i < (long int)fileSize; i++) fileData.add(0u);
-    size_t readCount = fread(ArrayListStorage<unsigned char>::data(fileData), 1, (size_t)fileData.size(), f);
-    fclose(f);
+    size_t readCount = fread(ArrayListStorage<unsigned char>::data(fileData), 1, (size_t)fileData.size(), fRef);
+    fclose(fRef);
     if (readCount != (size_t)fileData.size()) {
         fprintf(stderr, "Error: could not read complete DDS file\\n");
         return NULL;
@@ -218,6 +227,7 @@ RGBAImageCompressed* importDDSCompressed(const File& inImageFd) {
         return NULL;
     }
 
+    /// OWN: deleted in this function, returned to the caller.
     RGBAImageCompressed* image = new RGBAImageCompressed();
     if (!image->initCompressed(width, height, compressionFormat,
                                ((char*)(ArrayListStorage<unsigned char>::data(fileData) + dataOffset)),
@@ -270,17 +280,21 @@ BOOLEAN ImagePersistence::isTextComment(const String& line) {
 
 String* ImagePersistence::extractExtensionFromFile(const File& fd) {
     String path = fd.getName();
-    const char* pathStr = path.c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* pathStrRef = path.c_str();
 
-    const char* lastDot = strrchr(pathStr, '.');
-    if (lastDot != NULL && lastDot != pathStr) {
-        String* ext = new String(lastDot + 1);
+    /// BORROW: result of `strrchr`; valid in this function; never deleted here.
+    const char* lastDotRef = strrchr(pathStrRef, '.');
+    if (lastDotRef != NULL && lastDotRef != pathStrRef) {
+        /// OWN: deleted in this function.
+        String* ext = new String(lastDotRef + 1);
         char extBuffer[256];
         strcpy(extBuffer, ext->c_str());
         for (int i = 0; i < (int)strlen(extBuffer); i++) {
             extBuffer[i] = tolower(extBuffer[i]);
         }
         delete ext;
+        /// OWN: returned to the caller.
         String* result = new String(extBuffer);
         return result;
     }
@@ -288,7 +302,9 @@ String* ImagePersistence::extractExtensionFromFile(const File& fd) {
 }
 
 RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
+    /// OWN: deleted in this function.
     String* type = extractExtensionFromFile(inImageFd);
+    /// OWN: deleted in this function, returned to the caller.
     RGBImageUncompressed* retImage = NULL;
 
     ImagePersistenceTarga targa;
@@ -301,11 +317,13 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
 #ifdef VITRAL_WITH_JPEG
     if (type->equals("jpg") || type->equals("jpeg")) {
         String nameStr = inImageFd.getPath();
-        const char* filename = nameStr.c_str();
-        const String platformName = File::toPlatformName(filename);
-        FILE* infile = fopen(platformName.c_str(), "rb");
-        if (infile == NULL) {
-            fprintf(stderr, "Cannot open JPEG file: %s\n", filename);
+        /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+        const char* filenameRef = nameStr.c_str();
+        const String platformName = File::toPlatformName(filenameRef);
+        /// BORROW: result of `fopen`; valid in this function; never deleted here.
+        FILE* infileRef = fopen(platformName.c_str(), "rb");
+        if (infileRef == NULL) {
+            fprintf(stderr, "Cannot open JPEG file: %s\n", filenameRef);
             delete type;
             return new RGBImageUncompressed();
         }
@@ -314,7 +332,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
         struct jpeg_error_mgr jerr;
         cinfo.err = jpeg_std_error(&jerr);
         jpeg_create_decompress(&cinfo);
-        jpeg_stdio_src(&cinfo, infile);
+        jpeg_stdio_src(&cinfo, infileRef);
         jpeg_read_header(&cinfo, TRUE);
 
         cinfo.out_color_space = JCS_RGB;
@@ -328,16 +346,19 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
         if (!retImage->initNoFill(xSize, ySize)) {
             fprintf(stderr, "Failed to allocate image memory for JPEG\n");
             jpeg_destroy_decompress(&cinfo);
-            fclose(infile);
+            fclose(infileRef);
             delete retImage;
             delete type;
             return new RGBImageUncompressed();
         }
 
+        /// OWN: deleted in this function.
         unsigned char* rowBuffer = new unsigned char[xSize * channels];
         for (int y = 0; y < ySize; y++) {
-            JSAMPROW rowPtr = rowBuffer;
-            jpeg_read_scanlines(&cinfo, &rowPtr, 1);
+            /// BORROW: the buffer of a row of this function; valid in this loop; never deleted
+            /// through it.
+            JSAMPROW rowPtrRef = rowBuffer;
+            jpeg_read_scanlines(&cinfo, &rowPtrRef, 1);
             for (int x = 0; x < xSize; x++) {
                 unsigned char r = rowBuffer[x * channels + 0];
                 unsigned char g = (channels >= 3) ? rowBuffer[x * channels + 1] : r;
@@ -349,7 +370,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
 
         jpeg_finish_decompress(&cinfo);
         jpeg_destroy_decompress(&cinfo);
-        fclose(infile);
+        fclose(infileRef);
 
         delete type;
         return retImage;
@@ -359,51 +380,55 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
 #ifdef VITRAL_WITH_PNG
     if (type->equals("png")) {
         String pngNameStr = inImageFd.getPath();
-        const char* filename = pngNameStr.c_str();
-        const String platformName = File::toPlatformName(filename);
-        FILE* fp = fopen(platformName.c_str(), "rb");
-        if (fp == NULL) {
+        /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+        const char* filenameRef = pngNameStr.c_str();
+        const String platformName = File::toPlatformName(filenameRef);
+        /// BORROW: result of `fopen`; valid in this function; never deleted here.
+        FILE* fpRef = fopen(platformName.c_str(), "rb");
+        if (fpRef == NULL) {
             delete type;
             return new RGBImageUncompressed();
         }
 
-        png_structp png_ptr = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-        if (!png_ptr) {
-            fclose(fp);
+        /// BORROW: result of `png_create_read_struct`; valid in this function; never deleted here.
+        png_structp png_ptrRef = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+        if (!png_ptrRef) {
+            fclose(fpRef);
             delete type;
             return new RGBImageUncompressed();
         }
-        png_infop info_ptr = png_create_info_struct(png_ptr);
-        if (!info_ptr) {
-            png_destroy_read_struct(&png_ptr, NULL, NULL);
-            fclose(fp);
-            delete type;
-            return new RGBImageUncompressed();
-        }
-
-        if (setjmp(png_jmpbuf(png_ptr))) {
-            png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
-            fclose(fp);
+        /// BORROW: result of `png_create_info_struct`; valid in this function; never deleted here.
+        png_infop info_ptrRef = png_create_info_struct(png_ptrRef);
+        if (!info_ptrRef) {
+            png_destroy_read_struct(&png_ptrRef, NULL, NULL);
+            fclose(fpRef);
             delete type;
             return new RGBImageUncompressed();
         }
 
-        png_init_io(png_ptr, fp);
-        png_read_info(png_ptr, info_ptr);
+        if (setjmp(png_jmpbuf(png_ptrRef))) {
+            png_destroy_read_struct(&png_ptrRef, &info_ptrRef, NULL);
+            fclose(fpRef);
+            delete type;
+            return new RGBImageUncompressed();
+        }
 
-        int width = (int)png_get_image_width(png_ptr, info_ptr);
-        int height = (int)png_get_image_height(png_ptr, info_ptr);
-        int color_type = png_get_color_type(png_ptr, info_ptr);
-        int bit_depth = png_get_bit_depth(png_ptr, info_ptr);
+        png_init_io(png_ptrRef, fpRef);
+        png_read_info(png_ptrRef, info_ptrRef);
 
-        if (bit_depth == 16) png_set_strip_16(png_ptr);
-        if (color_type == PNG_COLOR_TYPE_PALETTE) png_set_palette_to_rgb(png_ptr);
-        if (color_type == PNG_COLOR_TYPE_GRAY && bit_depth < 8) png_set_expand_gray_1_2_4_to_8(png_ptr);
-        if (png_get_valid(png_ptr, info_ptr, PNG_INFO_tRNS)) png_set_tRNS_to_alpha(png_ptr);
-        if (color_type == PNG_COLOR_TYPE_GRAY || color_type == PNG_COLOR_TYPE_GRAY_ALPHA) png_set_gray_to_rgb(png_ptr);
-        if (color_type == PNG_COLOR_TYPE_RGB_ALPHA || color_type == PNG_COLOR_TYPE_GRAY_ALPHA) png_set_strip_alpha(png_ptr);
+        int width = (int)png_get_image_width(png_ptrRef, info_ptrRef);
+        int height = (int)png_get_image_height(png_ptrRef, info_ptrRef);
+        int color_type = png_get_color_type(png_ptrRef, info_ptrRef);
+        int bit_depth = png_get_bit_depth(png_ptrRef, info_ptrRef);
 
-        png_read_update_info(png_ptr, info_ptr);
+        if (bit_depth == 16) png_set_strip_16(png_ptrRef);
+        if (color_type == PNG_COLOR_TYPE_PALETTE) png_set_palette_to_rgb(png_ptrRef);
+        if (color_type == PNG_COLOR_TYPE_GRAY && bit_depth < 8) png_set_expand_gray_1_2_4_to_8(png_ptrRef);
+        if (png_get_valid(png_ptrRef, info_ptrRef, PNG_INFO_tRNS)) png_set_tRNS_to_alpha(png_ptrRef);
+        if (color_type == PNG_COLOR_TYPE_GRAY || color_type == PNG_COLOR_TYPE_GRAY_ALPHA) png_set_gray_to_rgb(png_ptrRef);
+        if (color_type == PNG_COLOR_TYPE_RGB_ALPHA || color_type == PNG_COLOR_TYPE_GRAY_ALPHA) png_set_strip_alpha(png_ptrRef);
+
+        png_read_update_info(png_ptrRef, info_ptrRef);
 
         ArrayList<unsigned char> pixels;
         pixels.ensureCapacity((long int)width * (long int)height * 3);
@@ -416,10 +441,10 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
         for (y = 0; y < height; y++) {
             row_ptrs.get((long int)y) = ((png_bytep)(&pixels.get((long int)y * (long int)width * 3)));
         }
-        png_read_image(png_ptr, ArrayListStorage<png_bytep>::data(row_ptrs));
+        png_read_image(png_ptrRef, ArrayListStorage<png_bytep>::data(row_ptrs));
 
-        png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
-        fclose(fp);
+        png_destroy_read_struct(&png_ptrRef, &info_ptrRef, NULL);
+        fclose(fpRef);
 
         retImage = new RGBImageUncompressed();
         if (!retImage->initNoFill(width, height)) {
@@ -450,6 +475,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
         BufferedInputStream bis(&fis);
 
         BOOLEAN exit = FALSE;
+        /// OWN: deleted in this function.
         char* lineStr = NULL;
         int stage = 1;
         int xSize = 0, ySize = 0;
@@ -491,12 +517,13 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
                         strncpy(lineCopy, lineStr, sizeof(lineCopy) - 1);
                         lineCopy[sizeof(lineCopy) - 1] = '\0';
 
-                        char* token = strtok(lineCopy, " \t");
-                        if (token != NULL) {
-                            xSize = atoi(token);
-                            token = strtok(NULL, " \t");
-                            if (token != NULL) {
-                                ySize = atoi(token);
+                        /// BORROW: result of `strtok`; valid in this function; never deleted here.
+                        char* tokenRef = strtok(lineCopy, " \t");
+                        if (tokenRef != NULL) {
+                            xSize = atoi(tokenRef);
+                            tokenRef = strtok(NULL, " \t");
+                            if (tokenRef != NULL) {
+                                ySize = atoi(tokenRef);
                             }
                         }
                         stage++;
@@ -524,10 +551,13 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
         }
 
         // The rows of the file start at the top one (y = 0)
+        /// OWN: deleted in this function.
         char* barr = new char[xSize * 3];
         for (i = 0; i < ySize; i++) {
-            unsigned char* ubarr = (unsigned char*)barr;
-            FilePersistenceElement::readBytes(bis, ubarr, xSize * 3);
+            /// BORROW: the buffer of a row of this function, as unsigned bytes; valid in this loop;
+            /// never deleted through it.
+            unsigned char* ubarrRef = (unsigned char*)barr;
+            FilePersistenceElement::readBytes(bis, ubarrRef, xSize * 3);
             for (int x = 0; x < xSize; x++) {
                 retImage->putPixel(x, i, barr[x*3], barr[x*3+1], barr[x*3+2]);
             }
@@ -545,9 +575,11 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
 
 IndexedColorImageUncompressed* ImagePersistence::importIndexedColor(const File& inImageFd)
 {
+    /// OWN: deleted in this function.
     String* type = extractExtensionFromFile(inImageFd);
     if (type->equals("bw") || type->equals("sgi")) {
         // Not named sgi: IRIX compilers predefine sgi (as mips and unix)
+        /// OWN: returned to the caller.
         IndexedColorImageUncompressed* sgiImage = importSgiIndexed(inImageFd);
         delete type;
         if (sgiImage != NULL) {
@@ -557,7 +589,9 @@ IndexedColorImageUncompressed* ImagePersistence::importIndexedColor(const File& 
     }
     delete type;
 
+    /// OWN: deleted in this function.
     RGBImageUncompressed* rgb = importRGB(inImageFd);
+    /// OWN: returned to the caller.
     IndexedColorImageUncompressed* indexed = new IndexedColorImageUncompressed();
     if (rgb == NULL || rgb->getXSize() <= 0 || rgb->getYSize() <= 0) {
         if (rgb != NULL) delete rgb;
@@ -567,11 +601,12 @@ IndexedColorImageUncompressed* ImagePersistence::importIndexedColor(const File& 
     indexed->init(rgb->getXSize(), rgb->getYSize());
     for (int y = 0; y < rgb->getYSize(); y++) {
         for (int x = 0; x < rgb->getXSize(); x++) {
+            /// OWN: deleted in this function.
             RGBPixel* p = rgb->getPixelRgb(x, y);
             if (p != NULL) {
-                int r = (unsigned char)p->r;
-                int g = (unsigned char)p->g;
-                int b = (unsigned char)p->b;
+                int r = (unsigned char)p->getR();
+                int g = (unsigned char)p->getG();
+                int b = (unsigned char)p->getB();
                 int luma = (299 * r + 587 * g + 114 * b) / 1000;
                 indexed->putPixel(x, y, (char)luma);
                 delete p;
@@ -585,71 +620,80 @@ IndexedColorImageUncompressed* ImagePersistence::importIndexedColor(const File& 
 
 RGBAImageUncompressed* ImagePersistence::importRGBA(const File& inImageFd) {
     {
+        /// OWN: deleted in this function.
         String* type = extractExtensionFromFile(inImageFd);
         ImagePersistenceTarga targa;
         BOOLEAN isTarga = targa.rgbaFormatSupported(*type);
         delete type;
         if (isTarga) {
+            /// OWN: returned to the caller.
             RGBAImageUncompressed* image = targa.importRGBA(inImageFd);
             return image;
         }
     }
 #ifdef VITRAL_WITH_PNG
+    /// OWN: deleted in this function.
     String* type = extractExtensionFromFile(inImageFd);
     BOOLEAN isPng = type->equals("png");
     delete type;
     if (isPng) {
         String pngNameStr = inImageFd.getPath();
         const String platformName = File::toPlatformName(pngNameStr);
-        FILE* fp = fopen(platformName.c_str(), "rb");
-        if (!fp) {
+        /// BORROW: result of `fopen`; valid in this function; never deleted here.
+        FILE* fpRef = fopen(platformName.c_str(), "rb");
+        if (!fpRef) {
             fprintf(stderr, "Cannot open PNG file: %s\n", pngNameStr.c_str());
             return NULL;
         }
-        png_structp png_ptr = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-        png_infop info_ptr = png_ptr ? png_create_info_struct(png_ptr) : NULL;
-        if (!png_ptr || !info_ptr) {
-            png_destroy_read_struct(&png_ptr, NULL, NULL);
-            fclose(fp);
+        /// BORROW: result of `png_create_read_struct`; valid in this function; never deleted here.
+        png_structp png_ptrRef = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+        /// BORROW: result of `png_create_info_struct`; valid in this function; never deleted here.
+        png_infop info_ptrRef = png_ptrRef ? png_create_info_struct(png_ptrRef) : NULL;
+        if (!png_ptrRef || !info_ptrRef) {
+            png_destroy_read_struct(&png_ptrRef, NULL, NULL);
+            fclose(fpRef);
             return NULL;
         }
-        if (setjmp(png_jmpbuf(png_ptr))) {
-            png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
-            fclose(fp);
+        if (setjmp(png_jmpbuf(png_ptrRef))) {
+            png_destroy_read_struct(&png_ptrRef, &info_ptrRef, NULL);
+            fclose(fpRef);
             return NULL;
         }
-        png_init_io(png_ptr, fp);
-        png_read_info(png_ptr, info_ptr);
+        png_init_io(png_ptrRef, fpRef);
+        png_read_info(png_ptrRef, info_ptrRef);
 
-        int width = (int)png_get_image_width(png_ptr, info_ptr);
-        int height = (int)png_get_image_height(png_ptr, info_ptr);
-        int color_type = png_get_color_type(png_ptr, info_ptr);
-        int bit_depth = png_get_bit_depth(png_ptr, info_ptr);
+        int width = (int)png_get_image_width(png_ptrRef, info_ptrRef);
+        int height = (int)png_get_image_height(png_ptrRef, info_ptrRef);
+        int color_type = png_get_color_type(png_ptrRef, info_ptrRef);
+        int bit_depth = png_get_bit_depth(png_ptrRef, info_ptrRef);
 
         // Everything to 8 bits RGBA: files without alpha are opaque
-        if (bit_depth == 16) png_set_strip_16(png_ptr);
-        if (color_type == PNG_COLOR_TYPE_PALETTE) png_set_palette_to_rgb(png_ptr);
-        if (color_type == PNG_COLOR_TYPE_GRAY && bit_depth < 8) png_set_expand_gray_1_2_4_to_8(png_ptr);
-        if (png_get_valid(png_ptr, info_ptr, PNG_INFO_tRNS)) png_set_tRNS_to_alpha(png_ptr);
-        if (color_type == PNG_COLOR_TYPE_GRAY || color_type == PNG_COLOR_TYPE_GRAY_ALPHA) png_set_gray_to_rgb(png_ptr);
+        if (bit_depth == 16) png_set_strip_16(png_ptrRef);
+        if (color_type == PNG_COLOR_TYPE_PALETTE) png_set_palette_to_rgb(png_ptrRef);
+        if (color_type == PNG_COLOR_TYPE_GRAY && bit_depth < 8) png_set_expand_gray_1_2_4_to_8(png_ptrRef);
+        if (png_get_valid(png_ptrRef, info_ptrRef, PNG_INFO_tRNS)) png_set_tRNS_to_alpha(png_ptrRef);
+        if (color_type == PNG_COLOR_TYPE_GRAY || color_type == PNG_COLOR_TYPE_GRAY_ALPHA) png_set_gray_to_rgb(png_ptrRef);
         if (color_type == PNG_COLOR_TYPE_RGB || color_type == PNG_COLOR_TYPE_GRAY ||
             color_type == PNG_COLOR_TYPE_PALETTE) {
-            png_set_filler(png_ptr, 0xFF, PNG_FILLER_AFTER);
+            png_set_filler(png_ptrRef, 0xFF, PNG_FILLER_AFTER);
         }
-        png_read_update_info(png_ptr, info_ptr);
+        png_read_update_info(png_ptrRef, info_ptrRef);
 
+        /// OWN: deleted in this function.
         unsigned char* pixels =
             new unsigned char[(size_t)width * (size_t)height * 4];
+        /// OWN: deleted in this function.
         png_bytep* rows = new png_bytep[(size_t)height];
         int y;
         for (y = 0; y < height; y++) {
             rows[y] = &pixels[(size_t)y * (size_t)width * 4];
         }
-        png_read_image(png_ptr, rows);
-        png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
-        fclose(fp);
+        png_read_image(png_ptrRef, rows);
+        png_destroy_read_struct(&png_ptrRef, &info_ptrRef, NULL);
+        fclose(fpRef);
         delete[] rows;
 
+        /// OWN: deleted in this function, returned to the caller.
         RGBAImageUncompressed* retImage = new RGBAImageUncompressed();
         if (!retImage->init(width, height)) {
             delete retImage;
@@ -670,17 +714,19 @@ RGBAImageUncompressed* ImagePersistence::importRGBA(const File& inImageFd) {
 #endif
 
     // Formats without transparency: an opaque image
+    /// OWN: deleted in this function.
     RGBImageUncompressed* rgb = importRGB(inImageFd);
     if (rgb == NULL) {
         return NULL;
     }
+    /// OWN: returned to the caller.
     RGBAImageUncompressed* retImage = new RGBAImageUncompressed();
     retImage->init(rgb->getXSize(), rgb->getYSize());
     RGBPixel pixel;
     for (int y = 0; y < rgb->getYSize(); y++) {
         for (int x = 0; x < rgb->getXSize(); x++) {
             rgb->getPixelRgb(x, y, &pixel);
-            retImage->putPixel(x, y, pixel.r, pixel.g, pixel.b, (char)255);
+            retImage->putPixel(x, y, pixel.getR(), pixel.getG(), pixel.getB(), (char)255);
         }
     }
     delete rgb;
@@ -688,8 +734,10 @@ RGBAImageUncompressed* ImagePersistence::importRGBA(const File& inImageFd) {
 }
 
 Image* ImagePersistence::importImage(const File& inImageFd) {
+    /// OWN: deleted in this function.
     String* type = extractExtensionFromFile(inImageFd);
     if (type->equals("dds")) {
+        /// OWN: returned to the caller.
         RGBAImageCompressed* ddsImage = importDDSCompressed(inImageFd);
         delete type;
         return ddsImage;
@@ -699,19 +747,19 @@ Image* ImagePersistence::importImage(const File& inImageFd) {
     return importRGB(inImageFd);
 }
 
-BOOLEAN ImagePersistence::exportPPM(const File& fd, Image* img) {
-    if (img == NULL) {
+BOOLEAN ImagePersistence::exportPPM(const File& fd, Image* imgRef) {
+    if (imgRef == NULL) {
         return FALSE;
     }
 
     String ppmExportName = fd.getPath();
     FileOutputStream fos(ppmExportName.c_str());
     BufferedOutputStream writer(&fos);
-    return exportPPM(writer, img);
+    return exportPPM(writer, imgRef);
 }
 
-BOOLEAN ImagePersistence::exportPPM(OutputStream& os, Image* img) {
-    if (img == NULL) {
+BOOLEAN ImagePersistence::exportPPM(OutputStream& os, Image* imgRef) {
+    if (imgRef == NULL) {
         return FALSE;
     }
 
@@ -719,7 +767,7 @@ BOOLEAN ImagePersistence::exportPPM(OutputStream& os, Image* img) {
     String line2("# Image generated by VitralSDK (https://github.com/OscarChavarro/vitral)\n");
 
     char sizeStr[256];
-    snprintf(sizeStr, sizeof(sizeStr), "%d %d\n", img->getXSize(), img->getYSize());
+    snprintf(sizeStr, sizeof(sizeStr), "%d %d\n", imgRef->getXSize(), imgRef->getYSize());
     String line3(sizeStr);
 
     String line4("255\n");
@@ -743,7 +791,8 @@ BOOLEAN ImagePersistence::exportPPM(OutputStream& os, Image* img) {
         ((int)(strlen(line4.c_str()))));
 
     // One row at a time, without allocating a pixel per sample
-    const int xSize = img->getXSize();
+    const int xSize = imgRef->getXSize();
+    /// OWN: deleted in this function.
     unsigned char* row = new unsigned char[xSize > 0 ? 3 * xSize : 1];
     if (row == NULL) {
         // new without exceptions (Turbo C++)
@@ -752,12 +801,12 @@ BOOLEAN ImagePersistence::exportPPM(OutputStream& os, Image* img) {
     RGBPixel pixel;
     int x;
     int y;
-    for (y = 0; y < img->getYSize(); y++) {
+    for (y = 0; y < imgRef->getYSize(); y++) {
         for (x = 0; x < xSize; x++) {
-            img->getPixelRgb(x, y, &pixel);
-            row[3 * x] = (unsigned char)pixel.r;
-            row[3 * x + 1] = (unsigned char)pixel.g;
-            row[3 * x + 2] = (unsigned char)pixel.b;
+            imgRef->getPixelRgb(x, y, &pixel);
+            row[3 * x] = (unsigned char)pixel.getR();
+            row[3 * x + 1] = (unsigned char)pixel.getG();
+            row[3 * x + 2] = (unsigned char)pixel.getB();
         }
         FilePersistenceElement::writeBytes(os, row, 3 * xSize);
     }
@@ -766,19 +815,19 @@ BOOLEAN ImagePersistence::exportPPM(OutputStream& os, Image* img) {
     return TRUE;
 }
 
-BOOLEAN ImagePersistence::exportRGBE(const File& fd, const RGBImageFloatUncompressed* img) {
-    if (img == NULL) {
+BOOLEAN ImagePersistence::exportRGBE(const File& fd, const RGBImageFloatUncompressed* imgRef) {
+    if (imgRef == NULL) {
         return FALSE;
     }
 
     String rgbeExportName = fd.getPath();
     FileOutputStream fos(rgbeExportName.c_str());
     BufferedOutputStream writer(&fos);
-    return exportRGBE(writer, img);
+    return exportRGBE(writer, imgRef);
 }
 
-BOOLEAN ImagePersistence::exportRGBE(OutputStream& os, const RGBImageFloatUncompressed* img) {
-    return ImagePersistenceRgbe::exportRgbe(os, img);
+BOOLEAN ImagePersistence::exportRGBE(OutputStream& os, const RGBImageFloatUncompressed* imgRef) {
+    return ImagePersistenceRgbe::exportRgbe(os, imgRef);
 }
 
 RGBImageFloatUncompressed* ImagePersistence::importRGBE(const File& inImageFd) {
@@ -790,6 +839,7 @@ RGBImageFloatUncompressed* ImagePersistence::importRGBE(const File& inImageFd) {
     }
     FileInputStream fis(rgbeImportName.c_str());
     BufferedInputStream reader(&fis);
+    /// OWN: returned to the caller.
     RGBImageFloatUncompressed* image = ImagePersistenceRgbe::importRgbe(reader);
     if (image == NULL) {
         Logger::reportMessage("ImagePersistence", Logger::ERROR, "importRGBE",
@@ -799,38 +849,41 @@ RGBImageFloatUncompressed* ImagePersistence::importRGBE(const File& inImageFd) {
 }
 
 
-BOOLEAN ImagePersistence::exportJPEG(const File& fd, Image* img, int quality) {
+BOOLEAN ImagePersistence::exportJPEG(const File& fd, Image* imgRef, int quality) {
 #ifndef VITRAL_WITH_JPEG
     (void)fd;
-    (void)img;
+    (void)imgRef;
     (void)quality;
     fprintf(stderr, "ERROR: ImagePersistence: JPEG support not compiled in.\n");
     fprintf(stderr, "       Recompile with -DWITH_JPEG=ON to enable JPEG support.\n");
     return FALSE;
 #else
-    if (img == NULL) {
+    if (imgRef == NULL) {
         return FALSE;
     }
 
     struct jpeg_compress_struct cinfo;
     struct jpeg_error_mgr jerr;
-    FILE* outfile = NULL;
+    /// BORROW: result of `fopen`; valid in this function; never deleted here.
+    FILE* outfileRef = NULL;
 
     cinfo.err = jpeg_std_error(&jerr);
     jpeg_create_compress(&cinfo);
 
     String jpegExportName = fd.getPath();
-    const char* filename = jpegExportName.c_str();
-    const String platformName = File::toPlatformName(filename);
-    if ((outfile = fopen(platformName.c_str(), "wb")) == NULL) {
-        fprintf(stderr, "Cannot open file %s for writing\n", filename);
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* filenameRef = jpegExportName.c_str();
+    const String platformName = File::toPlatformName(filenameRef);
+    if ((outfileRef = fopen(platformName.c_str(), "wb")) == NULL) {
+        fprintf(stderr, "Cannot open file %s for writing\n", filenameRef);
+        jpeg_destroy_compress(&cinfo);
         return FALSE;
     }
 
-    jpeg_stdio_dest(&cinfo, outfile);
+    jpeg_stdio_dest(&cinfo, outfileRef);
 
-    cinfo.image_width = img->getXSize();
-    cinfo.image_height = img->getYSize();
+    cinfo.image_width = imgRef->getXSize();
+    cinfo.image_height = imgRef->getYSize();
     cinfo.input_components = 3;
     cinfo.in_color_space = JCS_RGB;
 
@@ -841,38 +894,41 @@ BOOLEAN ImagePersistence::exportJPEG(const File& fd, Image* img, int quality) {
 
     jpeg_start_compress(&cinfo, TRUE);
 
-    JSAMPROW row_pointer;
-    unsigned char* row_buffer = new unsigned char[img->getXSize() * 3];
+    /// BORROW: the buffer of a row of this function; valid in this loop; never deleted through it.
+    JSAMPROW row_pointerRef;
+    /// OWN: deleted in this function.
+    unsigned char* row_buffer = new unsigned char[imgRef->getXSize() * 3];
     if (row_buffer == NULL) {
         fprintf(stderr, "Failed to allocate row buffer\n");
-        fclose(outfile);
+        fclose(outfileRef);
         jpeg_destroy_compress(&cinfo);
         return FALSE;
     }
 
-    for (int y = 0; y < img->getYSize(); y++) {
-        for (int x = 0; x < img->getXSize(); x++) {
-            RGBPixel* p = img->getPixelRgb(x, y);
+    for (int y = 0; y < imgRef->getYSize(); y++) {
+        for (int x = 0; x < imgRef->getXSize(); x++) {
+            /// OWN: deleted in this function.
+            RGBPixel* p = imgRef->getPixelRgb(x, y);
             if (p == NULL) {
                 fprintf(stderr, "Failed to get pixel at (%d, %d)\n", x, y);
                 delete[] row_buffer;
-                fclose(outfile);
+                fclose(outfileRef);
                 jpeg_destroy_compress(&cinfo);
                 return FALSE;
             }
-            row_buffer[x * 3 + 0] = (unsigned char)p->r;
-            row_buffer[x * 3 + 1] = (unsigned char)p->g;
-            row_buffer[x * 3 + 2] = (unsigned char)p->b;
+            row_buffer[x * 3 + 0] = (unsigned char)p->getR();
+            row_buffer[x * 3 + 1] = (unsigned char)p->getG();
+            row_buffer[x * 3 + 2] = (unsigned char)p->getB();
             delete p;
         }
-        row_pointer = row_buffer;
-        jpeg_write_scanlines(&cinfo, &row_pointer, 1);
+        row_pointerRef = row_buffer;
+        jpeg_write_scanlines(&cinfo, &row_pointerRef, 1);
     }
 
     delete[] row_buffer;
 
     jpeg_finish_compress(&cinfo);
-    fclose(outfile);
+    fclose(outfileRef);
     jpeg_destroy_compress(&cinfo);
 
     return TRUE;
@@ -890,28 +946,34 @@ BOOLEAN ImagePersistence::isPngExportAvailable() {
 #ifdef VITRAL_WITH_PNG
 const int PNG_MAXIMUM_COLORS = 256;
 
-static void writePngData(png_structp pngPtr, png_bytep data, png_size_t length) {
-    OutputStream* os = (OutputStream*)png_get_io_ptr(pngPtr);
-    FilePersistenceElement::writeBytes(*os, data, (int)length);
+/// BORROW: `pngPtrRef`, `dataRef`: valid during the call; never deleted here.
+static void writePngData(png_structp pngPtrRef, png_bytep dataRef, png_size_t length) {
+    /// BORROW: result of `png_get_io_ptr`; valid in this function; never deleted here.
+    OutputStream* osRef = (OutputStream*)png_get_io_ptr(pngPtrRef);
+    FilePersistenceElement::writeBytes(*osRef, dataRef, (int)length);
 }
 
-static void flushPngData(png_structp pngPtr) {
-    OutputStream* os = (OutputStream*)png_get_io_ptr(pngPtr);
-    os->flush();
+/// BORROW: `pngPtrRef`: valid during the call; never deleted here.
+static void flushPngData(png_structp pngPtrRef) {
+    /// BORROW: result of `png_get_io_ptr`; valid in this function; never deleted here.
+    OutputStream* osRef = (OutputStream*)png_get_io_ptr(pngPtrRef);
+    osRef->flush();
 }
 
 // The colors that an index of 8 bits can reach, and their count
-static int readPngPalette(const RGBColorPalette* colorTable, png_color* palette) {
-    if (colorTable == NULL) {
+/// BORROW: `colorTableRef`, `paletteRef`: valid during the call; never deleted here.
+static int readPngPalette(const RGBColorPalette* colorTableRef, png_color* paletteRef) {
+    if (colorTableRef == NULL) {
         return 0;
     }
-    const int colors = colorTable->size() < PNG_MAXIMUM_COLORS ? colorTable->size() : PNG_MAXIMUM_COLORS;
+    const int colors = colorTableRef->size() < PNG_MAXIMUM_COLORS ? colorTableRef->size() : PNG_MAXIMUM_COLORS;
     int i;
     for (i = 0; i < colors; i++) {
-        ColorRgb* color = colorTable->getColorAt(i);
-        palette[i].red = (png_byte)(int)(color->r() * 255.0 + 0.5);
-        palette[i].green = (png_byte)(int)(color->g() * 255.0 + 0.5);
-        palette[i].blue = (png_byte)(int)(color->b() * 255.0 + 0.5);
+        /// OWN: deleted in this function.
+        ColorRgb* color = colorTableRef->getColorAt(i);
+        paletteRef[i].red = (png_byte)(int)(color->r() * 255.0 + 0.5);
+        paletteRef[i].green = (png_byte)(int)(color->g() * 255.0 + 0.5);
+        paletteRef[i].blue = (png_byte)(int)(color->b() * 255.0 + 0.5);
         delete color;
     }
     return colors;
@@ -919,87 +981,92 @@ static int readPngPalette(const RGBColorPalette* colorTable, png_color* palette)
 
 // Writes img with 24 bits per pixel, or the indexes and the palette of
 // indexed, which is then the same image, when it is not null
-static BOOLEAN writePng(OutputStream& os, Image* img, IndexedColorImageUncompressed* indexed) {
-    if (img == NULL || img->getXSize() <= 0 || img->getYSize() <= 0) {
+/// BORROW: `imgRef`, `indexedRef`: valid during the call; never deleted here.
+static BOOLEAN writePng(OutputStream& os, Image* imgRef, IndexedColorImageUncompressed* indexedRef) {
+    if (imgRef == NULL || imgRef->getXSize() <= 0 || imgRef->getYSize() <= 0) {
         return FALSE;
     }
 
     png_color palette[PNG_MAXIMUM_COLORS];
-    const int colors = indexed != NULL ? readPngPalette(indexed->getColorTable(), palette) : 0;
-    if (indexed != NULL && colors == 0) {
+    const int colors = indexedRef != NULL ? readPngPalette(indexedRef->getColorTable(), palette) : 0;
+    if (indexedRef != NULL && colors == 0) {
         return FALSE;
     }
 
-    png_structp png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-    if (!png_ptr) {
+    /// BORROW: result of `png_create_write_struct`; valid in this function; never deleted here.
+    png_structp png_ptrRef = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+    if (!png_ptrRef) {
         return FALSE;
     }
 
-    png_infop info_ptr = png_create_info_struct(png_ptr);
-    if (!info_ptr) {
-        png_destroy_write_struct(&png_ptr, NULL);
+    /// BORROW: result of `png_create_info_struct`; valid in this function; never deleted here.
+    png_infop info_ptrRef = png_create_info_struct(png_ptrRef);
+    if (!info_ptrRef) {
+        png_destroy_write_struct(&png_ptrRef, NULL);
         return FALSE;
     }
 
     // One row at a time, without allocating a pixel per sample
-    const int xSize = img->getXSize();
-    unsigned char* row = new unsigned char[(indexed != NULL ? 1 : 3) * xSize];
+    const int xSize = imgRef->getXSize();
+    /// OWN: deleted in this function.
+    unsigned char* row = new unsigned char[(indexedRef != NULL ? 1 : 3) * xSize];
     if (row == NULL) {
         // new without exceptions (Turbo C++)
-        png_destroy_write_struct(&png_ptr, &info_ptr);
+        png_destroy_write_struct(&png_ptrRef, &info_ptrRef);
         return FALSE;
     }
 
     // libpng reports its errors by jumping back here
-    if (setjmp(png_jmpbuf(png_ptr))) {
+    if (setjmp(png_jmpbuf(png_ptrRef))) {
         delete[] row;
-        png_destroy_write_struct(&png_ptr, &info_ptr);
+        png_destroy_write_struct(&png_ptrRef, &info_ptrRef);
         return FALSE;
     }
 
-    png_set_write_fn(png_ptr, &os, writePngData, flushPngData);
+    png_set_write_fn(png_ptrRef, &os, writePngData, flushPngData);
 
-    png_set_IHDR(png_ptr, info_ptr,
-                 img->getXSize(), img->getYSize(),
-                 8, indexed != NULL ? PNG_COLOR_TYPE_PALETTE : PNG_COLOR_TYPE_RGB,
+    png_set_IHDR(png_ptrRef, info_ptrRef,
+                 imgRef->getXSize(), imgRef->getYSize(),
+                 8, indexedRef != NULL ? PNG_COLOR_TYPE_PALETTE : PNG_COLOR_TYPE_RGB,
                  PNG_INTERLACE_NONE,
                  PNG_COMPRESSION_TYPE_DEFAULT,
                  PNG_FILTER_TYPE_DEFAULT);
-    if (indexed != NULL) {
-        png_set_PLTE(png_ptr, info_ptr, palette, colors);
+    if (indexedRef != NULL) {
+        png_set_PLTE(png_ptrRef, info_ptrRef, palette, colors);
     }
 
-    png_write_info(png_ptr, info_ptr);
+    png_write_info(png_ptrRef, info_ptrRef);
 
     RGBPixel pixel;
     int x;
     int y;
-    for (y = 0; y < img->getYSize(); y++) {
+    for (y = 0; y < imgRef->getYSize(); y++) {
         for (x = 0; x < xSize; x++) {
-            if (indexed != NULL) {
+            if (indexedRef != NULL) {
                 // Indexes beyond the palette take its last color
-                const int index = (unsigned char)indexed->getPixel(x, y);
+                const int index = (unsigned char)indexedRef->getPixel(x, y);
                 row[x] = (unsigned char)(index < colors ? index : colors - 1);
                 continue;
             }
-            img->getPixelRgb(x, y, &pixel);
-            row[x * 3 + 0] = (unsigned char)pixel.r;
-            row[x * 3 + 1] = (unsigned char)pixel.g;
-            row[x * 3 + 2] = (unsigned char)pixel.b;
+            imgRef->getPixelRgb(x, y, &pixel);
+            row[x * 3 + 0] = (unsigned char)pixel.getR();
+            row[x * 3 + 1] = (unsigned char)pixel.getG();
+            row[x * 3 + 2] = (unsigned char)pixel.getB();
         }
-        png_write_row(png_ptr, row);
+        png_write_row(png_ptrRef, row);
     }
 
-    png_write_end(png_ptr, NULL);
+    png_write_end(png_ptrRef, NULL);
 
     delete[] row;
-    png_destroy_write_struct(&png_ptr, &info_ptr);
+    png_destroy_write_struct(&png_ptrRef, &info_ptrRef);
 
     return TRUE;
 }
 
-static BOOLEAN writePngFile(const File& fd, Image* img, IndexedColorImageUncompressed* indexed) {
-    if (img == NULL) {
+/// BORROW: `imgRef`, `indexedRef`: valid during the call; never deleted here.
+static BOOLEAN writePngFile(const File& fd, Image* imgRef, IndexedColorImageUncompressed* indexedRef) {
+    if (imgRef == NULL) {
         return FALSE;
     }
 
@@ -1017,7 +1084,7 @@ static BOOLEAN writePngFile(const File& fd, Image* img, IndexedColorImageUncompr
         return FALSE;
     }
     BufferedOutputStream writer(&fos);
-    return writePng(writer, img, indexed);
+    return writePng(writer, imgRef, indexedRef);
 }
 #else
 static BOOLEAN reportPngNotCompiled() {
@@ -1027,42 +1094,42 @@ static BOOLEAN reportPngNotCompiled() {
 }
 #endif
 
-BOOLEAN ImagePersistence::exportPNG(const File& fd, Image* img) {
+BOOLEAN ImagePersistence::exportPNG(const File& fd, Image* imgRef) {
 #ifndef VITRAL_WITH_PNG
     (void)fd;
-    (void)img;
+    (void)imgRef;
     return reportPngNotCompiled();
 #else
-    return writePngFile(fd, img, NULL);
+    return writePngFile(fd, imgRef, NULL);
 #endif
 }
 
-BOOLEAN ImagePersistence::exportPNG(OutputStream& os, Image* img) {
+BOOLEAN ImagePersistence::exportPNG(OutputStream& os, Image* imgRef) {
 #ifndef VITRAL_WITH_PNG
     (void)os;
-    (void)img;
+    (void)imgRef;
     return reportPngNotCompiled();
 #else
-    return writePng(os, img, NULL);
+    return writePng(os, imgRef, NULL);
 #endif
 }
 
-BOOLEAN ImagePersistence::exportPNG_8bitIndexed(const File& fd, IndexedColorImageUncompressed* img) {
+BOOLEAN ImagePersistence::exportPNG_8bitIndexed(const File& fd, IndexedColorImageUncompressed* imgRef) {
 #ifndef VITRAL_WITH_PNG
     (void)fd;
-    (void)img;
+    (void)imgRef;
     return reportPngNotCompiled();
 #else
-    return writePngFile(fd, img, img);
+    return writePngFile(fd, imgRef, imgRef);
 #endif
 }
 
-BOOLEAN ImagePersistence::exportPNG_8bitIndexed(OutputStream& os, IndexedColorImageUncompressed* img) {
+BOOLEAN ImagePersistence::exportPNG_8bitIndexed(OutputStream& os, IndexedColorImageUncompressed* imgRef) {
 #ifndef VITRAL_WITH_PNG
     (void)os;
-    (void)img;
+    (void)imgRef;
     return reportPngNotCompiled();
 #else
-    return writePng(os, img, img);
+    return writePng(os, imgRef, imgRef);
 #endif
 }

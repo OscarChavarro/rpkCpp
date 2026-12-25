@@ -45,12 +45,12 @@ export class ImportantLightSampler extends NextEventSampler {
     let light: Patch | null;
     let point = new Vector3Dd();
 
-    newNode.depth = 0;
-    newNode.rayType = PathRayType.STOPS;
+    newNode.setDepth(0);
+    newNode.setRayType(PathRayType.STOPS);
     newNode.useBsdf = null;
     newNode.inBsdf = null;
     newNode.outBsdf = null;
-    newNode.geometricFactor = 1.0;
+    newNode.setGeometricFactor(1.0);
 
     if (this.lightList === null || thisNode === null) {
       return false;
@@ -62,7 +62,7 @@ export class ImportantLightSampler extends NextEventSampler {
       if (thisNode.outBsdf === null) {
         let invNormal = new Vector3Dd();
 
-        invNormal = thisNode.normal.multiply(-1.0);
+        invNormal = thisNode.getNormal().multiply(-1.0);
 
         const position = thisNode.hit.getPoint();
         light = this.lightList.sampleImportant(position, invNormal, localX1, outPdfLight, epsilon);
@@ -73,7 +73,7 @@ export class ImportantLightSampler extends NextEventSampler {
     }
     else if (thisNode.inBsdf === null) {
       const position = thisNode.hit.getPoint();
-      light = this.lightList.sampleImportant(position, thisNode.normal, localX1, outPdfLight, epsilon);
+      light = this.lightList.sampleImportant(position, thisNode.getNormal(), localX1, outPdfLight, epsilon);
     }
     else {
       light = null;
@@ -98,9 +98,9 @@ export class ImportantLightSampler extends NextEventSampler {
 
       newNode.hit.init(light, point, null, light.material);
 
-      newNode.inDirT = dir.multiply(-1.0);
-      newNode.inDirF = dir;
-      newNode.normal = dir;
+      newNode.setInDirT(dir.multiply(-1.0));
+      newNode.setInDirF(dir);
+      newNode.setNormal(dir);
 
       pdfPoint = pdf[0]!;
     }
@@ -113,10 +113,10 @@ export class ImportantLightSampler extends NextEventSampler {
       const normal = [new Vector3Dd()];
       newNode.hit.shadingNormal(normal, epsilon);
       newNode.hit.setNormal(normal[0]!);
-      newNode.normal = newNode.hit.getNormal();
+      newNode.setNormal(newNode.hit.getNormal());
     }
 
-    newNode.pdfFromPrev = pdfLight * pdfPoint;
+    newNode.setPdfFromPrev(pdfLight * pdfPoint);
 
     return true;
   }
@@ -144,7 +144,7 @@ export class ImportantLightSampler extends NextEventSampler {
       newNode.hit.getPatch() as Patch,
       newPosition,
       thisPosition,
-      thisNode.normal, epsilon
+      thisNode.getNormal(), epsilon
     );
 
     if ((newNode.hit.getPatch() as Patch).hasZeroVertices()) {
@@ -155,7 +155,7 @@ export class ImportantLightSampler extends NextEventSampler {
         const outPdfDir = [0.0];
         (newNode.hit.getPatch() as Patch).material!.emissionEvaluate(
           null,
-          newNode.inDirF,
+          newNode.getInDirF(),
           ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR,
           outPdfDir
         );

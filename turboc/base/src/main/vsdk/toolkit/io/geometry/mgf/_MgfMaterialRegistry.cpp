@@ -7,13 +7,13 @@ _MgfMaterialRegistry::_MgfMaterialRegistry():
     ownedMaterials(),
     defaultMaterialContext(MgfMaterial(), 1),
     unNamedMaterialContext(defaultMaterialContext),
-    currentMaterialContext(&unNamedMaterialContext)
+    currentMaterialContextRef(&unNamedMaterialContext)
 {
 }
 
 _MgfMaterialRegistry::~_MgfMaterialRegistry() {
     deleteNamedMaterials();
-    currentMaterialContext = NULL;
+    currentMaterialContextRef = NULL;
 }
 
 void
@@ -27,12 +27,15 @@ _MgfMaterialRegistry::deleteNamedMaterials() {
 
 _MgfMaterialContext *
 _MgfMaterialRegistry::find(const String &name) const {
-    _MgfMaterialContext * const *found = namedMaterials.get(name);
-    return found != NULL ? *found : (_MgfMaterialContext *)NULL;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    _MgfMaterialContext * const *foundRef = namedMaterials.get(name);
+    return foundRef != NULL ? *foundRef : (_MgfMaterialContext *)NULL;
 }
 
 _MgfMaterialContext *
 _MgfMaterialRegistry::create(const String &name) {
+    /// OWN: handed to list `ownedMaterials`, handed to list `namedMaterials`, returned to the
+    /// caller.
     _MgfMaterialContext *material = new _MgfMaterialContext();
     ownedMaterials.add(material);
     namedMaterials.put(name, material);
@@ -41,12 +44,12 @@ _MgfMaterialRegistry::create(const String &name) {
 
 _MgfMaterialContext *
 _MgfMaterialRegistry::getCurrentMaterialContext() const {
-    return currentMaterialContext;
+    return currentMaterialContextRef;
 }
 
 void
-_MgfMaterialRegistry::setCurrent(_MgfMaterialContext *material) {
-    currentMaterialContext = material;
+_MgfMaterialRegistry::setCurrent(_MgfMaterialContext *materialRef) {
+    currentMaterialContextRef = materialRef;
 }
 
 const _MgfMaterialContext &
@@ -57,13 +60,13 @@ _MgfMaterialRegistry::getDefaultMaterialContext() const {
 _MgfMaterialContext *
 _MgfMaterialRegistry::selectUnnamed() {
     unNamedMaterialContext = defaultMaterialContext;
-    currentMaterialContext = &unNamedMaterialContext;
-    return currentMaterialContext;
+    currentMaterialContextRef = &unNamedMaterialContext;
+    return currentMaterialContextRef;
 }
 
 void
 _MgfMaterialRegistry::reset() {
     unNamedMaterialContext = defaultMaterialContext;
-    currentMaterialContext = &unNamedMaterialContext;
+    currentMaterialContextRef = &unNamedMaterialContext;
     deleteNamedMaterials();
 }

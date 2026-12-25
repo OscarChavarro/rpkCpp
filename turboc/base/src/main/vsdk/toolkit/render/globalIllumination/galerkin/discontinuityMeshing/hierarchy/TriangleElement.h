@@ -24,8 +24,11 @@ class TriangleElement {
     static const int MAXIMUM_CHILDREN = 3;
 
     int id;
-    PatchMesh *mesh;
-    TriangleElement *parent;
+    /// BORROW: patch mesh that owns the tree of this element; outlives it.
+    PatchMesh *meshRef;
+    /// ARENA: element that owns this one in its `children`; null for a root.
+    TriangleElement *parentRef;
+    /// OWN: deleted in the destructor.
     TriangleElement *children[MAXIMUM_CHILDREN];
     int numberOfChildren;
     Vector2Dd planeVertex[3];
@@ -36,6 +39,7 @@ class TriangleElement {
     ColorRgb clusterReceived;
     BOOLEAN splitRequested; // Written only by the serial split phase
     ArrayList<DiscontinuitySegment> segments;
+    /// OWN: elements deleted in `TriangleElement::~TriangleElement`.
     ArrayList<TriangleLink *> links; // Owned; this element is their receiver
 
     // Not copyable: declared, not defined
@@ -45,28 +49,34 @@ class TriangleElement {
   public:
     /**
     @param inId unique id of the element in the solve
-    @param inMesh the patch the element lies on
-    @param inParent null for a root element
+    @param inMeshRef the patch the element lies on
+    @param inParentRef null for a root element
     @param a, b, c the vertices in the frame of the patch, counter clockwise
     */
+    /// BORROW: `inMeshRef`: kept in attribute `meshRef` (see its owner); never deleted here.
+    /// ARENA: `inParentRef`: element of the tree of its `PatchMesh`; deleted with the patch mesh.
     TriangleElement(
         int inId,
-        PatchMesh *inMesh,
-        TriangleElement *inParent,
+        PatchMesh *inMeshRef,
+        TriangleElement *inParentRef,
         const Vector2Dd &a,
         const Vector2Dd &b,
         const Vector2Dd &c);
     ~TriangleElement();
 
     int getId() const;
+    /// BORROW (return): attribute `meshRef`; never deleted by the caller.
     PatchMesh *getMesh() const;
+    /// ARENA (return): element of the tree of its `PatchMesh`; deleted with the patch mesh.
     TriangleElement *getParent() const;
     BOOLEAN isLeaf() const;
     int getNumberOfChildren() const;
+    /// ARENA (return): element of the tree of its `PatchMesh`; deleted with the patch mesh.
     TriangleElement *getChild(int index) const;
 
     /** Gives the element its children, once. They become owned by it */
-    void setChildren(TriangleElement *const newChildren[], int count);
+    /// BORROW: `newChildrenRef`: valid during the call; never deleted here.
+    void setChildren(TriangleElement *const newChildrenRef[], int count);
 
     const Vector2Dd &getPlaneVertex(int index) const;
     const Vector3Dd &getSpaceVertex(int index) const;
@@ -79,6 +89,7 @@ class TriangleElement {
     BOOLEAN contains(const Vector2Dd &point, double tolerance) const;
 
     /** The leaf containing the point of the frame of the patch, or null when the point is outside */
+    /// ARENA (return): element of the tree of its `PatchMesh`; deleted with the patch mesh.
     const TriangleElement *leafAt(const Vector2Dd &point, double tolerance) const;
 
     const ColorRgb &getRadiance() const;
@@ -113,11 +124,14 @@ class TriangleElement {
     void setSplitRequested(BOOLEAN value);
 
     int getNumberOfLinks() const;
+    /// ARENA (return): link of the `links` of this element; deleted with it.
     TriangleLink *getLink(int index) const;
+    /// OWN: `link`: ownership passes to `links`; deleted in the destructor.
     void addLink(TriangleLink *link);
 
     /** Removes the links from the list without destroying them: the caller takes them */
-    void releaseLinks(ArrayList<TriangleLink *> *taken);
+    /// BORROW: `takenRef`: valid during the call; never deleted here.
+    void releaseLinks(ArrayList<TriangleLink *> *takenRef);
 };
 
 #endif

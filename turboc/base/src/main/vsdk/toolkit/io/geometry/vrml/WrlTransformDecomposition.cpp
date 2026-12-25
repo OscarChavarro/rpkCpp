@@ -85,78 +85,78 @@ Cyclic Jacobi method (Golub and Van Loan, 8.5): the eigenvalues of a
 symmetric matrix, and its eigenvectors as the columns of a rotation
 */
 void
-WrlTransformDecomposition::symmetricEigen(double matrix[3][3], double values[3], double vectors[3][3])
+WrlTransformDecomposition::symmetricEigen(double matrixRef[3][3], double valuesRef[3], double vectorsRef[3][3])
 {
     int i;
     for ( i = 0; i < 3; i++ ) {
         for ( int j = 0; j < 3; j++ ) {
-            vectors[i][j] = i == j ? 1.0 : 0.0;
+            vectorsRef[i][j] = i == j ? 1.0 : 0.0;
         }
     }
     for ( int sweep = 0; sweep < MAXIMUM_SWEEPS; sweep++ ) {
-        double off = matrix[0][1] * matrix[0][1] + matrix[0][2] * matrix[0][2] + matrix[1][2] * matrix[1][2];
+        double off = matrixRef[0][1] * matrixRef[0][1] + matrixRef[0][2] * matrixRef[0][2] + matrixRef[1][2] * matrixRef[1][2];
         if ( off == 0.0 ) {
             break;
         }
         for ( int p = 0; p < 2; p++ ) {
             for ( int q = p + 1; q < 3; q++ ) {
-                if ( matrix[p][q] == 0.0 ) {
+                if ( matrixRef[p][q] == 0.0 ) {
                     continue;
                 }
-                double theta = (matrix[q][q] - matrix[p][p]) / (2.0 * matrix[p][q]);
+                double theta = (matrixRef[q][q] - matrixRef[p][p]) / (2.0 * matrixRef[p][q]);
                 double t = (theta >= 0.0 ? 1.0 : -1.0) / (fabs(theta) + sqrt(theta * theta + 1.0));
                 double c = 1.0 / sqrt(t * t + 1.0);
                 double s = t * c;
                 int k;
                 for ( k = 0; k < 3; k++ ) {
-                    double kp = matrix[k][p];
-                    double kq = matrix[k][q];
-                    matrix[k][p] = c * kp - s * kq;
-                    matrix[k][q] = s * kp + c * kq;
+                    double kp = matrixRef[k][p];
+                    double kq = matrixRef[k][q];
+                    matrixRef[k][p] = c * kp - s * kq;
+                    matrixRef[k][q] = s * kp + c * kq;
                 }
                 for ( k = 0; k < 3; k++ ) {
-                    double pk = matrix[p][k];
-                    double qk = matrix[q][k];
-                    matrix[p][k] = c * pk - s * qk;
-                    matrix[q][k] = s * pk + c * qk;
+                    double pk = matrixRef[p][k];
+                    double qk = matrixRef[q][k];
+                    matrixRef[p][k] = c * pk - s * qk;
+                    matrixRef[q][k] = s * pk + c * qk;
                 }
                 for ( k = 0; k < 3; k++ ) {
-                    double kp = vectors[k][p];
-                    double kq = vectors[k][q];
-                    vectors[k][p] = c * kp - s * kq;
-                    vectors[k][q] = s * kp + c * kq;
+                    double kp = vectorsRef[k][p];
+                    double kq = vectorsRef[k][q];
+                    vectorsRef[k][p] = c * kp - s * kq;
+                    vectorsRef[k][q] = s * kp + c * kq;
                 }
             }
         }
     }
     for ( i = 0; i < 3; i++ ) {
-        values[i] = matrix[i][i];
+        valuesRef[i] = matrixRef[i][i];
     }
     double determinant =
-        vectors[0][0] * (vectors[1][1] * vectors[2][2] - vectors[1][2] * vectors[2][1]) -
-        vectors[0][1] * (vectors[1][0] * vectors[2][2] - vectors[1][2] * vectors[2][0]) +
-        vectors[0][2] * (vectors[1][0] * vectors[2][1] - vectors[1][1] * vectors[2][0]);
+        vectorsRef[0][0] * (vectorsRef[1][1] * vectorsRef[2][2] - vectorsRef[1][2] * vectorsRef[2][1]) -
+        vectorsRef[0][1] * (vectorsRef[1][0] * vectorsRef[2][2] - vectorsRef[1][2] * vectorsRef[2][0]) +
+        vectorsRef[0][2] * (vectorsRef[1][0] * vectorsRef[2][1] - vectorsRef[1][1] * vectorsRef[2][0]);
     if ( determinant < 0.0 ) {
         for ( int k = 0; k < 3; k++ ) {
-            vectors[k][2] = -vectors[k][2];
+            vectorsRef[k][2] = -vectorsRef[k][2];
         }
     }
 }
 
 Matrix4x4d
-WrlTransformDecomposition::matrixOf(const double values[3][3])
+WrlTransformDecomposition::matrixOf(const double valuesRef[3][3])
 {
     double full[4][4];
     for ( int i = 0; i < 4; i++ ) {
         for ( int j = 0; j < 4; j++ ) {
-            full[i][j] = i < 3 && j < 3 ? values[i][j] : (i == j ? 1.0 : 0.0);
+            full[i][j] = i < 3 && j < 3 ? valuesRef[i][j] : (i == j ? 1.0 : 0.0);
         }
     }
     return Matrix4x4d(full);
 }
 
 void
-WrlTransformDecomposition::axisAngleOf(const Matrix4x4d &rotation, Vector3Dd *axis, double *angle)
+WrlTransformDecomposition::axisAngleOf(const Matrix4x4d &rotation, Vector3Dd *axisRef, double *angleRef)
 {
     Quaterniond q = rotation.withoutTranslation().exportToQuaternion();
     Vector3Dd vector = q.direction();
@@ -167,11 +167,11 @@ WrlTransformDecomposition::axisAngleOf(const Matrix4x4d &rotation, Vector3Dd *ax
     }
     double sine = vector.length();
     if ( sine < VSDK::EPSILON ) {
-        *axis = Vector3Dd(0, 0, 1);
-        *angle = 0.0;
+        *axisRef = Vector3Dd(0, 0, 1);
+        *angleRef = 0.0;
     } else {
-        *axis = vector.multiply(1.0 / sine);
-        *angle = 2.0 * atan2(sine, scalar);
+        *axisRef = vector.multiply(1.0 / sine);
+        *angleRef = 2.0 * atan2(sine, scalar);
     }
 }
 

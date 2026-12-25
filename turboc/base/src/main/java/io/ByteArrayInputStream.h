@@ -15,24 +15,29 @@ class ByteArrayInputStream : public InputStream {
     // byte, one past the last byte that can be read, and the marked index
     // (Java's `mark`, renamed because C++ can not give a field and a method
     // the same name).
-    const unsigned char *buf;
+    /// BORROW: bytes of the caller; must outlive this stream; never deleted here.
+    const unsigned char *bufRef;
     int pos;
     int count;
     int markedPosition;
 
   public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
-    ByteArrayInputStream(const unsigned char *buffer, int length);
-    ByteArrayInputStream(const unsigned char *buffer, int offset, int length);
+    /// BORROW: `bufferRef`: bytes of the caller; must outlive this stream; never deleted here.
+    ByteArrayInputStream(const unsigned char *bufferRef, int length);
+    /// BORROW: `bufferRef`: bytes of the caller; must outlive this stream; never deleted here.
+    ByteArrayInputStream(const unsigned char *bufferRef, int offset, int length);
     ~ByteArrayInputStream();
 
     int
     read();
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     int
-    read(unsigned char *buffer, int offset, int length);
+    read(unsigned char *bufferRef, int offset, int length);
 
     /**
     As in Java, closing has no effect: the bytes can still be read.

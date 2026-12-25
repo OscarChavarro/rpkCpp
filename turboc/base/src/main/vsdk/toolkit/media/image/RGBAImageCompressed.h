@@ -14,6 +14,7 @@ class RGBAImageCompressed : public Image {
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     enum {
@@ -24,6 +25,8 @@ public:
     };
 
 private:
+    /// OWN: array deleted in the destructor and in `detach`, and in the `init` methods when it is
+    /// replaced.
     char* data;
     int xSize;
     int ySize;
@@ -42,32 +45,40 @@ public:
 
     virtual BOOLEAN initNoFill(int width, int height);
 
+    /// BORROW: `compressedDataRef`: valid during the call; never deleted here.
     BOOLEAN initCompressed(
         int width,
         int height,
         int compressionFormat,
-        char* compressedData,
+        char* compressedDataRef,
         int dataSize);
 
+    /// BORROW: `compressedDataRef`: valid during the call; never deleted here.
     void setRawImage(
         int width,
         int height,
         int compressionFormat,
-        char* compressedData,
+        char* compressedDataRef,
         int dataSize);
 
     int getCompressionFormat() const;
 
     int getCompressedDataSize() const;
 
+    /// OWN (return): new array, or null when it is empty; the caller releases it with `delete[]`.
     char* getRawImage() const;
+    /// BORROW (return): array of this image; valid until it changes or ends; never deleted by the
+    /// caller.
     const char* getRawImageDirectBuffer() const;
 
-    virtual void putPixelRgb(int x, int y, RGBPixel* p);
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    virtual void putPixelRgb(int x, int y, RGBPixel* pRef);
 
+    /// OWN (return): new object; the caller deletes it.
     virtual RGBPixel* getPixelRgb(int x, int y) const;
 
-    virtual void getPixelRgb(int x, int y, RGBPixel* p) const;
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    virtual void getPixelRgb(int x, int y, RGBPixel* pRef) const;
 
     virtual int getXSize() const;
 
@@ -84,19 +95,29 @@ public:
 
 private:
     static int calculateTopLevelDataSize(int width, int height, int compressionFormat);
-    void reportUnsupportedPixelAccess(const char* method) const;
+    /// BORROW: `methodRef`: valid during the call; never deleted here.
+    void reportUnsupportedPixelAccess(const char* methodRef) const;
     // C++ port note: offsets and 16 and 32 bit words are long (int has 16
     // bits in Turbo C++ 3.0)
-    static long readUShort(const unsigned char* data, long offset);
-    static long readInt(const unsigned char* data, long offset);
+    /// BORROW: `dataRef`: valid during the call; never deleted here.
+    static long readUShort(const unsigned char* dataRef, long offset);
+    /// BORROW: `dataRef`: valid during the call; never deleted here.
+    static long readInt(const unsigned char* dataRef, long offset);
     // C++ port note: the 3 bit alpha index of a pixel is read from the 6
     // alpha bytes without a 48 bit integer (Turbo C++ 3.0 has no 64 bit
     // type): Java's (readAlphaBits(data, offset) >> (3 * pixel)) & 7
-    static int readAlphaIndex(const unsigned char* data, long offset,
+    /// BORROW: `dataRef`: valid during the call; never deleted here.
+    static int readAlphaIndex(const unsigned char* dataRef, long offset,
                               int pixel);
-    static void decodeRgb565(long packed, int r[4], int g[4], int b[4],
+    /// BORROW: `rRef`, `gRef`, `bRef`: valid during the call; never deleted here.
+    static void decodeRgb565(long packed, int rRef[4], int gRef[4], int bRef[4],
                              int index);
-    static void buildAlphaTable(int a0, int a1, int outTable[8]);
+    /// BORROW: `outTableRef`: valid during the call; never deleted here.
+    static void buildAlphaTable(int a0, int a1, int outTableRef[8]);
+private:
+    // Not copyable: declared and not defined
+    RGBAImageCompressed(const RGBAImageCompressed&);
+    RGBAImageCompressed& operator=(const RGBAImageCompressed&);
 };
 
 #endif

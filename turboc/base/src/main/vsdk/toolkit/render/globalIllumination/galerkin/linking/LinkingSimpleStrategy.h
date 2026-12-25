@@ -9,32 +9,41 @@
 
 class LinkingSimpleStrategy {
   private:
+    /// BORROW: `galerkinStateRef`, `candidateListRef`, `topElementRef`: valid during the call;
+    /// never deleted here.
+    /// BORROW: `topLevelBoundingBoxRef`: kept in attribute `referenceItem1Ref` (see its owner);
+    /// never deleted here.
     static void
     createInitialLink(
-        const GalerkinState *galerkinState,
+        const GalerkinState *galerkinStateRef,
         GalerkinRole role,
-        const GalerkinCandidateList **candidateList,
-        GalerkinElement *topElement,
-        AxisAlignedBoundingBox *topLevelBoundingBox,
+        const GalerkinCandidateList **candidateListRef,
+        GalerkinElement *topElementRef,
+        AxisAlignedBoundingBox *topLevelBoundingBoxRef,
         int face,
         double epsilon);
 
+    /// BORROW: `galerkinStateRef`, `candidateListRef`, `topElementRef`: valid during the call;
+    /// never deleted here.
+    /// BORROW: `topLevelBoundingBoxRef`: kept in attribute `referenceItem1Ref` (see its owner);
+    /// never deleted here.
     static void
     geometryLink(
-        const GalerkinState *galerkinState,
+        const GalerkinState *galerkinStateRef,
         GalerkinRole role,
-        const GalerkinCandidateList **candidateList,
-        GalerkinElement *topElement,
-        AxisAlignedBoundingBox *topLevelBoundingBox,
+        const GalerkinCandidateList **candidateListRef,
+        GalerkinElement *topElementRef,
+        AxisAlignedBoundingBox *topLevelBoundingBoxRef,
         int node,
         double epsilon);
 
   public:
+    /// BORROW: `galerkinStateRef`, `topElementRef`: valid during the call; never deleted here.
     static void
     createInitialLinks(
-        const GalerkinState *galerkinState,
+        const GalerkinState *galerkinStateRef,
         GalerkinRole role,
-        GalerkinElement *topElement,
+        GalerkinElement *topElementRef,
         double epsilon);
 };
 

@@ -1,21 +1,21 @@
 #include "app/options/GalerkinOptions.h"
 
 const CommandLineChoice GalerkinOptions::ITERATION_METHODS[] = {
-    {"jacobi", JACOBI, "Jacobi iterations (gathering)"},
-    {"gauss-seidel", GAUSS_SEIDEL, "Gauss-Seidel iterations (gathering)"},
-    {"southwell", SOUTH_WELL, "Southwell iterations (shooting)"}
+    CommandLineChoice("jacobi", JACOBI, "Jacobi iterations (gathering)"),
+    CommandLineChoice("gauss-seidel", GAUSS_SEIDEL, "Gauss-Seidel iterations (gathering)"),
+    CommandLineChoice("southwell", SOUTH_WELL, "Southwell iterations (shooting)")
 };
 
 const CommandLineChoice GalerkinOptions::SHAFT_CULLING_MODES[] = {
-    {"never", NEVER_DO_SHAFT_CULLING, "No shaft culling"},
-    {"refinement", DO_SHAFT_CULLING_FOR_REFINEMENT, "Shaft culling for the refinement"},
-    {"always", ALWAYS_DO_SHAFT_CULLING, "Shaft culling for every visibility test"}
+    CommandLineChoice("never", NEVER_DO_SHAFT_CULLING, "No shaft culling"),
+    CommandLineChoice("refinement", DO_SHAFT_CULLING_FOR_REFINEMENT, "Shaft culling for the refinement"),
+    CommandLineChoice("always", ALWAYS_DO_SHAFT_CULLING, "Shaft culling for every visibility test")
 };
 
 const CommandLineChoice GalerkinOptions::CLUSTERING_STRATEGIES[] = {
-    {"isotropic", ISOTROPIC, "Isotropic clusters"},
-    {"oriented", ORIENTED, "Oriented clusters"},
-    {"z-visibility", Z_VISIBILITY, "Clusters with z-buffer visibility"}
+    CommandLineChoice("isotropic", ISOTROPIC, "Isotropic clusters"),
+    CommandLineChoice("oriented", ORIENTED, "Oriented clusters"),
+    CommandLineChoice("z-visibility", Z_VISIBILITY, "Clusters with z-buffer visibility")
 };
 
 GalerkinOptions::GalerkinOptions(const ChoiceOption &radianceMethod, int galerkinValue):
@@ -52,33 +52,33 @@ GalerkinOptions::GalerkinOptions(const ChoiceOption &radianceMethod, int galerki
 void
 GalerkinOptions::applyTo(GalerkinState &state) const {
     if ( iterationMethod.isGiven() ) {
-        state.galerkinIterationMethod = (GalerkinIterationMethod)(iterationMethod.getValue());
+        state.setGalerkinIterationMethod((GalerkinIterationMethod)(iterationMethod.getValue()));
     }
     if ( shaftCulling.isGiven() ) {
-        state.shaftCullMode = (GalerkinShaftCullMode)(shaftCulling.getValue());
+        state.setShaftCullMode((GalerkinShaftCullMode)(shaftCulling.getValue()));
     }
     if ( clusteringStrategy.isGiven() ) {
-        state.clusteringStrategy = (GalerkinClusteringStrategy)(clusteringStrategy.getValue());
+        state.setClusteringStrategy((GalerkinClusteringStrategy)(clusteringStrategy.getValue()));
     }
     if ( hierarchical.isGiven() ) {
-        state.hierarchical = hierarchical.getValue();
+        state.setHierarchical(hierarchical.getValue());
     }
     if ( lazyLinking.isGiven() ) {
-        state.lazyLinking = lazyLinking.getValue();
+        state.setLazyLinking(lazyLinking.getValue());
     }
     if ( clustering.isGiven() ) {
-        state.clustered = clustering.getValue();
+        state.setClustered(clustering.getValue());
     }
     if ( importance.isGiven() ) {
-        state.importanceDriven = importance.getValue();
+        state.setImportanceDriven(importance.getValue());
     }
     if ( ambient.isGiven() ) {
-        state.useAmbientRadiance = ambient.getValue();
+        state.setUseAmbientRadiance(ambient.getValue());
     }
     if ( linkErrorThreshold.isGiven() ) {
-        state.relLinkErrorThreshold = linkErrorThreshold.getValue();
+        state.setRelLinkErrorThreshold(linkErrorThreshold.getValue());
     }
     if ( minimumElementArea.isGiven() ) {
-        state.relMinElemArea = minimumElementArea.getValue();
+        state.setRelMinElemArea(minimumElementArea.getValue());
     }
 }

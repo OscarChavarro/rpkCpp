@@ -67,18 +67,23 @@ BOOLEAN
 BinnedSahTriangleHierarchy::firstHit(const Ray &ray,
     const ArrayList<double> &positions, const ArrayList<int> &indexes,
     double &outT, double &outU, double &outV, int &outTriangle,
-    RayQueryWorkspace *workspace) const
+    RayQueryWorkspace *workspaceRef) const
 {
     if (builtTriangleCount <= 0 || hierarchy.getNodeCount() == 0) {
         return FALSE;
     }
-    RaytraceCounters *statistics =
-        workspace != 0 ? &workspace->getStatistics() : (RaytraceCounters *)0;
+    /// BORROW: `getStatistics`; valid in this function; never deleted here.
+    RaytraceCounters *statisticsRef =
+        workspaceRef != 0 ? &workspaceRef->getStatistics() : (RaytraceCounters *)0;
     const BinnedSahHierarchy::RaySlab slab(ray);
-    const double *bounds = ArrayListStorage<double>::data(hierarchy.getNodeBounds());
-    const int *links = ArrayListStorage<int>::data(hierarchy.getNodeLinks());
-    const double *vertexArray = ArrayListStorage<double>::data(leafVertices);
-    const int *orderArray = ArrayListStorage<int>::data(hierarchy.getPrimitiveOrder());
+    /// BORROW: result of `ArrayListStorage::data`; valid in this function; never deleted here.
+    const double *boundsRef = ArrayListStorage<double>::data(hierarchy.getNodeBounds());
+    /// BORROW: result of `ArrayListStorage::data`; valid in this function; never deleted here.
+    const int *linksRef = ArrayListStorage<int>::data(hierarchy.getNodeLinks());
+    /// BORROW: result of `ArrayListStorage::data`; valid in this function; never deleted here.
+    const double *vertexArrayRef = ArrayListStorage<double>::data(leafVertices);
+    /// BORROW: result of `ArrayListStorage::data`; valid in this function; never deleted here.
+    const int *orderArrayRef = ArrayListStorage<int>::data(hierarchy.getPrimitiveOrder());
 
     // Same initial bound and tie rule as the brute force loop.
     double bestT = 1e308;
@@ -86,9 +91,9 @@ BinnedSahTriangleHierarchy::firstHit(const Ray &ray,
     double bestV = 0;
     int best = -1;
 
-    const double rootDistance = slab.entry(bounds, 0, bestT);
+    const double rootDistance = slab.entry(boundsRef, 0, bestT);
     if (rootDistance < 0.0) {
-        RaytraceStatistics::recordPrimitiveLevelTraversal(statistics, 0, 0);
+        RaytraceStatistics::recordPrimitiveLevelTraversal(statisticsRef, 0, 0);
         return FALSE;
     }
     // Counted locally, reported once: no shared write per node.
@@ -97,40 +102,48 @@ BinnedSahTriangleHierarchy::firstHit(const Ray &ray,
     // Traversal of casTraverseBlas (computeAccelerationStructure.glsl),
     // specialized for triangles: no virtual call per leaf entry.
     // In the heap, not on the stack (32 KB in the DOS programs)
-    BinnedSahTraversalWorkspace *temporary = workspace != NULL ?
+    /// OWN: deleted in this function.
+    BinnedSahTraversalWorkspace *temporary = workspaceRef != NULL ?
         (BinnedSahTraversalWorkspace *)NULL : new BinnedSahTraversalWorkspace();
-    BinnedSahTraversalWorkspace *scratch =
-        workspace != NULL ? &workspace->getBinnedSah() : temporary;
-    int *nodeStack = scratch->getNodeStack(BinnedSahTraversalWorkspace::TRIANGLE_LEVEL);
-    double *distanceStack = scratch->getDistanceStack(BinnedSahTraversalWorkspace::TRIANGLE_LEVEL);
+    /// BORROW: workspace of the caller, or `temporary` when it is null; valid in this function;
+    /// never deleted here.
+    BinnedSahTraversalWorkspace *scratchRef =
+        workspaceRef != NULL ? &workspaceRef->getBinnedSah() : temporary;
+    /// BORROW: result of `BinnedSahTraversalWorkspace::getNodeStack`; valid in this function; never
+    /// deleted here.
+    int *nodeStackRef = scratchRef->getNodeStack(BinnedSahTraversalWorkspace::TRIANGLE_LEVEL);
+    /// BORROW: result of `BinnedSahTraversalWorkspace::getDistanceStack`; valid in this function;
+    /// never deleted here.
+    double *distanceStackRef = scratchRef->getDistanceStack(BinnedSahTraversalWorkspace::TRIANGLE_LEVEL);
     int sp = 0;
-    nodeStack[sp] = 0;
-    distanceStack[sp] = rootDistance;
+    nodeStackRef[sp] = 0;
+    distanceStackRef[sp] = rootDistance;
     sp++;
 
     while (sp > 0) {
         sp--;
         // Strictly farther than the closest hit: nothing there can win, not
         // even a tie (which needs t == bestT).
-        if (distanceStack[sp] > bestT) {
+        if (distanceStackRef[sp] > bestT) {
             continue;
         }
-        const int node = nodeStack[sp];
-        const int leftOrFirst = links[2L * node];
-        const int count = links[2L * node + 1];
+        const int node = nodeStackRef[sp];
+        const int leftOrFirst = linksRef[2L * node];
+        const int count = linksRef[2L * node + 1];
         nodeVisits++;
         if (count > 0) {
             triangleTests += count;
             for (int i = leftOrFirst; i < leftOrFirst + count; i++) {
-                const double *p = vertexArray + 9 * i;
-                const Vector3Dd v0(p[0], p[1], p[2]);
-                const Vector3Dd v1(p[3], p[4], p[5]);
-                const Vector3Dd v2(p[6], p[7], p[8]);
+                /// BORROW: `vertexArrayRef`; valid in this function; never deleted here.
+                const double *pRef = vertexArrayRef + 9 * i;
+                const Vector3Dd v0(pRef[0], pRef[1], pRef[2]);
+                const Vector3Dd v1(pRef[3], pRef[4], pRef[5]);
+                const Vector3Dd v2(pRef[6], pRef[7], pRef[8]);
                 double t, u, v;
                 if (!Triangle::intersectRay(ray, v0, v1, v2, t, u, v)) {
                     continue;
                 }
-                const int triangle = orderArray[i];
+                const int triangle = orderArrayRef[i];
                 if (t < bestT || (t == bestT && best >= 0 && triangle < best)) {
                     bestT = t;
                     bestU = u;
@@ -142,8 +155,8 @@ BinnedSahTriangleHierarchy::firstHit(const Ray &ray,
         }
         int left = leftOrFirst;
         int right = left + 1;
-        double dl = slab.entry(bounds, left, bestT);
-        double dr = slab.entry(bounds, right, bestT);
+        double dl = slab.entry(boundsRef, left, bestT);
+        double dr = slab.entry(boundsRef, right, bestT);
         // Push the farther child first, so the nearer one is visited first.
         if (dl >= 0.0 && dr >= 0.0 && dl < dr) {
             const int swapNode = left;
@@ -156,24 +169,24 @@ BinnedSahTriangleHierarchy::firstHit(const Ray &ray,
         if (sp + 2 > BinnedSahHierarchy::STACK_SIZE) {
             // Unreachable with MAXIMUM_DEPTH < STACK_SIZE; never give a
             // wrong answer if it happens.
-            RaytraceStatistics::recordPrimitiveLevelTraversal(statistics,
+            RaytraceStatistics::recordPrimitiveLevelTraversal(statisticsRef,
                 nodeVisits, triangleTests);
             delete temporary;
             return firstHitBruteForce(ray, positions, indexes, outT, outU, outV,
-                outTriangle, workspace);
+                outTriangle, workspaceRef);
         }
         if (dl >= 0.0) {
-            nodeStack[sp] = left;
-            distanceStack[sp] = dl;
+            nodeStackRef[sp] = left;
+            distanceStackRef[sp] = dl;
             sp++;
         }
         if (dr >= 0.0) {
-            nodeStack[sp] = right;
-            distanceStack[sp] = dr;
+            nodeStackRef[sp] = right;
+            distanceStackRef[sp] = dr;
             sp++;
         }
     }
-    RaytraceStatistics::recordPrimitiveLevelTraversal(statistics,
+    RaytraceStatistics::recordPrimitiveLevelTraversal(statisticsRef,
         nodeVisits, triangleTests);
     delete temporary;
     if (best < 0) {

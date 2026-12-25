@@ -14,7 +14,9 @@ Buffered text over a byte stream: the `BufferedWriter` used by the JDK.
 */
 class StreamAppendable : public Appendable, public Closeable, public Flushable {
   private:
-    OutputStream *stream;
+    /// BORROW: stream of the caller; must outlive this object, which closes it but never deletes
+    /// it.
+    OutputStream *streamRef;
     StringBuilder buffer;
 
     void
@@ -23,7 +25,7 @@ class StreamAppendable : public Appendable, public Closeable, public Flushable {
         const String text = buffer.toString();
         buffer.setLength(0);
         if ( !text.isEmpty() ) {
-            stream->write(((const unsigned char *)(text.c_str())), 0, text.length());
+            streamRef->write(((const unsigned char *)(text.c_str())), 0, text.length());
         }
     }
 
@@ -58,14 +60,18 @@ class StreamAppendable : public Appendable, public Closeable, public Flushable {
     }
 
   public:
-    explicit StreamAppendable(OutputStream *stream) : stream(stream), buffer() {}
+    /// BORROW: `streamRef`: stream of the caller; must outlive this object, which closes it but
+    /// never deletes it.
+    explicit StreamAppendable(OutputStream *streamRef) : streamRef(streamRef), buffer() {}
 
+    /// BORROW (return): this object; never deleted by the caller.
     Closeable *
     asCloseable()
     {
         return this;
     }
 
+    /// BORROW (return): this object; never deleted by the caller.
     Flushable *
     asFlushable()
     {
@@ -76,7 +82,7 @@ class StreamAppendable : public Appendable, public Closeable, public Flushable {
     flush()
     {
         writeBuffer();
-        stream->flush();
+        streamRef->flush();
     }
 
     void
@@ -87,46 +93,46 @@ class StreamAppendable : public Appendable, public Closeable, public Flushable {
         }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
         catch ( const IOException & ) {
-            stream->close();
+            streamRef->close();
             throw;
         }
 #endif
-        stream->close();
+        streamRef->close();
     }
 };
 
 Formatter::Formatter():
     ownDestination(new StringBuilder()),
-    destination(NULL),
+    destinationRef(NULL),
     lastException(NULL)
 {
-    destination = ownDestination;
+    destinationRef = ownDestination;
 }
 
-Formatter::Formatter(Appendable *destination):
+Formatter::Formatter(Appendable *destinationRef):
     ownDestination(NULL),
-    destination(destination),
+    destinationRef(destinationRef),
     lastException(NULL)
 {
-    if ( destination == NULL ) {
+    if ( destinationRef == NULL ) {
         ownDestination = new StringBuilder();
-        this->destination = ownDestination;
+        this->destinationRef = ownDestination;
     }
 }
 
-Formatter::Formatter(PrintStream *stream):
+Formatter::Formatter(PrintStream *streamRef):
     ownDestination(NULL),
-    destination(stream),
+    destinationRef(streamRef),
     lastException(NULL)
 {
 }
 
-Formatter::Formatter(OutputStream *stream):
-    ownDestination(new StreamAppendable(stream)),
-    destination(NULL),
+Formatter::Formatter(OutputStream *streamRef):
+    ownDestination(new StreamAppendable(streamRef)),
+    destinationRef(NULL),
     lastException(NULL)
 {
-    destination = ownDestination;
+    destinationRef = ownDestination;
 }
 
 Formatter::~Formatter() {
@@ -136,32 +142,33 @@ Formatter::~Formatter() {
 
 void
 Formatter::checkOpen() const {
-    if ( destination == NULL ) {
+    if ( destinationRef == NULL ) {
         throw FormatterClosedException();
     }
 }
 
 void
 Formatter::recordException(const IOException &exception) {
+    /// OWN: handed to `lastException`.
     IOException *copy = new IOException(exception);
     delete lastException;
     lastException = copy;
 }
 
 Formatter &
-Formatter::format(const char *formatText, ...) {
+Formatter::format(const char *formatTextRef, ...) {
     checkOpen();
-    if ( formatText == NULL ) {
+    if ( formatTextRef == NULL ) {
         return *this;
     }
 
     va_list arguments;
-    va_start(arguments, formatText);
-    const String text = _CFormatter::toString(formatText, arguments);
+    va_start(arguments, formatTextRef);
+    const String text = _CFormatter::toString(formatTextRef, arguments);
     va_end(arguments);
 
     try {
-        destination->append(text);
+        destinationRef->append(text);
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const IOException &exception ) {
@@ -174,28 +181,30 @@ Formatter::format(const char *formatText, ...) {
 Appendable *
 Formatter::out() const {
     checkOpen();
-    return destination;
+    return destinationRef;
 }
 
 String
 Formatter::toString() const {
     checkOpen();
-    const StringBuilder *builder = destination->asStringBuilder();
-    if ( builder == NULL ) {
+    /// BORROW: result of `Appendable::asStringBuilder`; valid in this function; never deleted here.
+    const StringBuilder *builderRef = destinationRef->asStringBuilder();
+    if ( builderRef == NULL ) {
         return String("");
     }
-    return builder->toString();
+    return builderRef->toString();
 }
 
 void
 Formatter::flush() {
     checkOpen();
-    Flushable *flushable = destination->asFlushable();
-    if ( flushable == NULL ) {
+    /// BORROW: result of `Appendable::asFlushable`; valid in this function; never deleted here.
+    Flushable *flushableRef = destinationRef->asFlushable();
+    if ( flushableRef == NULL ) {
         return;
     }
     try {
-        flushable->flush();
+        flushableRef->flush();
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const IOException &exception ) {
@@ -206,14 +215,15 @@ Formatter::flush() {
 
 void
 Formatter::close() {
-    if ( destination == NULL ) {
+    if ( destinationRef == NULL ) {
         return;
     }
-    Closeable *closeable = destination->asCloseable();
-    destination = NULL;
+    /// BORROW: result of `Appendable::asCloseable`; valid in this function; never deleted here.
+    Closeable *closeableRef = destinationRef->asCloseable();
+    destinationRef = NULL;
     try {
-        if ( closeable != NULL ) {
-            closeable->close();
+        if ( closeableRef != NULL ) {
+            closeableRef->close();
         }
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS

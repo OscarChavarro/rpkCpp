@@ -21,17 +21,20 @@ class QuadraticTriangle {
   public:
     /**
     @param a, b, c the vertices in the frame of the patch, counter clockwise
-    @param values the 6 node values: the vertices, then the edge midpoints
+    @param valuesRef the 6 node values: the vertices, then the edge midpoints
     */
-    QuadraticTriangle(const Vector2Dd &a, const Vector2Dd &b, const Vector2Dd &c, const ColorRgb values[6]);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    QuadraticTriangle(const Vector2Dd &a, const Vector2Dd &b, const Vector2Dd &c, const ColorRgb valuesRef[6]);
 
     const Vector2Dd &getVertex(int i) const;
 
     /** The barycentric coordinates of the point; returns the smallest one (negative outside) */
-    double barycentric(const Vector2Dd &point, double lambda[3]) const;
+    /// BORROW: `lambdaRef`: valid during the call; never deleted here.
+    double barycentric(const Vector2Dd &point, double lambdaRef[3]) const;
 
     /** The interpolated radiance at the barycentric coordinates, clamped to zero below */
-    ColorRgb valueAt(const double lambda[3]) const;
+    /// BORROW: `lambdaRef`: valid during the call; never deleted here.
+    ColorRgb valueAt(const double lambdaRef[3]) const;
 };
 
 #endif

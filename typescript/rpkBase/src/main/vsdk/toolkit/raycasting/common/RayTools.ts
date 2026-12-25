@@ -112,8 +112,8 @@ export class RayTools {
     ray = ray.withOrigin(node1.hit.getPoint());
     ray = ray.withDirection(dir);
 
-    const cosRay1 = dir.dotProduct(node1.normal);
-    const cosRay2 = -dir.dotProduct(node2.normal);
+    const cosRay1 = dir.dotProduct(node1.getNormal());
+    const cosRay2 = -dir.dotProduct(node2.getNormal());
 
     let doTest = false;
 
@@ -208,8 +208,8 @@ export class RayTools {
           ray = ray.withOrigin(eyeNode.hit.getPoint());
           ray = ray.withDirection(dir);
 
-          const cosRayEye = dir.dotProduct(eyeNode.normal);
-          const cosRayLight = -dir.dotProduct(node.normal);
+          const cosRayEye = dir.dotProduct(eyeNode.getNormal());
+          const cosRayLight = -dir.dotProduct(node.getNormal());
 
           if (cosRayLight > 0.0 && cosRayEye > 0.0) {
             fDistance[0] = dist;

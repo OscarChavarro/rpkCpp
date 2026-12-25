@@ -9,6 +9,7 @@ magic number and not by its name, is read inflated.
 */
 class MgfFileIncludeResolver : public MgfIncludeResolver {
   public:
+    /// OWN (return): new element, or null when it can not be had; the caller deletes it.
     PersistenceElement *open(const String &name);
 };
 

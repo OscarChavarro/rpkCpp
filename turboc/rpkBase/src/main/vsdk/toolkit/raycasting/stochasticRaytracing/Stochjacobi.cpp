@@ -544,8 +544,8 @@ void
 StochasticJacobi::stchsJacUnfrmHitCrdnt(const RpkRayHit *hit, double *uHit, double *vHit, double epsilon) {
     if ( hit->getFlags() & UV ) {
         // (u,v) coordinates obtained as side result of intersection test
-        *uHit = hit->getUvParameters().x;
-        *vHit = hit->getUvParameters().y;
+        *uHit = hit->getUvParameters().x();
+        *vHit = hit->getUvParameters().y();
         if ( hit->getPatch()->getFace().hasJacobian() ) {
             hit->getPatch()->biLinearToUniform(uHit, vHit);
         }

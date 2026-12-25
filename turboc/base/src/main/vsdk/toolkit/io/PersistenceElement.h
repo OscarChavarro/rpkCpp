@@ -53,48 +53,74 @@ class PersistenceElement {
     /// True when `seek`, `position` and `length` are available
     virtual BOOLEAN isSeekable() = 0;
     /// The offset, from the start of the data, of the next byte
-    virtual int position(long *offset) = 0;
+    /// BORROW: `offsetRef`: valid during the call; never deleted here.
+    virtual int position(long *offsetRef) = 0;
     /// Moves to an offset from the start of the data (as C's `fseek`)
     virtual int seek(long offset) = 0;
     /// Advances over the next bytes without interpreting them
     virtual int skip(long count) = 0;
     /// The size of the data in bytes, or -1 when it is not known
-    virtual int length(long *size) = 0;
+    /// BORROW: `sizeRef`: valid during the call; never deleted here.
+    virtual int length(long *sizeRef) = 0;
 
-    virtual int readInt8(int *value) = 0;
-    virtual int readUInt8(int *value) = 0;
-    virtual int readInt16LE(int *value) = 0;
-    virtual int readInt16BE(int *value) = 0;
-    virtual int readUInt16LE(long *value) = 0;
-    virtual int readUInt16BE(long *value) = 0;
-    virtual int readInt32LE(long *value) = 0;
-    virtual int readInt32BE(long *value) = 0;
-    virtual int readUInt32LE(unsigned long *value) = 0;
-    virtual int readUInt32BE(unsigned long *value) = 0;
-    virtual int readInt64LE(long long *value) = 0;
-    virtual int readInt64BE(long long *value) = 0;
-    virtual int readFloat32LE(float *value) = 0;
-    virtual int readFloat32BE(float *value) = 0;
-    virtual int readFloat64LE(double *value) = 0;
-    virtual int readFloat64BE(double *value) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readInt8(int *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readUInt8(int *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readInt16LE(int *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readInt16BE(int *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readUInt16LE(long *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readUInt16BE(long *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readInt32LE(long *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readInt32BE(long *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readUInt32LE(unsigned long *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readUInt32BE(unsigned long *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readInt64LE(long long *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readInt64BE(long long *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readFloat32LE(float *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readFloat32BE(float *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readFloat64LE(double *valueRef) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readFloat64BE(double *valueRef) = 0;
     /// A byte: FALSE when it is zero
-    virtual int readBoolean(BOOLEAN *value) = 0;
-    virtual int readBytes(unsigned char *buffer, int offset, int count) = 0;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    virtual int readBoolean(BOOLEAN *valueRef) = 0;
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    virtual int readBytes(unsigned char *bufferRef, int offset, int count) = 0;
     /**
     Reads exactly `size` bytes and gives them as text, up to the first null
     character (the padding of fixed size names).
     */
-    virtual int readFixedSizeAsciiString(int size, String *text) = 0;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    virtual int readFixedSizeAsciiString(int size, String *textRef) = 0;
     /// A text ended by a null character
-    virtual int readAsciiString(String *text) = 0;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    virtual int readAsciiString(String *textRef) = 0;
     /// A UTF-8 text ended by a null character
-    virtual int readUtf8String(String *text) = 0;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    virtual int readUtf8String(String *textRef) = 0;
     /// The bytes up to the next '\n', without the '\r's
-    virtual int readAsciiLine(String *text) = 0;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    virtual int readAsciiLine(String *textRef) = 0;
     /// The bytes (UTF-8) up to the next '\n', without the '\r's
-    virtual int readUtf8Line(String *text) = 0;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    virtual int readUtf8Line(String *textRef) = 0;
     /// The bytes up to the next of the separators, which is read and dropped
-    virtual int readAsciiToken(const unsigned char *separators, int separatorsLength, String *text) = 0;
+    /// BORROW: `separatorsRef`, `textRef`: valid during the call; never deleted here.
+    virtual int readAsciiToken(const unsigned char *separatorsRef, int separatorsLength, String *textRef) = 0;
 
     virtual int writeInt8(int value) = 0;
     virtual int writeInt16LE(int value) = 0;
@@ -108,28 +134,37 @@ class PersistenceElement {
     virtual int writeFloat64LE(double value) = 0;
     virtual int writeFloat64BE(double value) = 0;
     virtual int writeBoolean(BOOLEAN value) = 0;
-    virtual int writeBytes(const unsigned char *buffer, int offset, int count) = 0;
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    virtual int writeBytes(const unsigned char *bufferRef, int offset, int count) = 0;
     /// The bytes of the text and a null character
-    virtual int writeAsciiString(const char *text) = 0;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    virtual int writeAsciiString(const char *textRef) = 0;
     /// The bytes (UTF-8) of the text and a null character
-    virtual int writeUtf8String(const char *text) = 0;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    virtual int writeUtf8String(const char *textRef) = 0;
     /// The bytes of the text and a '\n'
-    virtual int writeAsciiLine(const char *text) = 0;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    virtual int writeAsciiLine(const char *textRef) = 0;
     /// The bytes (UTF-8) of the text and a '\n'
-    virtual int writeUtf8Line(const char *text) = 0;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    virtual int writeUtf8Line(const char *textRef) = 0;
     virtual int flush() = 0;
 
     /**
     Starts a label over the data read or written until its `endLabel`.
-    @param typeName the qualified name of the class of the entity the data
+    @param typeNameRef the qualified name of the class of the entity the data
     describe, such as "vsdk.toolkit.common.linealAlgebra.Vector3D"
-    @param name the role of the data in that entity, such as "position"
+    @param nameRef the role of the data in that entity, such as "position"
     @return the label to give to `endLabel`, owned by the element;
     `&PersistenceLabel::NONE` when the implementation ignores labels
     */
-    virtual PersistenceLabel *startLabel(const char *typeName, const char *name);
+    /// BORROW: `typeNameRef`, `nameRef`: valid during the call; never deleted here.
+    /// BORROW (return): label owned by this element, or the shared `NONE`; valid until `endLabel`;
+    /// never deleted by the caller.
+    virtual PersistenceLabel *startLabel(const char *typeNameRef, const char *nameRef);
     /// Ends a label given by `startLabel`, and the ones started after it
-    virtual void endLabel(PersistenceLabel *label);
+    /// BORROW: `labelRef`: valid during the call; never deleted here.
+    virtual void endLabel(PersistenceLabel *labelRef);
 
     virtual int close() = 0;
 };

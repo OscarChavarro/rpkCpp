@@ -140,21 +140,21 @@ public class SamplerConfig {
                 Logger.reportMessage(this, Logger.WARNING, "SamplerConfig::traceNode", "Point sampler failed");
                 return null;
             }
-        } else if ( lastNode.depth == 0 ) {
+        } else if ( lastNode.getDepth() == 0 ) {
             // Fill in second node : dir sampler
-            if ( (lastNode.depth + 1) < maxDepth ) {
+            if ( (lastNode.getDepth() + 1) < maxDepth ) {
                 if ( !dirSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, lastNode, nextNode, x1, x2, epsilon) ) {
                     // No point !
-                    lastNode.rayType = PathRayType.STOPS;
+                    lastNode.setRayType(PathRayType.STOPS);
                     return null;
                 }
             } else {
-                lastNode.rayType = PathRayType.STOPS;
+                lastNode.setRayType(PathRayType.STOPS);
                 return null;
             }
         } else {
             // In the middle of a path
-            if ( (lastNode.depth + 1) < maxDepth ) {
+            if ( (lastNode.getDepth() + 1) < maxDepth ) {
                 if ( !surfaceSampler.sample(
                     camera,
                     sceneQuery,
@@ -166,19 +166,19 @@ public class SamplerConfig {
                     x1,
                     x2,
                     epsilon,
-                    lastNode.depth >= minDepth,
+                    lastNode.getDepth() >= minDepth,
                     flags) ) {
-                    lastNode.rayType = PathRayType.STOPS;
+                    lastNode.setRayType(PathRayType.STOPS);
                     return null;
                 }
             } else {
-                lastNode.rayType = PathRayType.STOPS;
+                lastNode.setRayType(PathRayType.STOPS);
                 return null;
             }
         }
 
         // We're sure that nextNode contains a new sampled point
-        if ( nextNode.depth > 0 ) {
+        if ( nextNode.getDepth() > 0 ) {
             // Lights and cam reside in vacuum
             nextNode.assignBsdfAndNormal();
         }
@@ -202,7 +202,7 @@ public class SamplerConfig {
         if ( nextNode == null || nextNode.previous() == null ) {
             getRand(0, x1, x2);
         } else {
-            getRand(nextNode.previous().depth + 1, x1, x2);
+            getRand(nextNode.previous().getDepth() + 1, x1, x2);
         }
 
         nextNode = traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, x1[0], x2[0], flags, epsilon);
@@ -295,7 +295,7 @@ public class SamplerConfig {
             // pdf (E->L)
 
             // Determine the sampler
-            if ( nodeX.depth < (eyeConfig.maxDepth - 1) ) {
+            if ( nodeX.getDepth() < (eyeConfig.maxDepth - 1) ) {
                 if ( nodeEP == null ) {
                     // nodeE is the eye -> use the pixel sampler !
                     // -- Which pixel?
@@ -309,11 +309,11 @@ public class SamplerConfig {
                 pdfRR[0] = 0.0; // Light point cannot be generated from eye sub-path
             }
 
-            nodeY.pdfFromNext = pdf[0];
-            nodeY.rrPdfFromNext = pdfRR[0];
+            nodeY.setPdfFromNext(pdf[0]);
+            nodeY.setRrPdfFromNext(pdfRR[0]);
 
             if ( ((flags & SampleConnectionFlags.FILL_OTHER_PDF) != 0) && (nodeLP != null) ) {
-                if ( nodeX.depth < (eyeConfig.maxDepth - 2) ) {
+                if ( nodeX.getDepth() < (eyeConfig.maxDepth - 2) ) {
                     lightConfig.surfaceSampler.EvalPDFPrev(nodeX, nodeY, nodeLP,
                                                            bsdfFlagsE,
                                                            pdf, pdfRR, epsilon);
@@ -323,15 +323,15 @@ public class SamplerConfig {
                     pdfRR[0] = 0.0;
                 }
 
-                nodeLP.pdfFromNext = pdf[0];
-                nodeLP.rrPdfFromNext = pdfRR[0];
+                nodeLP.setPdfFromNext(pdf[0]);
+                nodeLP.setRrPdfFromNext(pdfRR[0]);
             }
         }
 
         if ( (flags & SampleConnectionFlags.CONNECT_LE) != 0 ) {
             // pdf (L->E)
 
-            if ( nodeY.depth < (lightConfig.maxDepth - 1) ) {
+            if ( nodeY.getDepth() < (lightConfig.maxDepth - 1) ) {
                 // Determine the sampler
 
                 if ( nodeLP == null ) {
@@ -346,11 +346,11 @@ public class SamplerConfig {
                 pdfRR[0] = 0.0; // Eye point cannot be generated from light sub-path
             }
 
-            nodeX.pdfFromNext = pdf[0];
-            nodeX.rrPdfFromNext = pdfRR[0];
+            nodeX.setPdfFromNext(pdf[0]);
+            nodeX.setRrPdfFromNext(pdfRR[0]);
 
             if ( ((flags & SampleConnectionFlags.FILL_OTHER_PDF) != 0) && (nodeEP != null) ) {
-                if ( nodeY.depth < (lightConfig.maxDepth - 2) ) {
+                if ( nodeY.getDepth() < (lightConfig.maxDepth - 2) ) {
                     lightConfig.surfaceSampler.EvalPDFPrev(nodeY, nodeX, nodeEP,
                                                            bsdfFlagsL,
                                                            pdf, pdfRR, epsilon);
@@ -360,8 +360,8 @@ public class SamplerConfig {
                     pdfRR[0] = 0.0;
                 }
 
-                nodeEP.pdfFromNext = pdf[0];
-                nodeEP.rrPdfFromNext = pdfRR[0];
+                nodeEP.setPdfFromNext(pdf[0]);
+                nodeEP.setRrPdfFromNext(pdfRR[0]);
             }
         }
 
@@ -370,50 +370,50 @@ public class SamplerConfig {
         // bsdf(EP->E->L)
         if ( nodeEP == null ) {
             // Eye
-            nodeX.bsdfEval = new ColorRgb(1.0, 1.0, 1.0);
+            nodeX.setBsdfEval(new ColorRgb(1.0, 1.0, 1.0));
             nodeX.bsdfComp.Clear();
-            nodeX.bsdfComp.Fill(nodeX.bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
+            nodeX.bsdfComp.Fill(nodeX.getBsdfEval(), ScatteringComponent.REFLECTION_DIFFUSE);
         } else {
-            nodeX.bsdfEval = eyeConfig.surfaceSampler.DoBsdfEval(
+            nodeX.setBsdfEval(eyeConfig.surfaceSampler.DoBsdfEval(
                 nodeX.useBsdf,
                 nodeX.hit,
                 nodeX.inBsdf,
                 nodeX.outBsdf,
-                nodeX.inDirF,
+                nodeX.getInDirF(),
                 dirEL,
                 bsdfFlagsE,
-                nodeX.bsdfComp, epsilon);
+                nodeX.bsdfComp, epsilon));
         }
 
         // bsdf LP->L->E reciprocity assumed!
         if ( nodeLP == null ) {
             // nodeL is  light source
             if ( nodeY.hit.getMaterial() == null || !nodeY.hit.getMaterial().hasEmission() ) {
-                nodeY.bsdfEval = new ColorRgb();
+                nodeY.setBsdfEval(new ColorRgb());
             } else {
                 boolean[] shadingPointOk = {false};
                 SurfaceShadingPoint lightShadingPoint = nodeY.hit.shadingPoint(shadingPointOk, epsilon);
                 if ( !shadingPointOk[0] ) {
-                    nodeY.bsdfEval = new ColorRgb(0.0, 0.0, 0.0);
+                    nodeY.setBsdfEval(new ColorRgb(0.0, 0.0, 0.0));
                 } else {
-                    nodeY.bsdfEval = new ColorRgb(nodeY.hit.getMaterial().emissionEvaluate(
-                        lightShadingPoint, dirLE, bsdfFlagsL, null));
+                    nodeY.setBsdfEval(new ColorRgb(nodeY.hit.getMaterial().emissionEvaluate(
+                        lightShadingPoint, dirLE, bsdfFlagsL, null)));
                 }
             }
             nodeY.bsdfComp.Clear();
-            nodeY.bsdfComp.Fill(nodeY.bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
+            nodeY.bsdfComp.Fill(nodeY.getBsdfEval(), ScatteringComponent.REFLECTION_DIFFUSE);
         } else {
-            nodeY.bsdfEval = lightConfig.surfaceSampler.DoBsdfEval(
+            nodeY.setBsdfEval(lightConfig.surfaceSampler.DoBsdfEval(
                 nodeY.useBsdf,
                 nodeY.hit,
                 nodeY.inBsdf, nodeY.outBsdf,
-                nodeY.inDirF, dirLE,
+                nodeY.getInDirF(), dirLE,
                 bsdfFlagsL,
-                nodeY.bsdfComp, epsilon);
+                nodeY.bsdfComp, epsilon));
         }
 
-        double cosA = -dirEL.dotProduct(nodeY.normal);
-        geom = Math.abs(cosA * nodeX.normal.dotProduct(dirEL) / dist2);
+        double cosA = -dirEL.dotProduct(nodeY.getNormal());
+        geom = Math.abs(cosA * nodeX.getNormal().dotProduct(dirEL) / dist2);
 
         // Geom is always positive !  Visibility checking cannot be done
         // by checking cos signs because materials can be refractive.

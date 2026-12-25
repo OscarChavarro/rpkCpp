@@ -48,8 +48,8 @@ FerwerdaToneMap::~FerwerdaToneMap() {
 
 void
 FerwerdaToneMap::initParameters(const ToneMappingContext &toneMapOptions) {
-    const double realWorldAdaptionLuminance = toneMapOptions.realWorldAdaptionLuminance;
-    const double maximumDisplayLuminance = toneMapOptions.maximumDisplayLuminance;
+    const double realWorldAdaptionLuminance = toneMapOptions.getRealWorldAdaptionLuminance();
+    const double maximumDisplayLuminance = toneMapOptions.getMaximumDisplayLuminance();
     const double logLwa = Math::log10(realWorldAdaptionLuminance);
 
     // [FERW1996] section 4.4: the display observer adapts to half the

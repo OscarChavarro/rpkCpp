@@ -48,8 +48,8 @@ public abstract class Sampler {
         ray = ray.withDirection(dir);
 
         // Fill in depth
-        newNode.depth = thisNode.depth + 1;
-        newNode.rayType = PathRayType.STOPS;
+        newNode.setDepth(thisNode.getDepth() + 1);
+        newNode.setRayType(PathRayType.STOPS);
         RpkRayHit hit = RayTools.findRayIntersection(
             sceneQuery,
             sceneSceneQueryWorkspace,
@@ -62,14 +62,14 @@ public abstract class Sampler {
             if ( sceneBackground != null ) {
                 // Fill in path node for background
                 newNode.hit.init(sceneBackground.bkgPatch, null, dir, null);
-                newNode.inDirT = dir;
-                newNode.inDirF = new Vector3Dd(dir.x(), dir.y(), dir.z());
-                newNode.pdfFromPrev = pdfDir;
-                newNode.geometricFactor = Math.abs(thisNode.hit.getNormal().dotProduct(newNode.inDirT));
+                newNode.setInDirT(dir);
+                newNode.setInDirF(new Vector3Dd(dir.x(), dir.y(), dir.z()));
+                newNode.setPdfFromPrev(pdfDir);
+                newNode.setGeometricFactor(Math.abs(thisNode.hit.getNormal().dotProduct(newNode.getInDirT())));
                 newNode.inBsdf = thisNode.outBsdf;
                 newNode.useBsdf = null;
                 newNode.outBsdf = null;
-                newNode.rayType = PathRayType.ENVIRONMENT;
+                newNode.setRayType(PathRayType.ENVIRONMENT);
                 int newFlags = newNode.hit.getFlags() | RayHitFlag.FRONT;
                 newNode.hit.setFlags(newFlags);
 
@@ -87,11 +87,11 @@ public abstract class Sampler {
             newNode.hit.setNormal(normal);
         }
 
-        newNode.inDirT = ray.getDirection();
-        newNode.inDirF = newNode.inDirT.multiply(-1.0);
+        newNode.setInDirT(ray.getDirection());
+        newNode.setInDirF(newNode.getInDirT().multiply(-1.0));
 
         // Check for shading normal vs. geometric normal errors
-        if ( newNode.hit.getNormal().dotProduct(newNode.inDirF) < 0 ) {
+        if ( newNode.hit.getNormal().dotProduct(newNode.getInDirF()) < 0 ) {
             // Shading normal anomaly
             return false;
         }
@@ -99,8 +99,8 @@ public abstract class Sampler {
         // Compute geometry factor cos(a)*cos(b)/r^2
         Vector3Dd tmpVec = new Vector3Dd();
 
-        double cosA = Math.abs(thisNode.hit.getNormal().dotProduct(newNode.inDirT));
-        double cosB = Math.abs(newNode.hit.getNormal().dotProduct(newNode.inDirT));
+        double cosA = Math.abs(thisNode.hit.getNormal().dotProduct(newNode.getInDirT()));
+        double cosB = Math.abs(newNode.hit.getNormal().dotProduct(newNode.getInDirT()));
         tmpVec = newNode.hit.getPoint().subtract(thisNode.hit.getPoint());
         double dist2 = tmpVec.lengthSquared();
 

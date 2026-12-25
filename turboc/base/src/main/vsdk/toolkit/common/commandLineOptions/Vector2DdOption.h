@@ -21,10 +21,13 @@ class Vector2DdOption : public CommandLineOption {
     static void appendValue(StringBuilder &out, const Vector2Dd &vector);
 
   protected:
-    BOOLEAN parseValues(const String *values, CommandLineDiagnostics &diagnostics);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    BOOLEAN parseValues(const String *valuesRef, CommandLineDiagnostics &diagnostics);
 
   public:
-    Vector2DdOption(const char *name, const char *valueNames, const char *description, const Vector2Dd &defaultValue);
+    /// BORROW: `nameRef`, `valueNamesRef`, `descriptionRef`: valid during the call; never deleted
+    /// here.
+    Vector2DdOption(const char *nameRef, const char *valueNamesRef, const char *descriptionRef, const Vector2Dd &defaultValue);
 
     /**
     Components outside [minimum, maximum] are errors

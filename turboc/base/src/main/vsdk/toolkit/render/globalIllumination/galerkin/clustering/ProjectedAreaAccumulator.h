@@ -11,7 +11,8 @@ class ProjectedAreaAccumulator : public ClusterLeafOperation {
     ProjectedAreaAccumulator();
     ~ProjectedAreaAccumulator();
 
-    void apply(GalerkinElement *galerkinElement, const GalerkinState *galerkinState, double epsilon);
+    /// BORROW: `galerkinElementRef`, `galerkinStateRef`: valid during the call; never deleted here.
+    void apply(GalerkinElement *galerkinElementRef, const GalerkinState *galerkinStateRef, double epsilon);
     double getTotalProjectedArea() const;
 };
 

@@ -2,21 +2,21 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterNode.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
 
-ClusterNode::ClusterNode(PatchMesh *inMesh):
-    id(-1), parent(NULL), children(), mesh(inMesh), firstFace(-1), lastFace(-1), area(0.0),
+ClusterNode::ClusterNode(PatchMesh *inMeshRef):
+    id(-1), parentRef(NULL), children(), meshRef(inMeshRef), firstFace(-1), lastFace(-1), area(0.0),
     minimum(), maximum(), hasBounds(FALSE), radiance(), minimumRadiance(), maximumRadiance(), maximumReflectance(),
-    receivedRadiance(), accumulatedReceived(), samples(), numberOfSamples(0), discontinuities(FALSE),
+    receivedRadiance(), accumulatedReceived(), samplesRef(), numberOfSamples(0), discontinuities(FALSE),
     sourcePolygons(FALSE)
 {
 }
 
 ClusterNode::~ClusterNode() {
     for ( int i = 0; i < children.size(); i++ ) delete children.get(i);
-    if ( mesh != NULL && mesh->getClusterNode() == this ) mesh->setClusterNode(NULL);
+    if ( meshRef != NULL && meshRef->getClusterNode() == this ) meshRef->setClusterNode(NULL);
 }
 
 void ClusterNode::addChild(ClusterNode *child) {
-    child->parent = this;
+    child->parentRef = this;
     children.add(child);
 }
 
@@ -34,95 +34,101 @@ void ClusterNode::includePoint(const Vector3Dd &p) {
         p.y() > maximum.y() ? p.y() : maximum.y(), p.z() > maximum.z() ? p.z() : maximum.z());
 }
 
-void ClusterNode::includeBounds(const ClusterNode *child) {
-    if ( child->hasBounds ) {
-        includePoint(child->minimum);
-        includePoint(child->maximum);
+void ClusterNode::includeBounds(const ClusterNode *childRef) {
+    if ( childRef->hasBounds ) {
+        includePoint(childRef->minimum);
+        includePoint(childRef->maximum);
     }
 }
 
 void ClusterNode::finish() {
-    if ( mesh != NULL ) {
-        firstFace = lastFace = mesh->getFaceIndex();
-        maximumReflectance = mesh->getReflectance();
-        for ( int i = 0; i < mesh->getNumberOfRoots(); i++ ) {
-            const TriangleElement *triangle = mesh->getRoot(i);
-            area += triangle->getArea();
-            for ( int k = 0; k < 3; k++ ) includePoint(triangle->getSpaceVertex(k));
+    if ( meshRef != NULL ) {
+        firstFace = lastFace = meshRef->getFaceIndex();
+        maximumReflectance = meshRef->getReflectance();
+        for ( int i = 0; i < meshRef->getNumberOfRoots(); i++ ) {
+            /// BORROW: result of `PatchMesh::getRoot`; valid in this function; never deleted here.
+            const TriangleElement *triangleRef = meshRef->getRoot(i);
+            area += triangleRef->getArea();
+            for ( int k = 0; k < 3; k++ ) includePoint(triangleRef->getSpaceVertex(k));
         }
     } else {
         for ( int i = 0; i < children.size(); i++ ) {
-            ClusterNode *child = children.get(i);
-            child->finish();
-            if ( i == 0 ) firstFace = child->firstFace;
-            lastFace = child->lastFace;
-            area += child->area;
-            maximumReflectance = maximumReflectance.maximum(child->maximumReflectance);
-            includeBounds(child);
+            /// BORROW: element of `children`; valid in this function; never deleted here.
+            ClusterNode *childRef = children.get(i);
+            childRef->finish();
+            if ( i == 0 ) firstFace = childRef->firstFace;
+            lastFace = childRef->lastFace;
+            area += childRef->area;
+            maximumReflectance = maximumReflectance.maximum(childRef->maximumReflectance);
+            includeBounds(childRef);
         }
     }
     if ( area > 0.0 ) {
         for ( int i = 0; i < NUMBER_OF_SAMPLES; i++ ) {
-            samples[i] = triangleAtArea(area * ((i + 0.5) / NUMBER_OF_SAMPLES));
+            samplesRef[i] = triangleAtArea(area * ((i + 0.5) / NUMBER_OF_SAMPLES));
         }
         numberOfSamples = NUMBER_OF_SAMPLES;
     }
 }
 
 const TriangleElement *ClusterNode::triangleAtArea(double offset) const {
-    if ( mesh != NULL ) {
-        for ( int i = 0; i < mesh->getNumberOfRoots(); i++ ) {
-            const TriangleElement *triangle = mesh->getRoot(i);
-            if ( offset < triangle->getArea() ) return triangle;
-            offset -= triangle->getArea();
+    if ( meshRef != NULL ) {
+        for ( int i = 0; i < meshRef->getNumberOfRoots(); i++ ) {
+            /// BORROW: result of `PatchMesh::getRoot`; valid in this function; never deleted here.
+            const TriangleElement *triangleRef = meshRef->getRoot(i);
+            if ( offset < triangleRef->getArea() ) return triangleRef;
+            offset -= triangleRef->getArea();
         }
     } else {
         for ( int i = 0; i < children.size(); i++ ) {
-            const ClusterNode *child = children.get(i);
-            if ( offset < child->area ) return child->triangleAtArea(offset);
-            offset -= child->area;
+            /// BORROW: element of `children`; valid in this function; never deleted here.
+            const ClusterNode *childRef = children.get(i);
+            if ( offset < childRef->area ) return childRef->triangleAtArea(offset);
+            offset -= childRef->area;
         }
     }
     return NULL;
 }
 
-void ClusterNode::leafRange(const TriangleElement *element, ColorRgb *low, ColorRgb *high, BOOLEAN *first) {
-    if ( element->isLeaf() ) {
-        if ( *first ) {
-            *low = *high = element->getRadiance();
-            *first = FALSE;
+void ClusterNode::leafRange(const TriangleElement *elementRef, ColorRgb *lowRef, ColorRgb *highRef, BOOLEAN *firstRef) {
+    if ( elementRef->isLeaf() ) {
+        if ( *firstRef ) {
+            *lowRef = *highRef = elementRef->getRadiance();
+            *firstRef = FALSE;
         } else {
-            *low = low->minimum(element->getRadiance());
-            *high = high->maximum(element->getRadiance());
+            *lowRef = lowRef->minimum(elementRef->getRadiance());
+            *highRef = highRef->maximum(elementRef->getRadiance());
         }
         return;
     }
-    for ( int i = 0; i < element->getNumberOfChildren(); i++ ) leafRange(element->getChild(i), low, high, first);
+    for ( int i = 0; i < elementRef->getNumberOfChildren(); i++ ) leafRange(elementRef->getChild(i), lowRef, highRef, firstRef);
 }
 
 void ClusterNode::updateRadiance() {
     ColorRgb sum;
     BOOLEAN first = TRUE;
-    if ( mesh != NULL ) {
-        for ( int i = 0; i < mesh->getNumberOfRoots(); i++ ) {
-            const TriangleElement *triangle = mesh->getRoot(i);
-            if ( triangle->getArea() <= 0.0 ) continue;
-            sum = sum.addScaled(triangle->getArea(), triangle->getRadiance());
-            leafRange(triangle, &minimumRadiance, &maximumRadiance, &first);
+    if ( meshRef != NULL ) {
+        for ( int i = 0; i < meshRef->getNumberOfRoots(); i++ ) {
+            /// BORROW: result of `PatchMesh::getRoot`; valid in this function; never deleted here.
+            const TriangleElement *triangleRef = meshRef->getRoot(i);
+            if ( triangleRef->getArea() <= 0.0 ) continue;
+            sum = sum.addScaled(triangleRef->getArea(), triangleRef->getRadiance());
+            leafRange(triangleRef, &minimumRadiance, &maximumRadiance, &first);
         }
     } else {
         for ( int i = 0; i < children.size(); i++ ) {
-            ClusterNode *child = children.get(i);
-            child->updateRadiance();
-            if ( child->area <= 0.0 ) continue;
-            sum = sum.addScaled(child->area, child->radiance);
+            /// BORROW: element of `children`; valid in this function; never deleted here.
+            ClusterNode *childRef = children.get(i);
+            childRef->updateRadiance();
+            if ( childRef->area <= 0.0 ) continue;
+            sum = sum.addScaled(childRef->area, childRef->radiance);
             if ( first ) {
-                minimumRadiance = child->minimumRadiance;
-                maximumRadiance = child->maximumRadiance;
+                minimumRadiance = childRef->minimumRadiance;
+                maximumRadiance = childRef->maximumRadiance;
                 first = FALSE;
             } else {
-                minimumRadiance = minimumRadiance.minimum(child->minimumRadiance);
-                maximumRadiance = maximumRadiance.maximum(child->maximumRadiance);
+                minimumRadiance = minimumRadiance.minimum(childRef->minimumRadiance);
+                maximumRadiance = maximumRadiance.maximum(childRef->maximumRadiance);
             }
         }
     }
@@ -142,10 +148,10 @@ void ClusterNode::pushReceived(const ColorRgb &incoming) {
 }
 
 int ClusterNode::getId() const { return id; }
-ClusterNode *ClusterNode::getParent() const { return parent; }
+ClusterNode *ClusterNode::getParent() const { return parentRef; }
 int ClusterNode::getNumberOfChildren() const { return ((int)(children.size())); }
 ClusterNode *ClusterNode::getChild(int i) const { return children.get(i); }
-PatchMesh *ClusterNode::getMesh() const { return mesh; }
+PatchMesh *ClusterNode::getMesh() const { return meshRef; }
 int ClusterNode::getFirstFace() const { return firstFace; }
 int ClusterNode::getLastFace() const { return lastFace; }
 double ClusterNode::getArea() const { return area; }
@@ -160,20 +166,21 @@ const ColorRgb &ClusterNode::getReceivedRadiance() const { return receivedRadian
 const ColorRgb &ClusterNode::getAccumulatedReceived() const { return accumulatedReceived; }
 void ClusterNode::setReceivedRadiance(const ColorRgb &value) { receivedRadiance = value; }
 int ClusterNode::getNumberOfSamples() const { return numberOfSamples; }
-const TriangleElement *ClusterNode::getSample(int index) const { return samples[index]; }
+const TriangleElement *ClusterNode::getSample(int index) const { return samplesRef[index]; }
 
 void ClusterNode::markDiscontinuities() {
     discontinuities = FALSE;
     sourcePolygons = FALSE;
-    if ( mesh != NULL ) {
-        discontinuities = mesh->getDiscontinuities().getNumberOfSegments() > 0;
-        sourcePolygons = mesh->getSourcePolygonIndex() >= 0;
+    if ( meshRef != NULL ) {
+        discontinuities = meshRef->getDiscontinuities().getNumberOfSegments() > 0;
+        sourcePolygons = meshRef->getSourcePolygonIndex() >= 0;
     }
     for ( int i = 0; i < children.size(); i++ ) {
-        ClusterNode *child = children.get(i);
-        child->markDiscontinuities();
-        discontinuities = discontinuities || child->discontinuities;
-        sourcePolygons = sourcePolygons || child->sourcePolygons;
+        /// BORROW: element of `children`; valid in this function; never deleted here.
+        ClusterNode *childRef = children.get(i);
+        childRef->markDiscontinuities();
+        discontinuities = discontinuities || childRef->discontinuities;
+        sourcePolygons = sourcePolygons || childRef->sourcePolygons;
     }
 }
 

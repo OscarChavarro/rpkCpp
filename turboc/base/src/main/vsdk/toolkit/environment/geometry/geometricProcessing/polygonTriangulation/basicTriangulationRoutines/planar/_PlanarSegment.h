@@ -6,14 +6,18 @@
 
 // Segment of the plane, oriented from its source to its target.
 class _PlanarSegment {
-public:
+private:
     Vector2Dd source;
     Vector2Dd target;
 
+public:
     _PlanarSegment(const Vector2Dd& sourcePoint, const Vector2Dd& targetPoint);
 
     // The orientation matters.
     BOOLEAN equals(const _PlanarSegment& other) const;
+
+    const Vector2Dd &getSource() const { return source; }
+    const Vector2Dd &getTarget() const { return target; }
 };
 
 #endif

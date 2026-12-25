@@ -1,17 +1,18 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/OccluderIndex.h"
 
-OccluderIndex::OccluderIndex(const ArrayList<PatchMesh *> *meshes):
+OccluderIndex::OccluderIndex(const ArrayList<PatchMesh *> *meshesRef):
     patchBoxes(),
     nodeBoxes(),
     nodeLinks(),
     items()
 {
-    for ( long m = 0; m < meshes->size(); m++ ) {
-        const PlanarFace *patch = &meshes->get(m)->getFace();
+    for ( long m = 0; m < meshesRef->size(); m++ ) {
+        /// BORROW: a member, `getFace`; valid in this function; never deleted here.
+        const PlanarFace *patchRef = &meshesRef->get(m)->getFace();
         double box[6];
-        for ( int i = 0; i < patch->getNumberOfVertices(); i++ ) {
-            const Vector3Dd &p = patch->getPosition(i);
+        for ( int i = 0; i < patchRef->getNumberOfVertices(); i++ ) {
+            const Vector3Dd &p = patchRef->getPosition(i);
             for ( int k = 0; k < 3; k++ ) {
                 const double c = p.component(k);
                 box[k] = i == 0 || c < box[k] ? c : box[k];
@@ -107,9 +108,9 @@ OccluderIndex::buildNode(int first, int count) {
 }
 
 BOOLEAN
-OccluderIndex::overlaps(const double *box, const Vector3Dd &minimum, const Vector3Dd &maximum, double margin) {
+OccluderIndex::overlaps(const double *boxRef, const Vector3Dd &minimum, const Vector3Dd &maximum, double margin) {
     for ( int k = 0; k < 3; k++ ) {
-        if ( box[3 + k] < minimum.component(k) - margin || box[k] > maximum.component(k) + margin ) {
+        if ( boxRef[3 + k] < minimum.component(k) - margin || boxRef[k] > maximum.component(k) + margin ) {
             return FALSE;
         }
     }
@@ -120,14 +121,16 @@ OccluderIndex::overlaps(const double *box, const Vector3Dd &minimum, const Vecto
 Bottom-up merge sort of the values
 */
 void
-OccluderIndex::sortAscending(ArrayList<int> *values, ArrayList<int> *buffer) {
-    const long n = values->size();
-    buffer->clear();
+OccluderIndex::sortAscending(ArrayList<int> *valuesRef, ArrayList<int> *bufferRef) {
+    const long n = valuesRef->size();
+    bufferRef->clear();
     for ( long i = 0; i < n; i++ ) {
-        buffer->add(values->get(i));
+        bufferRef->add(valuesRef->get(i));
     }
-    ArrayList<int> *from = values;
-    ArrayList<int> *to = buffer;
+    /// BORROW: `toRef`, parameter `valuesRef`; valid in this function; never deleted here.
+    ArrayList<int> *fromRef = valuesRef;
+    /// BORROW: `swapRef`, parameter `bufferRef`; valid in this function; never deleted here.
+    ArrayList<int> *toRef = bufferRef;
     for ( long width = 1; width < n; width *= 2 ) {
         for ( long low = 0; low < n; low += 2 * width ) {
             const long middle = low + width < n ? low + width : n;
@@ -135,20 +138,21 @@ OccluderIndex::sortAscending(ArrayList<int> *values, ArrayList<int> *buffer) {
             long i = low;
             long j = middle;
             for ( long k = low; k < high; k++ ) {
-                if ( i < middle && (j >= high || from->get(i) <= from->get(j)) ) {
-                    to->set(k, from->get(i++));
+                if ( i < middle && (j >= high || fromRef->get(i) <= fromRef->get(j)) ) {
+                    toRef->set(k, fromRef->get(i++));
                 } else {
-                    to->set(k, from->get(j++));
+                    toRef->set(k, fromRef->get(j++));
                 }
             }
         }
-        ArrayList<int> *swap = from;
-        from = to;
-        to = swap;
+        /// BORROW: `fromRef`; valid in this function; never deleted here.
+        ArrayList<int> *swapRef = fromRef;
+        fromRef = toRef;
+        toRef = swapRef;
     }
-    if ( from != values ) {
+    if ( fromRef != valuesRef ) {
         for ( long i = 0; i < n; i++ ) {
-            values->set(i, from->get(i));
+            valuesRef->set(i, fromRef->get(i));
         }
     }
 }
@@ -158,20 +162,20 @@ OccluderIndex::query(
     const Vector3Dd &minimum,
     const Vector3Dd &maximum,
     double margin,
-    ArrayList<int> *result,
-    ArrayList<int> *buffer) const
+    ArrayList<int> *resultRef,
+    ArrayList<int> *bufferRef) const
 {
-    result->clear();
+    resultRef->clear();
     if ( nodeLinks.size() == 0 ) {
         return;
     }
     // Depth-first, with the buffer as the stack
-    buffer->clear();
-    buffer->add(0);
+    bufferRef->clear();
+    bufferRef->add(0);
     double box[6];
-    while ( buffer->size() > 0 ) {
-        const int node = buffer->get(buffer->size() - 1);
-        buffer->remove(buffer->size() - 1);
+    while ( bufferRef->size() > 0 ) {
+        const int node = bufferRef->get(bufferRef->size() - 1);
+        bufferRef->remove(bufferRef->size() - 1);
         for ( int k = 0; k < 6; k++ ) {
             box[k] = nodeBoxes.get(6 * node + k);
         }
@@ -180,8 +184,8 @@ OccluderIndex::query(
         }
         const int left = nodeLinks.get(4 * node + 2);
         if ( left >= 0 ) {
-            buffer->add(nodeLinks.get(4 * node + 3));
-            buffer->add(left);
+            bufferRef->add(nodeLinks.get(4 * node + 3));
+            bufferRef->add(left);
             continue;
         }
         const int first = nodeLinks.get(4 * node);
@@ -192,9 +196,9 @@ OccluderIndex::query(
                 box[k] = patchBoxes.get(6 * item + k);
             }
             if ( overlaps(box, minimum, maximum, margin) ) {
-                result->add(item);
+                resultRef->add(item);
             }
         }
     }
-    sortAscending(result, buffer);
+    sortAscending(resultRef, bufferRef);
 }

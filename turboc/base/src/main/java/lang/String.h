@@ -5,15 +5,18 @@
 
 class String {
   private:
+/// OWN: deleted in `String::assignText`, `String::dispose`.
 char *value;
 
+/// BORROW: `textRef`: valid during the call; never deleted here.
 void
-assignText(const char *text);
+assignText(const char *textRef);
 
   public:
 String();
 String(const String &other);
-String(const char *text);
+/// BORROW: `textRef`: valid during the call; never deleted here.
+String(const char *textRef);
 ~String();
 
 void
@@ -22,9 +25,12 @@ dispose();
 String &
 operator=(const String &other);
 
+/// BORROW: `otherRef`: valid during the call; never deleted here.
 String &
-operator=(const char *other);
+operator=(const char *otherRef);
 
+/// BORROW (return): characters of this text, or a constant when empty; valid until it changes or
+/// ends; never deleted.
 const char *
 c_str() const;
 
@@ -40,8 +46,9 @@ charAt(int index) const;
 BOOLEAN
 equals(const String &other) const;
 
+/// BORROW: `otherRef`: valid during the call; never deleted here.
 BOOLEAN
-equals(const char *other) const;
+equals(const char *otherRef) const;
 
 String
 substring(int beginIndex) const;
@@ -52,8 +59,9 @@ substring(int beginIndex, int endIndex) const;
 int
 indexOf(char token, int fromIndex = 0) const;
 
+/// BORROW: `prefixRef`: valid during the call; never deleted here.
 BOOLEAN
-startsWith(const char *prefix) const;
+startsWith(const char *prefixRef) const;
 
 /**
 @return the index of the first occurrence of the text, or -1
@@ -130,20 +138,23 @@ trim() const;
 String
 concat(const String &other) const;
 
+/// BORROW: `otherRef`: valid during the call; never deleted here.
 String
-concat(const char *other) const;
+concat(const char *otherRef) const;
 
 String
 operator+(const String &other) const;
 
+/// BORROW: `otherRef`: valid during the call; never deleted here.
 String
-operator+(const char *other) const;
+operator+(const char *otherRef) const;
 
 String &
 operator+=(const String &other);
 
+/// BORROW: `otherRef`: valid during the call; never deleted here.
 String &
-operator+=(const char *other);
+operator+=(const char *otherRef);
 
 #ifdef VSDK_HAS_LONG_LONG
 static String
@@ -186,7 +197,8 @@ _naturalOrderValueLess(const String &a, const String &b)
     return a.compareTo(b) < 0;
 }
 
-String operator+(const char *left, const String &right);
+/// BORROW: `leftRef`: valid during the call; never deleted here.
+String operator+(const char *leftRef, const String &right);
 
 
 #endif

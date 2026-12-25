@@ -19,19 +19,19 @@ WeilerAthertonPolygonClipper::~WeilerAthertonPolygonClipper()
     if ( subjectPolyWA ) delete subjectPolyWA;
 }
 
-void WeilerAthertonPolygonClipper::unionPolygons(Polygon2D* polygonA, Polygon2D* polygonB, Polygon2D* unionPolyOut)
+void WeilerAthertonPolygonClipper::unionPolygons(Polygon2D* polygonARef, Polygon2D* polygonBRef, Polygon2D* unionPolyOutRef)
 {
-    if ( !polygonA || !polygonB || !unionPolyOut ) return;
-    buildArrangement(polygonB, polygonA);
-    walkContours(UNION, unionPolyOut, TRUE);
+    if ( !polygonARef || !polygonBRef || !unionPolyOutRef ) return;
+    buildArrangement(polygonBRef, polygonARef);
+    walkContours(UNION, unionPolyOutRef, TRUE);
 }
 
-void WeilerAthertonPolygonClipper::clipPolygons(Polygon2D* clipPoly, Polygon2D* subjectPoly, Polygon2D* innerPolyOut, Polygon2D* outerPolyOut)
+void WeilerAthertonPolygonClipper::clipPolygons(Polygon2D* clipPolyRef, Polygon2D* subjectPolyRef, Polygon2D* innerPolyOutRef, Polygon2D* outerPolyOutRef)
 {
-    if ( !innerPolyOut || !outerPolyOut || !clipPoly || !subjectPoly ) return;
-    buildArrangement(clipPoly, subjectPoly);
-    walkContours(INTERSECTION, innerPolyOut, FALSE);
-    walkContours(DIFFERENCE, outerPolyOut, FALSE);
+    if ( !innerPolyOutRef || !outerPolyOutRef || !clipPolyRef || !subjectPolyRef ) return;
+    buildArrangement(clipPolyRef, subjectPolyRef);
+    walkContours(INTERSECTION, innerPolyOutRef, FALSE);
+    walkContours(DIFFERENCE, outerPolyOutRef, FALSE);
 }
 
 BOOLEAN WeilerAthertonPolygonClipper::isLastClipAbandoned() const
@@ -50,20 +50,22 @@ void WeilerAthertonPolygonClipper::computeBounds(const Polygon2D& a, const Polyg
 {
     BOOLEAN found = FALSE;
     double minX = 0, minY = 0, maxX = 0, maxY = 0;
-    const Polygon2D* polygons[2];
-    polygons[0] = &a;
-    polygons[1] = &b;
+    /// BORROW: the two polygons of the caller; valid during the call.
+    const Polygon2D* polygonsRef[2];
+    polygonsRef[0] = &a;
+    polygonsRef[1] = &b;
     for ( int p = 0; p < 2; ++p ) {
-        for ( long i = 0; i < polygons[p]->loops.size(); ++i ) {
-            const _Polygon2DContour* loop = polygons[p]->loops.get(i);
-            for ( long j = 0; j < loop->vertices.size(); ++j ) {
-                const Vertex2D& v = loop->vertices.get(j);
-                if ( !found ) { minX = maxX = v.x; minY = maxY = v.y; found = TRUE; }
+        for ( long i = 0; i < polygonsRef[p]->getLoops().size(); ++i ) {
+            /// BORROW: element of a list; valid in this function; never deleted here.
+            const _Polygon2DContour* loopRef = polygonsRef[p]->getLoops().get(i);
+            for ( long j = 0; j < loopRef->getVertices().size(); ++j ) {
+                const Vertex2D& v = loopRef->getVertices().get(j);
+                if ( !found ) { minX = maxX = v.getX(); minY = maxY = v.getY(); found = TRUE; }
                 else {
-                    if ( v.x < minX ) minX = v.x;
-                    if ( v.x > maxX ) maxX = v.x;
-                    if ( v.y < minY ) minY = v.y;
-                    if ( v.y > maxY ) maxY = v.y;
+                    if ( v.getX() < minX ) minX = v.getX();
+                    if ( v.getX() > maxX ) maxX = v.getX();
+                    if ( v.getY() < minY ) minY = v.getY();
+                    if ( v.getY() > maxY ) maxY = v.getY();
                 }
             }
         }
@@ -93,11 +95,11 @@ BOOLEAN WeilerAthertonPolygonClipper::isInResult(int operation, int inside)
     }
 }
 
-void WeilerAthertonPolygonClipper::resetOutputPolygon(Polygon2D* polygon)
+void WeilerAthertonPolygonClipper::resetOutputPolygon(Polygon2D* polygonRef)
 {
-    for ( long int i = 0; i < polygon->loops.size(); ++i ) delete polygon->loops.get(i);
-    polygon->loops.clear();
-    polygon->nextLoop();
+    for ( long int i = 0; i < polygonRef->getLoops().size(); ++i ) delete polygonRef->getLoops().get(i);
+    polygonRef->getLoops().clear();
+    polygonRef->nextLoop();
 }
 
 /**
@@ -115,7 +117,7 @@ void WeilerAthertonPolygonClipper::removeAt(ArrayList<long>& list, long position
 
 //= Arrangement ===============================================================
 
-void WeilerAthertonPolygonClipper::buildArrangement(const Polygon2D* clipPoly, const Polygon2D* subjectPoly)
+void WeilerAthertonPolygonClipper::buildArrangement(const Polygon2D* clipPolyRef, const Polygon2D* subjectPolyRef)
 {
     lastClipAbandoned = FALSE;
     nodeX.clear();
@@ -133,10 +135,10 @@ void WeilerAthertonPolygonClipper::buildArrangement(const Polygon2D* clipPoly, c
     crossedEdges.clear();
 
     nodeCells.clear();
-    computeBounds(*clipPoly, *subjectPoly);
+    computeBounds(*clipPolyRef, *subjectPolyRef);
     contactDistance = CONTACT_FRACTION * scale;
-    addOperand(subjectPoly, SUBJECT);
-    addOperand(clipPoly, CLIP);
+    addOperand(subjectPolyRef, SUBJECT);
+    addOperand(clipPolyRef, CLIP);
     while ( splitEdges() ) {
     }
     classifyGroups();
@@ -149,17 +151,18 @@ less than the contact distance. A contour that collapses to less than three
 nodes is not added; any other one without area gives parts over the same
 nodes an even number of times, which are not in the result.
 */
-void WeilerAthertonPolygonClipper::addOperand(const Polygon2D* polygon, int operand)
+void WeilerAthertonPolygonClipper::addOperand(const Polygon2D* polygonRef, int operand)
 {
-    for ( long i = 0; i < polygon->loops.size(); i++ ) {
-        const _Polygon2DContour* contour = polygon->loops.get(i);
+    for ( long i = 0; i < polygonRef->getLoops().size(); i++ ) {
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        const _Polygon2DContour* contourRef = polygonRef->getLoops().get(i);
         ArrayList<long> nodes;
         long j;
-        for ( j = 0; j < contour->vertices.size(); j++ ) {
-            const Vertex2D& v = contour->vertices.get(j);
-            long node = nodeAt(v.x, v.y, -1);
+        for ( j = 0; j < contourRef->getVertices().size(); j++ ) {
+            const Vertex2D& v = contourRef->getVertices().get(j);
+            long node = nodeAt(v.getX(), v.getY(), -1);
             if ( node < 0 ) {
-                node = addNode(v.x, v.y, v.color.r(), v.color.g(), v.color.b(), 0);
+                node = addNode(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b(), 0);
             }
             nodeVertexOf.set(node, nodeVertexOf.get(node) | (1 << operand));
             if ( nodes.size() == 0 || nodes.get(nodes.size() - 1) != node ) {
@@ -201,10 +204,11 @@ long WeilerAthertonPolygonClipper::nodeAt(double x, double y, long excluded)
     long found = -1;
     for ( long i = column - 1; i <= column + 1; i++ ) {
         for ( long j = row - 1; j <= row + 1; j++ ) {
-            const ArrayList<long>* cell = nodeCells.get(pairKey(i, j));
-            if ( !cell ) continue;
-            for ( long k = 0; k < cell->size(); k++ ) {
-                const long node = cell->get(k);
+            /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+            const ArrayList<long>* cellRef = nodeCells.get(pairKey(i, j));
+            if ( !cellRef ) continue;
+            for ( long k = 0; k < cellRef->size(); k++ ) {
+                const long node = cellRef->get(k);
                 const double dx = nodeX.get(node) - x;
                 const double dy = nodeY.get(node) - y;
                 if ( node != excluded && dx*dx + dy*dy < limit && (found < 0 || node < found) ) {
@@ -233,9 +237,10 @@ void WeilerAthertonPolygonClipper::addToCell(long node)
         return;
     }
     const PairKey key = cellKey(node);
-    ArrayList<long>* cell = nodeCells.get(key);
-    if ( cell ) {
-        cell->add(node);
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    ArrayList<long>* cellRef = nodeCells.get(key);
+    if ( cellRef ) {
+        cellRef->add(node);
     }
     else {
         ArrayList<long> nodes;
@@ -249,8 +254,9 @@ void WeilerAthertonPolygonClipper::removeFromCell(long node)
     if ( contactDistance <= 0 ) {
         return;
     }
-    ArrayList<long>* cell = nodeCells.get(cellKey(node));
-    removeAt(*cell, cell->indexOf(node));
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    ArrayList<long>* cellRef = nodeCells.get(cellKey(node));
+    removeAt(*cellRef, cellRef->indexOf(node));
 }
 
 long WeilerAthertonPolygonClipper::addNode(double x, double y, double r, double g, double b, int vertexOf)
@@ -662,10 +668,11 @@ void WeilerAthertonPolygonClipper::classifyGroups()
             const long low = a < b ? a : b;
             const long high = a < b ? b : a;
             const PairKey key = pairKey(low, high);
-            const long* found = groupOf.get(key);
+            /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+            const long* foundRef = groupOf.get(key);
             long group;
-            if ( found ) {
-                group = *found;
+            if ( foundRef ) {
+                group = *foundRef;
             }
             else {
                 group = groupFrom.size();
@@ -728,10 +735,12 @@ void WeilerAthertonPolygonClipper::classifyGroups()
         inside[1] = FALSE;
         const long bucket = alongX ? bucketOf(y, rowOrigin, rowHeight, buckets) :
             bucketOf(x, columnOrigin, columnWidth, buckets);
-        const ArrayList<long>* start = alongX ? &rowStart : &columnStart;
-        const ArrayList<long>* parts = alongX ? &rowParts : &columnParts;
-        for ( long k = start->get(bucket); k < start->get(bucket + 1); k++ ) {
-            const long p = parts->get(k);
+        /// BORROW: `columnStart`, `rowStart`; valid in this function; never deleted here.
+        const ArrayList<long>* startRef = alongX ? &rowStart : &columnStart;
+        /// BORROW: `columnParts`, `rowParts`; valid in this function; never deleted here.
+        const ArrayList<long>* partsRef = alongX ? &rowParts : &columnParts;
+        for ( long k = startRef->get(bucket); k < startRef->get(bucket + 1); k++ ) {
+            const long p = partsRef->get(k);
             if ( partGroup.get(p) == g ) continue;
             const long a = partFrom.get(p);
             const long b = partTo.get(p);
@@ -773,7 +782,7 @@ to the buckets of its interval.
 the end of the last one
 */
 void WeilerAthertonPolygonClipper::bucketParts(const ArrayList<double>& low, const ArrayList<double>& high,
-    long buckets, ArrayList<long>& start, ArrayList<long>& parts, double* origin, double* size)
+    long buckets, ArrayList<long>& start, ArrayList<long>& parts, double* originRef, double* sizeRef)
 {
     double minimum = 0;
     double maximum = 0;
@@ -783,16 +792,16 @@ void WeilerAthertonPolygonClipper::bucketParts(const ArrayList<double>& low, con
         if ( p == 0 || low.get(p) < minimum ) minimum = low.get(p);
         if ( p == 0 || high.get(p) > maximum ) maximum = high.get(p);
     }
-    *origin = minimum;
-    *size = (maximum - minimum)/buckets;
+    *originRef = minimum;
+    *sizeRef = (maximum - minimum)/buckets;
     start.clear();
     parts.clear();
     for ( b = 0; b <= buckets; b++ ) {
         start.add(0);
     }
     for ( p = 0; p < low.size(); p++ ) {
-        const long last = bucketOf(high.get(p), *origin, *size, buckets);
-        for ( b = bucketOf(low.get(p), *origin, *size, buckets); b <= last; b++ ) {
+        const long last = bucketOf(high.get(p), *originRef, *sizeRef, buckets);
+        for ( b = bucketOf(low.get(p), *originRef, *sizeRef, buckets); b <= last; b++ ) {
             start.set(b + 1, start.get(b + 1) + 1);
         }
     }
@@ -807,8 +816,8 @@ void WeilerAthertonPolygonClipper::bucketParts(const ArrayList<double>& low, con
         parts.add(0);
     }
     for ( p = 0; p < low.size(); p++ ) {
-        const long last = bucketOf(high.get(p), *origin, *size, buckets);
-        for ( b = bucketOf(low.get(p), *origin, *size, buckets); b <= last; b++ ) {
+        const long last = bucketOf(high.get(p), *originRef, *sizeRef, buckets);
+        for ( b = bucketOf(low.get(p), *originRef, *sizeRef, buckets); b <= last; b++ ) {
             parts.set(next.get(b), p);
             next.set(b, next.get(b) + 1);
         }
@@ -854,8 +863,8 @@ void WeilerAthertonPolygonClipper::buildPolygonsWA()
     clipPolyWA = buildPolygonWA(CLIP, usedBy, clipNodes);
     for ( i = 0; i < nodeX.size(); i++ ) {
         if ( subjectNodes.get(i) && clipNodes.get(i) ) {
-            subjectNodes.get(i)->data.pairNode = clipNodes.get(i);
-            clipNodes.get(i)->data.pairNode = subjectNodes.get(i);
+            subjectNodes.get(i)->getData().setPairNode(clipNodes.get(i));
+            clipNodes.get(i)->getData().setPairNode(subjectNodes.get(i));
         }
     }
 }
@@ -863,33 +872,37 @@ void WeilerAthertonPolygonClipper::buildPolygonsWA()
 _Polygon2DWA* WeilerAthertonPolygonClipper::buildPolygonWA(int operand, const ArrayList<int>& usedBy,
     ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& firstNodes)
 {
+    /// OWN: returned to the caller.
     _Polygon2DWA* polygon = new _Polygon2DWA();
     BOOLEAN first = TRUE;
     for ( long i = 0; i < loopNodes.size(); i++ ) {
         if ( loopOperand.get(i) != operand ) continue;
         if ( !first ) polygon->nextLoop();
         first = FALSE;
-        _Polygon2DContourWA* contour = polygon->loops.get(polygon->loops.size() - 1);
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        _Polygon2DContourWA* contourRef = polygon->getLoops().get(polygon->getLoops().size() - 1);
         const ArrayList<long>& nodes = loopNodes.get(i);
         long j;
         for ( j = 0; j < nodes.size(); j++ ) {
             const long node = nodes.get(j);
-            contour->addVertex(nodeX.get(node), nodeY.get(node), nodeR.get(node), nodeG.get(node), nodeB.get(node));
+            contourRef->addVertex(nodeX.get(node), nodeY.get(node), nodeR.get(node), nodeG.get(node), nodeB.get(node));
         }
-        contour->isHole = loopArea(nodes) < 0;
-        _DoubleLinkedListNode<_VertexNode2D>* listNode = contour->vertices.getHead();
+        contourRef->setHole(loopArea(nodes) < 0);
+        /// BORROW: result of `_CircularDoubleLinkedList::getHead`, result of
+        /// `_DoubleLinkedListNode::getNext`; valid in this function; never deleted here.
+        _DoubleLinkedListNode<_VertexNode2D>* listNodeRef = contourRef->getVertices().getHead();
         for ( j = 0; j < nodes.size(); j++ ) {
             const long node = nodes.get(j);
             if ( (nodeVertexOf.get(node) & (1 << operand)) == 0 ) {
-                listNode->data.flags = INSERTED_CUT;
+                listNodeRef->getData().setFlags(INSERTED_CUT);
             }
             if ( usedBy.get(node) == 3 ) {
-                contour->isClipped = TRUE;
+                contourRef->setClipped(TRUE);
             }
             if ( firstNodes.get(node) == 0 ) {
-                firstNodes.set(node, listNode);
+                firstNodes.set(node, listNodeRef);
             }
-            listNode = listNode->next;
+            listNodeRef = listNodeRef->getNext();
         }
     }
     return polygon;
@@ -898,10 +911,10 @@ _Polygon2DWA* WeilerAthertonPolygonClipper::buildPolygonWA(int operand, const Ar
 //= Walk ======================================================================
 
 /**
-Walks the parts of the result of an operation into the contours of `output`.
+Walks the parts of the result of an operation into the contours of `outputRef`.
 @param simplify true to remove the nodes between two collinear parts
 */
-void WeilerAthertonPolygonClipper::walkContours(int operation, Polygon2D* output, BOOLEAN simplify)
+void WeilerAthertonPolygonClipper::walkContours(int operation, Polygon2D* outputRef, BOOLEAN simplify)
 {
     // The groups with the result at one side, with the result at their left
     ArrayList<long> from;
@@ -921,7 +934,7 @@ void WeilerAthertonPolygonClipper::walkContours(int operation, Polygon2D* output
             inputEdge.add(groupInputEdge.get(g));
         }
     }
-    resetOutputPolygon(output);
+    resetOutputPolygon(outputRef);
 
     // Outgoing parts of each node, in their order
     ArrayList<long> firstOut;
@@ -978,11 +991,11 @@ void WeilerAthertonPolygonClipper::walkContours(int operation, Polygon2D* output
             removeInsertedNodes(contour, contourEdges, outDegree);
         }
         if ( contour.size() < 3 ) continue;
-        if ( !emptyOutput ) output->nextLoop();
+        if ( !emptyOutput ) outputRef->nextLoop();
         emptyOutput = FALSE;
         for ( i = 0; i < contour.size(); i++ ) {
             const long node = contour.get(i);
-            output->addVertex(nodeX.get(node), nodeY.get(node), nodeR.get(node), nodeG.get(node), nodeB.get(node));
+            outputRef->addVertex(nodeX.get(node), nodeY.get(node), nodeR.get(node), nodeG.get(node), nodeB.get(node));
         }
     }
 }

@@ -15,9 +15,9 @@ and shaders.
 This class is meant as a modeling facility for polygon meshes, and a common
 structure for operation signatures.
 
-Note that this is NOT a class, but merely a data structure, and as such,
-all its attributes are public.  This structure is not supposed to evolve or
-change in time radically.
+Note that this is merely a data structure: its attributes, except the normal,
+are reached with their get and set methods.  This structure is not supposed
+to evolve or change in time radically.
 
 This class is supposed to be used as basic element for building polygons in
 three dimensional space. Note that is being currently used in polygon meshes
@@ -26,8 +26,9 @@ BinarySpacePartitioningTreeSolid.
 */
 class Vertex
 {
-public:
+private:
     Vector3Dd position;
+
     Vector3Dd normal;
     Vector3Dd binormal;
     Vector3Dd tangent;
@@ -36,7 +37,10 @@ public:
     double u;
     double v;
 
-    ArrayList<Triangle>* incidentTriangles;
+    /// BORROW: list of the caller, may be null; copies of the vertex share it; never deleted here.
+    ArrayList<Triangle>* incidentTrianglesRef;
+
+public:
 
     // Only used by ArrayList
     Vertex();
@@ -53,15 +57,21 @@ public:
     Vector3Dd getTangent() const;
     double getU() const;
     double getV() const;
+    /// BORROW (return): attribute `incidentTrianglesRef`; never deleted by the caller.
     ArrayList<Triangle>* getIncidentTriangles() const;
 
     void setPosition(const Vector3Dd& position);
+    /// Normalizes its argument, unlike `setUnnormalizedNormal`
     void setNormal(const Vector3Dd& normal);
+    /// Keeps the normal as it is, as the meshes store theirs
+    void setUnnormalizedNormal(const Vector3Dd& value) { normal = value; }
     void setBinormal(const Vector3Dd& binormal);
     void setTangent(const Vector3Dd& tangent);
     void setU(double u);
     void setV(double v);
-    void setIncidentTriangles(ArrayList<Triangle>* incidentTriangles);
+    /// BORROW: `incidentTrianglesRef`: kept in attribute `incidentTrianglesRef` (see its owner);
+    /// never deleted here.
+    void setIncidentTriangles(ArrayList<Triangle>* incidentTrianglesRef);
 
     Triangle getIncidentTriangleAt(int index) const;
 

@@ -57,6 +57,7 @@ public:
         result = 31u * result + hashDouble(w_);
         return (int)result;
     }
+    /// OWN (return): new object; the caller deletes it.
     String* toString() const;
 };
 

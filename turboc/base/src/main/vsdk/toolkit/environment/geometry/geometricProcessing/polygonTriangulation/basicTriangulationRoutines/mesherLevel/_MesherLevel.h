@@ -106,6 +106,8 @@ public:
   /** \name PRIMITIVE METHODS, IMPLEMENTED IN THE SUBCLASSES */
 
   virtual Triangulation& triangulationRefImpl() = 0;
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   virtual VertexHandle insertImpl(const Point& p, Zone& zone) = 0;
   virtual Zone conflictsZoneImpl(const Point& p, const Element& e) = 0;
   virtual void scanTriangulationImpl() = 0;
@@ -117,7 +119,9 @@ public:
   virtual _RefinementPointStatus checkOwnRefinementPointImpl(const Point& p,
                                                              Zone& zone) = 0;
   virtual void beforeInsertionImpl(const Element& e, const Point& p, Zone& zone) = 0;
-  virtual void afterInsertionImpl(const VertexHandle& v) = 0;
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  virtual void afterInsertionImpl(const VertexHandle& vRef) = 0;
   virtual void afterNoInsertionImpl(const Element& e, const Point& p, Zone& zone) = 0;
 
   /**
@@ -137,6 +141,8 @@ public:
     return triangulationRefImpl();
   }
 
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle insert(const Point& p, Zone& z)
   {
     return insertImpl(p, z);
@@ -232,11 +238,13 @@ public:
    *  \param vh is the vertex handle of the inserted point,
    *  \param visitor is the visitor.
    */
-  void afterInsertion(VertexHandle vh, const _NullMeshVisitor& visitor)
+  /// ARENA: `vhRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void afterInsertion(VertexHandle vhRef, const _NullMeshVisitor& visitor)
   {
     _MeshVisitorCopy copy(visitor);
-    afterInsertionImpl(vh);
-    copy.get().afterInsertion(vh);
+    afterInsertionImpl(vhRef);
+    copy.get().afterInsertion(vhRef);
   }
 
   /** Actions after testing conflicts for point \c p and element \c e
@@ -328,9 +336,10 @@ public:
 
       beforeInsertion(e, p, zone, visitor);
 
-      VertexHandle v = insert(p, zone);
+      /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+      VertexHandle vRef = insert(p, zone);
 
-      afterInsertion(v, visitor);
+      afterInsertion(vRef, visitor);
 
       if(!isToBeRefinedEmpty() &&
          geom.equals(triangulation().geometry(getNextElement())) &&

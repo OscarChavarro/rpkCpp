@@ -44,6 +44,7 @@ ByteArrayOutputStream::ensureCapacity(int minimumCapacity) {
         newCapacity *= 2;
     }
     // Without realloc, that the C library of the 286 programs does not have
+    /// OWN: handed to `buf`.
     unsigned char *grown = ((unsigned char *)(malloc(((size_t)(newCapacity)))));
     if ( grown == NULL ) {
         throw RuntimeException("ByteArrayOutputStream: out of memory");
@@ -66,14 +67,14 @@ ByteArrayOutputStream::write(int value) {
 }
 
 void
-ByteArrayOutputStream::write(const unsigned char *buffer, int offset, int length) {
-    if ( buffer == NULL || offset < 0 || length <= 0 ) {
+ByteArrayOutputStream::write(const unsigned char *bufferRef, int offset, int length) {
+    if ( bufferRef == NULL || offset < 0 || length <= 0 ) {
         return;
     }
     if ( !ensureCapacity(count + length) ) {
         return;
     }
-    memcpy(buf + count, buffer + offset, ((size_t)(length)));
+    memcpy(buf + count, bufferRef + offset, ((size_t)(length)));
     count += length;
 }
 

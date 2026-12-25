@@ -6,23 +6,25 @@
 template <class T>
 MemoryPool<T>::MemoryPool():
     head(NULL),
-    tail(NULL),
-    current(NULL),
+    tailRef(NULL),
+    currentRef(NULL),
     initialized(FALSE)
 {
 }
 
 template <class T>
 MemoryPool<T>::~MemoryPool() {
+    /// OWN: block of the list `head`; deleted in this loop.
     Block *it = head;
     while ( it != NULL ) {
-        Block *next = it->next;
+        /// OWN: next block of the list `head`; deleted in the next turn of the loop.
+        Block *next = it->getNext();
         destroyBlock(it);
         it = next;
     }
     head = NULL;
-    tail = NULL;
-    current = NULL;
+    tailRef = NULL;
+    currentRef = NULL;
     initialized = FALSE;
 }
 
@@ -32,19 +34,17 @@ MemoryPool<T>::createBlock(long int capacityElements) {
     if ( capacityElements <= 0 ) {
         return NULL;
     }
+    /// OWN: deleted in this function, returned to the caller.
     Block *block = new Block();
     if ( block == NULL ) {
         return NULL;
     }
-    block->buffer = new char[capacityElements * ((long int)(sizeof(T)))];
-    if ( block->buffer == NULL ) {
+    block->setBuffer(new char[capacityElements * ((long int)(sizeof(T)))]);
+    if ( block->getBuffer() == NULL ) {
         delete block;
         return NULL;
     }
-    block->capacityElements = capacityElements;
-    block->usedElements = 0;
-    block->prev = NULL;
-    block->next = NULL;
+    block->setCapacityElements(capacityElements);
     return block;
 }
 
@@ -54,8 +54,8 @@ MemoryPool<T>::destroyBlock(Block *block) {
     if ( block == NULL ) {
         return;
     }
-    delete[] block->buffer;
-    block->buffer = NULL;
+    delete[] block->getBuffer();
+    block->setBuffer(NULL);
     delete block;
 }
 
@@ -75,14 +75,15 @@ MemoryPool<T>::init(long int sizeInBytes) {
         elements = 1;
     }
 
+    /// OWN: handed to `head`, handed to `tailRef`, handed to `currentRef`.
     Block *first = createBlock(elements);
     if ( first == NULL ) {
         return;
     }
 
     head = first;
-    tail = first;
-    current = first;
+    tailRef = first;
+    currentRef = first;
     initialized = TRUE;
 }
 
@@ -98,16 +99,18 @@ MemoryPool<T>::allocate(int numberOfElements) {
         return NULL;
     }
 
-    Block *scan = current != NULL ? current : tail;
-    while ( scan != NULL ) {
-        if ( scan->usedElements + request <= scan->capacityElements ) {
-            T *out = ((T *)(
-                scan->buffer + (scan->usedElements * ((long int)(sizeof(T))))));
-            scan->usedElements += request;
-            current = scan;
-            return out;
+    /// ARENA: block of the list `head` of this pool; valid in this function.
+    Block *scanRef = currentRef != NULL ? currentRef : tailRef;
+    while ( scanRef != NULL ) {
+        if ( scanRef->getUsedElements() + request <= scanRef->getCapacityElements() ) {
+            /// ARENA: memory of a block of this pool; deleted with the pool.
+            T *outRef = ((T *)(
+                scanRef->getBuffer() + (scanRef->getUsedElements() * ((long int)(sizeof(T))))));
+            scanRef->setUsedElements(scanRef->getUsedElements() + request);
+            currentRef = scanRef;
+            return outRef;
         }
-        scan = scan->next;
+        scanRef = scanRef->getNext();
     }
 
     return NULL;
@@ -122,32 +125,34 @@ MemoryPool<T>::free(int numberOfElements) {
 
     const long int release = ((long int)(numberOfElements));
     long int remaining = release;
-    Block *scan = current != NULL ? current : tail;
-    while ( scan != NULL && remaining > 0 ) {
-        if ( scan->usedElements >= remaining ) {
-            scan->usedElements -= remaining;
+    /// ARENA: block of the list `head` of this pool; valid in this function.
+    Block *scanRef = currentRef != NULL ? currentRef : tailRef;
+    while ( scanRef != NULL && remaining > 0 ) {
+        if ( scanRef->getUsedElements() >= remaining ) {
+            scanRef->setUsedElements(scanRef->getUsedElements() - remaining);
             remaining = 0;
-            current = scan;
+            currentRef = scanRef;
         } else {
-            remaining -= scan->usedElements;
-            scan->usedElements = 0;
-            scan = scan->prev;
-            current = scan;
+            remaining -= scanRef->getUsedElements();
+            scanRef->setUsedElements(0);
+            scanRef = scanRef->getPrev();
+            currentRef = scanRef;
         }
     }
 
-    if ( current == NULL ) {
-        current = head;
+    if ( currentRef == NULL ) {
+        currentRef = head;
     }
 }
 
 template <class T>
 void
 MemoryPool<T>::clear() {
-    for ( Block *it = head; it != NULL; it = it->next ) {
-        it->usedElements = 0;
+    /// ARENA: block of the list `head` of this pool; valid in this function.
+    for ( Block *itRef = head; itRef != NULL; itRef = itRef->getNext() ) {
+        itRef->setUsedElements(0);
     }
-    current = head;
+    currentRef = head;
 }
 
 template <class T>
@@ -162,6 +167,7 @@ MemoryPool<T>::expand(int numberOfElements) {
         return FALSE;
     }
 
+    /// OWN: handed to `nextRef`, handed to `head`, handed to `tailRef`.
     Block *newBlock = createBlock(grow);
     if ( newBlock == NULL ) {
         return FALSE;
@@ -169,13 +175,13 @@ MemoryPool<T>::expand(int numberOfElements) {
 
     if ( head == NULL ) {
         head = newBlock;
-        tail = newBlock;
-        current = newBlock;
+        tailRef = newBlock;
+        currentRef = newBlock;
     } else {
-        newBlock->prev = tail;
-        tail->next = newBlock;
-        tail = newBlock;
-        current = newBlock;
+        newBlock->setPrev(tailRef);
+        tailRef->setNext(newBlock);
+        tailRef = newBlock;
+        currentRef = newBlock;
     }
     initialized = TRUE;
     return TRUE;

@@ -16,11 +16,12 @@ class _RangeOfOne : public PrimitiveRayTest {
 
   public:
     _RangeOfOne(PrimitiveRangeRayTest& inTest, BOOLEAN inAnyHit) : rangeTest(inTest), anyHit(inAnyHit) {}
-    virtual BOOLEAN test(int primitive, double minimumT, double maximumT, double* hitT)
+    /// BORROW: `hitTRef`: valid during the call; never deleted here.
+    virtual BOOLEAN test(int primitive, double minimumT, double maximumT, double* hitTRef)
     {
         int position = 0;
-        *hitT = maximumT;
-        return rangeTest.testRange(primitive, 1, minimumT, *hitT, anyHit, position);
+        *hitTRef = maximumT;
+        return rangeTest.testRange(primitive, 1, minimumT, *hitTRef, anyHit, position);
     }
 };
 

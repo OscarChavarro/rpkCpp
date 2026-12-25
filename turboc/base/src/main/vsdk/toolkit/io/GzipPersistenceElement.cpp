@@ -13,6 +13,7 @@ class _GzipInflaterInputStream : public InputStream {
   private:
     enum { BLOCK = 16384 };
 
+    /// OWN: deleted in `dispose`, called by `close` and the destructor.
     PersistenceElement *compressed;
     z_stream stream;
     BOOLEAN streamReady;
@@ -100,6 +101,8 @@ class _GzipInflaterInputStream : public InputStream {
     }
 
   public:
+    /// OWN: `compressed`: ownership passes to this stream; deleted in `dispose`, called by `close`
+    /// and the destructor.
     explicit _GzipInflaterInputStream(PersistenceElement *compressed) :
         compressed(compressed), streamReady(FALSE), ended(FALSE),
         outputStart(0), outputEnd(0)
@@ -133,7 +136,8 @@ class _GzipInflaterInputStream : public InputStream {
         return read(&value, 0, 1) == 1 ? value : -1;
     }
 
-    int read(unsigned char *buffer, int offset, int length)
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    int read(unsigned char *bufferRef, int offset, int length)
     {
         if ( compressed == NULL || length <= 0 ) {
             return compressed == NULL ? -1 : 0;
@@ -146,7 +150,7 @@ class _GzipInflaterInputStream : public InputStream {
             count = length;
         }
         for ( int i = 0; i < count; i++ ) {
-            buffer[offset + i] = output[outputStart + i];
+            bufferRef[offset + i] = output[outputStart + i];
         }
         outputStart += count;
         return count;
@@ -207,18 +211,18 @@ GzipPersistenceElement::isAvailable()
 }
 
 BOOLEAN
-GzipPersistenceElement::startsWithGzipMagic(PersistenceElement *source)
+GzipPersistenceElement::startsWithGzipMagic(PersistenceElement *sourceRef)
 {
     long here = 0;
-    if ( source == NULL || source->position(&here) != PERSISTENCE_OK ) {
+    if ( sourceRef == NULL || sourceRef->position(&here) != PERSISTENCE_OK ) {
         return FALSE;
     }
     int first = 0;
     int second = 0;
-    BOOLEAN magic = source->readUInt8(&first) == PERSISTENCE_OK &&
-        source->readUInt8(&second) == PERSISTENCE_OK &&
+    BOOLEAN magic = sourceRef->readUInt8(&first) == PERSISTENCE_OK &&
+        sourceRef->readUInt8(&second) == PERSISTENCE_OK &&
         first == 0x1f && second == 0x8b;
-    return source->seek(here) == PERSISTENCE_OK && magic;
+    return sourceRef->seek(here) == PERSISTENCE_OK && magic;
 }
 
 GzipPersistenceElement *

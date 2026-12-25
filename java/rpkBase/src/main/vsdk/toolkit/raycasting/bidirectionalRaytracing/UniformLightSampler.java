@@ -81,13 +81,13 @@ public class UniformLightSampler extends NextEventSampler {
         // sampler. Otherwise, pdf's cannot be calculated
         // Visibility is NOT determined here!
 
-        newNode.depth = 0;
-        newNode.rayType = PathRayType.STOPS;
+        newNode.setDepth(0);
+        newNode.setRayType(PathRayType.STOPS);
 
         newNode.useBsdf = null;
         newNode.inBsdf = null;
         newNode.outBsdf = null;
-        newNode.geometricFactor = 1.0;
+        newNode.setGeometricFactor(1.0);
 
         // Choose light
         if ( unitsActive ) {
@@ -134,9 +134,9 @@ public class UniformLightSampler extends NextEventSampler {
             newNode.hit.init(light, point, null, light.getMaterial());
 
             // Fill in directions
-            newNode.inDirT = dir.multiply(-1.0);
-            newNode.inDirF = dir;
-            newNode.normal = dir;
+            newNode.setInDirT(dir.multiply(-1.0));
+            newNode.setInDirF(dir);
+            newNode.setNormal(dir);
 
             pdfPoint = pdf[0];   // every direction corresponds to 1 point
         } else {
@@ -148,16 +148,16 @@ public class UniformLightSampler extends NextEventSampler {
             Vector3Dd[] normal = {new Vector3Dd()};
             newNode.hit.shadingNormal(normal, epsilon);
             newNode.hit.setNormal(normal[0]);
-            newNode.normal = newNode.hit.getNormal();
+            newNode.setNormal(newNode.hit.getNormal());
         }
 
         // inDir's not filled in
-        newNode.pdfFromPrev = pdfLight * pdfPoint;
+        newNode.setPdfFromPrev(pdfLight * pdfPoint);
 
         // Component propagation
-        newNode.accUsedComponents = 0; // Light has no accumulated comps.
+        newNode.setAccUsedComponents(0); // Light has no accumulated comps.
 
-        newNode.accumulatedRussianRouletteFactors = 1.0;
+        newNode.setAccumulatedRussianRouletteFactors(1.0);
 
         return true;
     }
@@ -196,7 +196,7 @@ public class UniformLightSampler extends NextEventSampler {
                 double[] outPdfDir = new double[] {0.0};
                 newNode.hit.getPatch().getMaterial().emissionEvaluate(
                     null,
-                    newNode.inDirF,
+                    newNode.getInDirF(),
                     ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR,
                     outPdfDir);
                 pdfDir = outPdfDir[0];

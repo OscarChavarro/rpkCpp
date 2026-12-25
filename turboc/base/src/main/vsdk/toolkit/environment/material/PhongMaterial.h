@@ -43,28 +43,39 @@ change a surface material and return the material itself.
 */
 class PhongMaterial : public Material {
   private:
+    /// OWN: deleted in `PhongMaterial::~PhongMaterial`.
     char *name;
     const BOOLEAN sided;
+    /// OWN: deleted in `PhongMaterial::~PhongMaterial`.
     const PhongLobe *reflection;
+    /// OWN: deleted in `PhongMaterial::~PhongMaterial`.
     const PhongLobe *transmission;
+    /// OWN: deleted in `PhongMaterial::~PhongMaterial`.
     const PhongLobe *emission;
-    const Texture *texture;
+    /// SHARED: read-only texture owned by whoever loaded it; must outlive every material that uses
+    /// it; never deleted here.
+    const Texture *textureRef;
     const double storedRefractionIndexReal;
     const double storedRefractionIndexImaginary;
 
     ColorRgb textureColor(const SurfaceShadingPoint &point) const;
+    /// BORROW: `texturePartRef`, `reflectionPartRef`, `transmissionPartRef`,
+    /// `reflectionComponentsRef`, `transmissionComponentsRef`: valid during the call; never deleted
+    /// here.
     void samplingProbabilities(
         const SurfaceShadingPoint &point,
         int components,
-        double *texturePart,
-        double *reflectionPart,
-        double *transmissionPart,
-        int *reflectionComponents,
-        int *transmissionComponents) const;
+        double *texturePartRef,
+        double *reflectionPartRef,
+        double *transmissionPartRef,
+        int *reflectionComponentsRef,
+        int *transmissionComponentsRef) const;
 
     // C++ port note: the copy of the name, shared by the constructors (the
     // first one delegates to the second in the cpp port)
-    static char *copyName(const char *inName);
+    /// BORROW: `inNameRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static char *copyName(const char *inNameRef);
 
     // C++ port note: not copyable (deleted in the cpp port): declared and
     // not defined
@@ -78,33 +89,49 @@ class PhongMaterial : public Material {
     */
     enum { TEXTURED_COMPONENT = ScatteringComponent::REFLECTION_DIFFUSE };
 
+    /// BORROW: `inNameRef`: valid during the call; never deleted here.
+    /// OWN: `inReflection`, `inTransmission`, `inEmission`: ownership passes to this material;
+    /// deleted in the destructor; may be null.
+    /// SHARED: `inTextureRef`: read-only texture of whoever loaded it, kept in `textureRef`; must
+    /// outlive this material; may be null.
     PhongMaterial(
-        const char *inName,
+        const char *inNameRef,
         const PhongLobe *inReflection,
         const PhongLobe *inTransmission,
         const PhongLobe *inEmission,
-        const Texture *inTexture,
+        const Texture *inTextureRef,
         BOOLEAN inSided);
 
     /** As above, with the complex refraction index of the transmission lobe */
+    /// BORROW: `inNameRef`: valid during the call; never deleted here.
+    /// OWN: `inReflection`, `inTransmission`, `inEmission`: ownership passes to this material;
+    /// deleted in the destructor; may be null.
+    /// SHARED: `inTextureRef`: read-only texture of whoever loaded it, kept in `textureRef`; must
+    /// outlive this material; may be null.
     PhongMaterial(
-        const char *inName,
+        const char *inNameRef,
         const PhongLobe *inReflection,
         const PhongLobe *inTransmission,
         const PhongLobe *inEmission,
-        const Texture *inTexture,
+        const Texture *inTextureRef,
         BOOLEAN inSided,
         double inRefractionIndexReal,
         double inRefractionIndexImaginary);
     virtual ~PhongMaterial();
 
+    /// BORROW (return): attribute `name`; never deleted by the caller.
     const char *getName() const;
     BOOLEAN isSided() const;
     BOOLEAN isTextured() const;
     BOOLEAN hasEmission() const;
+    /// BORROW (return): attribute `reflection`; never deleted by the caller.
     const PhongLobe *getReflection() const;
+    /// BORROW (return): attribute `transmission`; never deleted by the caller.
     const PhongLobe *getTransmission() const;
+    /// BORROW (return): attribute `emission`; never deleted by the caller.
     const PhongLobe *getEmission() const;
+    /// SHARED (return): read-only texture of whoever loaded it, or null; never deleted by the
+    /// caller.
     const Texture *getTexture() const;
 
     /**
@@ -116,7 +143,8 @@ class PhongMaterial : public Material {
     the coordinate is unknown: a warning is reported and the texture adds
     nothing.
     */
-    ColorRgb scatteredPower(int components, const Vector3Dd *textureCoordinate) const;
+    /// BORROW: `textureCoordinateRef`: valid during the call; never deleted here.
+    ColorRgb scatteredPower(int components, const Vector3Dd *textureCoordinateRef) const;
 
     /**
     Integrated emittance of the requested components (ScatteringComponent
@@ -149,10 +177,11 @@ class PhongMaterial : public Material {
     mask over both lobes). The transmission part is added only when the
     material has a reflection lobe, as RenderPark does.
     */
+    /// BORROW: `inMediumRef`, `outMediumRef`: valid during the call; never deleted here.
     ColorRgb scatteringEvaluate(
         const SurfaceShadingPoint &point,
-        const PhongMaterial *inMedium,
-        const PhongMaterial *outMedium,
+        const PhongMaterial *inMediumRef,
+        const PhongMaterial *outMediumRef,
         const Vector3Dd &in,
         const Vector3Dd &out,
         int components) const;
@@ -164,44 +193,50 @@ class PhongMaterial : public Material {
     samples the direction; *density is the density of the direction summed
     over all parts, 0 when no direction was produced
     */
+    /// BORROW: `inMediumRef`, `outMediumRef`, `densityRef`: valid during the call; never deleted
+    /// here.
     Vector3Dd scatteringSample(
         const SurfaceShadingPoint &point,
-        const PhongMaterial *inMedium,
-        const PhongMaterial *outMedium,
+        const PhongMaterial *inMediumRef,
+        const PhongMaterial *outMediumRef,
         const Vector3Dd &in,
         BOOLEAN russianRoulette,
         int components,
         double x1,
         double x2,
-        double *density) const;
+        double *densityRef) const;
 
     /**
     Density with which scatteringSample (without Russian roulette)
     produces `out`, and the survival probability of the roulette
     */
+    /// BORROW: `inMediumRef`, `outMediumRef`, `densityRef`, `survivalRef`: valid during the call;
+    /// never deleted here.
     void scatteringDensity(
         const SurfaceShadingPoint &point,
-        const PhongMaterial *inMedium,
-        const PhongMaterial *outMedium,
+        const PhongMaterial *inMediumRef,
+        const PhongMaterial *outMediumRef,
         const Vector3Dd &in,
         const Vector3Dd &out,
         int components,
-        double *density,
-        double *survival) const;
+        double *densityRef,
+        double *survivalRef) const;
 
     /**
     scatteringEvaluate of each requested component on its own, into
     componentValues[i] for component 1 << i (black for the others, six
     entries); returns their sum
     */
+    /// BORROW: `inMediumRef`, `outMediumRef`, `componentValuesRef`: valid during the call; never
+    /// deleted here.
     ColorRgb scatteringEvaluateComponents(
         const SurfaceShadingPoint &point,
-        const PhongMaterial *inMedium,
-        const PhongMaterial *outMedium,
+        const PhongMaterial *inMediumRef,
+        const PhongMaterial *outMediumRef,
         const Vector3Dd &in,
         const Vector3Dd &out,
         int components,
-        ColorRgb *componentValues) const;
+        ColorRgb *componentValuesRef) const;
 
     /**
     Emitted radiance into `out` of the requested emission components (only
@@ -209,11 +244,12 @@ class PhongMaterial : public Material {
     density of `out` under emissionSample. Black when the point or its
     normal is unknown (reported), or `out` is below the surface.
     */
+    /// BORROW: `pointRef`, `densityRef`: valid during the call; never deleted here.
     ColorRgb emissionEvaluate(
-        const SurfaceShadingPoint *point,
+        const SurfaceShadingPoint *pointRef,
         const Vector3Dd &out,
         int components,
-        double *density) const;
+        double *densityRef) const;
 
     /**
     Samples an emitted direction (cosine distributed around the normal when
@@ -221,21 +257,30 @@ class PhongMaterial : public Material {
     normal is unknown); the radiance along it and its density go to the
     non-null pointers
     */
+    /// BORROW: `pointRef`, `radianceRef`, `densityRef`: valid during the call; never deleted here.
     Vector3Dd emissionSample(
-        const SurfaceShadingPoint *point,
+        const SurfaceShadingPoint *pointRef,
         int components,
         double xi1,
         double xi2,
-        ColorRgb *radiance,
-        double *density) const;
+        ColorRgb *radianceRef,
+        double *densityRef) const;
 
+    /// OWN (return): new object; the caller deletes it.
     virtual Material *copy() const;
-    virtual Material *translate(Vector3Dd *vector);
-    virtual Material *rotate(Vector3Dd *vector);
-    virtual Material *scale(Vector3Dd *vector);
+    /// BORROW: `vectorRef`: valid during the call; never deleted here.
+    /// BORROW (return): this object; never deleted by the caller.
+    virtual Material *translate(Vector3Dd *vectorRef);
+    /// BORROW: `vectorRef`: valid during the call; never deleted here.
+    /// BORROW (return): this object; never deleted by the caller.
+    virtual Material *rotate(Vector3Dd *vectorRef);
+    /// BORROW: `vectorRef`: valid during the call; never deleted here.
+    /// BORROW (return): this object; never deleted by the caller.
+    virtual Material *scale(Vector3Dd *vectorRef);
 
     /// Run time class descriptor (see `Class`)
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 };
 
@@ -251,7 +296,7 @@ PhongMaterial::isSided() const {
 
 inline BOOLEAN
 PhongMaterial::isTextured() const {
-    return texture != NULL;
+    return textureRef != NULL;
 }
 
 inline BOOLEAN
@@ -276,7 +321,7 @@ PhongMaterial::getEmission() const {
 
 inline const Texture *
 PhongMaterial::getTexture() const {
-    return texture;
+    return textureRef;
 }
 
 inline double

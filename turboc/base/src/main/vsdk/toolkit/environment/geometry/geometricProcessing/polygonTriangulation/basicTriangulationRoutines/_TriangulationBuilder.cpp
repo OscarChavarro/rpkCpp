@@ -16,7 +16,7 @@ _TriangulationBuilder::_TriangulationBuilder(const Polygon2D& polygon,
 {
     for (long i = 0; i < result.getVertexCount(); ++i) {
         const Vector2Dd& vertex = result.getVertex(i);
-        indices.putIfAbsent(_PlanarPointKey(vertex.x, vertex.y), (int)i);
+        indices.putIfAbsent(_PlanarPointKey(vertex.x(), vertex.y()), (int)i);
     }
     const long firstConstraintVertex = result.getVertexCount();
     result.setConstraintCounts(constraints.getSegmentCount(), constraints.getPointCount());
@@ -41,7 +41,7 @@ int
 _TriangulationBuilder::indexOf(const Vector2Dd& position)
 {
     const int nextIndex = (int)result.getVertexCount();
-    const int index = indices.putIfAbsent(_PlanarPointKey(position.x, position.y), nextIndex);
+    const int index = indices.putIfAbsent(_PlanarPointKey(position.x(), position.y()), nextIndex);
     if (index == nextIndex) {
         result.addVertex(position);
     }
@@ -80,18 +80,18 @@ _TriangulationBuilder::isOnPiece(const Vector2Dd& point, const _ConstraintPiece&
     if (point == start || point == end) {
         return TRUE;
     }
-    const double dx = end.x - start.x;
-    const double dy = end.y - start.y;
+    const double dx = end.x() - start.x();
+    const double dy = end.y() - start.y();
     const double length = Math::sqrt(dx * dx + dy * dy);
     if (length == 0.0) {
         return FALSE;
     }
     const double magnitude = Math::max(
-        Math::max(Math::abs(start.x), Math::abs(start.y)),
-        Math::max(Math::abs(end.x), Math::abs(end.y)));
+        Math::max(Math::abs(start.x()), Math::abs(start.y())),
+        Math::max(Math::abs(end.x()), Math::abs(end.y())));
     const double tolerance = PIECE_TOLERANCE * (length + magnitude);
-    const double px = point.x - start.x;
-    const double py = point.y - start.y;
+    const double px = point.x() - start.x();
+    const double py = point.y() - start.y();
     const double along = (px * dx + py * dy) / length;
     const double across = (dx * py - dy * px) / length;
     return Math::abs(across) <= tolerance && along >= -tolerance && along <= length + tolerance;

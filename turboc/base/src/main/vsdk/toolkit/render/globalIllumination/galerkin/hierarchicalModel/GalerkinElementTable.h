@@ -75,37 +75,86 @@ class GalerkinElementTable {
         ArrayList<int> firstRegularChild;
         // The cells of the columns (data() of the lists, which never grow);
         // the color columns hold ColorRgb objects built over their doubles
-        ColorRgb *radianceCells;
-        ColorRgb *receivedRadianceCells;
-        ColorRgb *unShotRadianceCells;
-        ColorRgb *selfEmittedRadianceCells;
-        ColorRgb *diffuseReflectanceCells;
-        double *areaCells;
-        double *minimumAreaCells;
-        double *blockerSizeCells;
-        double *potentialCells;
-        double *receivedPotentialCells;
-        double *unShotPotentialCells;
-        double *directPotentialCells;
-        char *flagsCells;
-        char *basisSizeCells;
-        char *basisUsedCells;
-        char *childNumberCells;
-        char *hasUnShotRadianceCells;
-        int *numberOfPatchesCells;
-        int *parentCells;
-        int *firstRegularChildCells;
+        /// BORROW: cells of the column list `radiance` of this chunk, which owns them; never
+        /// deleted here.
+        ColorRgb *radianceCellsRef;
+        /// BORROW: cells of the column list `receivedRadiance` of this chunk, which owns them;
+        /// never deleted here.
+        ColorRgb *receivedRadianceCellsRef;
+        /// BORROW: cells of the column list `unShotRadiance` of this chunk, which owns them; never
+        /// deleted here; null until a row asks for it.
+        ColorRgb *unShotRadianceCellsRef;
+        /// BORROW: cells of the column list `selfEmittedRadiance` of this chunk, which owns them;
+        /// never deleted here.
+        ColorRgb *selfEmittedRadianceCellsRef;
+        /// BORROW: cells of the column list `diffuseReflectance` of this chunk, which owns them;
+        /// never deleted here.
+        ColorRgb *diffuseReflectanceCellsRef;
+        /// BORROW: cells of the column list `area` of this chunk, which owns them; never deleted
+        /// here.
+        double *areaCellsRef;
+        /// BORROW: cells of the column list `minimumArea` of this chunk, which owns them; never
+        /// deleted here.
+        double *minimumAreaCellsRef;
+        /// BORROW: cells of the column list `blockerSize` of this chunk, which owns them; never
+        /// deleted here.
+        double *blockerSizeCellsRef;
+        /// BORROW: cells of the column list `potential` of this chunk, which owns them; never
+        /// deleted here.
+        double *potentialCellsRef;
+        /// BORROW: cells of the column list `receivedPotential` of this chunk, which owns them;
+        /// never deleted here.
+        double *receivedPotentialCellsRef;
+        /// BORROW: cells of the column list `unShotPotential` of this chunk, which owns them; never
+        /// deleted here.
+        double *unShotPotentialCellsRef;
+        /// BORROW: cells of the column list `directPotential` of this chunk, which owns them; never
+        /// deleted here.
+        double *directPotentialCellsRef;
+        /// BORROW: cells of the column list `flags` of this chunk, which owns them; never deleted
+        /// here.
+        char *flagsCellsRef;
+        /// BORROW: cells of the column list `basisSize` of this chunk, which owns them; never
+        /// deleted here.
+        char *basisSizeCellsRef;
+        /// BORROW: cells of the column list `basisUsed` of this chunk, which owns them; never
+        /// deleted here.
+        char *basisUsedCellsRef;
+        /// BORROW: cells of the column list `childNumber` of this chunk, which owns them; never
+        /// deleted here.
+        char *childNumberCellsRef;
+        /// BORROW: cells of the column list `hasUnShotRadiance` of this chunk, which owns them;
+        /// never deleted here.
+        char *hasUnShotRadianceCellsRef;
+        /// BORROW: cells of the column list `numberOfPatches` of this chunk, which owns them; never
+        /// deleted here.
+        int *numberOfPatchesCellsRef;
+        /// BORROW: cells of the column list `parent` of this chunk, which owns them; never deleted
+        /// here.
+        int *parentCellsRef;
+        /// BORROW: cells of the column list `firstRegularChild` of this chunk, which owns them;
+        /// never deleted here.
+        int *firstRegularChildCellsRef;
+        /// OWN: array deleted in `GalerkinElementTable::~GalerkinElementTable`; the elements it
+        /// points to belong to the solver.
         GalerkinElement **handleCells;
 };
 
+    /// BORROW (return): element of `chunks`; never deleted by the caller.
     Chunk *chunk(int number) const;
 
+    /// BORROW (return): cells of the given column list, which owns them; never deleted by the
+    /// caller.
     ColorRgb *allocateColors(ArrayList<double> &column, long int count);
+    /// OWN (return): new object; the caller deletes it.
     Chunk *newChunk();
     void clearRow(int number);
 
     const int coefficientsPerElement;
-    ArrayAllocator *allocator;
+    /// BORROW: shared allocator (`HeapArrayAllocator::getInstance`); outlives this table; never
+    /// deleted here.
+    ArrayAllocator *allocatorRef;
+    /// OWN: deleted in `GalerkinElementTable::~GalerkinElementTable`.
     Chunk **chunks;
     int rowCount;
     int numberOfLiveElements;
@@ -129,7 +178,9 @@ class GalerkinElementTable {
     static const int MAXIMUM_CHUNKS = 1 << 16;
 #endif
 
-    explicit GalerkinElementTable(int inCoefficientsPerElement, ArrayAllocator *inAllocator);
+    /// BORROW: `inAllocatorRef`: kept in attribute `allocatorRef` (see its owner); never deleted
+    /// here.
+    explicit GalerkinElementTable(int inCoefficientsPerElement, ArrayAllocator *inAllocatorRef);
     ~GalerkinElementTable();
 
     /**
@@ -139,12 +190,16 @@ class GalerkinElementTable {
     int reserve(int count);
 
     /** Binds the handle of a reserved row */
-    void attach(int number, GalerkinElement *element);
+    /// ARENA: `elementRef`: handle of the row; owned by its parent element or by the solver; never
+    /// deleted here.
+    void attach(int number, GalerkinElement *elementRef);
 
     /** Forgets the handle of the row (its number is not reused) */
     void release(int number);
 
     /** @return the handle of the number, or nullptr after release */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     GalerkinElement *getElement(int number) const;
 
     /** @return how many numbers were given */
@@ -156,9 +211,12 @@ class GalerkinElementTable {
     /** @return the number of radiance coefficients of every row */
     int getCoefficientsPerElement() const;
 
+    /// BORROW (return): attribute `radianceCellsRef`; never deleted by the caller.
     ColorRgb *getRadiance(int number) const;
+    /// BORROW (return): attribute `receivedRadianceCellsRef`; never deleted by the caller.
     ColorRgb *getReceivedRadiance(int number) const;
     /** @return the un-shot radiance of the row, or nullptr when it has none */
+    /// BORROW (return): attribute `unShotRadianceCellsRef`; never deleted by the caller.
     ColorRgb *getUnShotRadiance(int number) const;
     /**
     Gives (with cleared coefficients) or takes the un-shot radiance of the row;
@@ -222,181 +280,182 @@ GalerkinElementTable::getCoefficientsPerElement() const {
 
 inline ColorRgb *
 GalerkinElementTable::getRadiance(int number) const {
-    return chunk(number)->radianceCells + ((long int)(number & CHUNK_MASK)) * coefficientsPerElement;
+    return chunk(number)->radianceCellsRef + ((long int)(number & CHUNK_MASK)) * coefficientsPerElement;
 }
 
 inline ColorRgb *
 GalerkinElementTable::getReceivedRadiance(int number) const {
-    return chunk(number)->receivedRadianceCells + ((long int)(number & CHUNK_MASK)) * coefficientsPerElement;
+    return chunk(number)->receivedRadianceCellsRef + ((long int)(number & CHUNK_MASK)) * coefficientsPerElement;
 }
 
 inline ColorRgb *
 GalerkinElementTable::getUnShotRadiance(int number) const {
-    const Chunk *rowChunk = chunk(number);
-    if ( rowChunk->hasUnShotRadianceCells[number & CHUNK_MASK] == 0 ) {
+    /// BORROW: result of `GalerkinElementTable::chunk`; valid in this function; never deleted here.
+    const Chunk *rowChunkRef = chunk(number);
+    if ( rowChunkRef->hasUnShotRadianceCellsRef[number & CHUNK_MASK] == 0 ) {
         return NULL;
     }
-    return rowChunk->unShotRadianceCells + ((long int)(number & CHUNK_MASK)) * coefficientsPerElement;
+    return rowChunkRef->unShotRadianceCellsRef + ((long int)(number & CHUNK_MASK)) * coefficientsPerElement;
 }
 
 inline const ColorRgb &
 GalerkinElementTable::getEd(int number) const {
-    return chunk(number)->selfEmittedRadianceCells[number & CHUNK_MASK];
+    return chunk(number)->selfEmittedRadianceCellsRef[number & CHUNK_MASK];
 }
 
 inline void
 GalerkinElementTable::setEd(int number, const ColorRgb &value) {
-    chunk(number)->selfEmittedRadianceCells[number & CHUNK_MASK] = value;
+    chunk(number)->selfEmittedRadianceCellsRef[number & CHUNK_MASK] = value;
 }
 
 inline const ColorRgb &
 GalerkinElementTable::getRd(int number) const {
-    return chunk(number)->diffuseReflectanceCells[number & CHUNK_MASK];
+    return chunk(number)->diffuseReflectanceCellsRef[number & CHUNK_MASK];
 }
 
 inline void
 GalerkinElementTable::setRd(int number, const ColorRgb &value) {
-    chunk(number)->diffuseReflectanceCells[number & CHUNK_MASK] = value;
+    chunk(number)->diffuseReflectanceCellsRef[number & CHUNK_MASK] = value;
 }
 
 inline double
 GalerkinElementTable::getArea(int number) const {
-    return chunk(number)->areaCells[number & CHUNK_MASK];
+    return chunk(number)->areaCellsRef[number & CHUNK_MASK];
 }
 
 inline void
 GalerkinElementTable::setArea(int number, double value) {
-    chunk(number)->areaCells[number & CHUNK_MASK] = value;
+    chunk(number)->areaCellsRef[number & CHUNK_MASK] = value;
 }
 
 inline double
 GalerkinElementTable::getMinimumArea(int number) const {
-    return chunk(number)->minimumAreaCells[number & CHUNK_MASK];
+    return chunk(number)->minimumAreaCellsRef[number & CHUNK_MASK];
 }
 
 inline void
 GalerkinElementTable::setMinimumArea(int number, double value) {
-    chunk(number)->minimumAreaCells[number & CHUNK_MASK] = value;
+    chunk(number)->minimumAreaCellsRef[number & CHUNK_MASK] = value;
 }
 
 inline double
 GalerkinElementTable::getBlockerSize(int number) const {
-    return chunk(number)->blockerSizeCells[number & CHUNK_MASK];
+    return chunk(number)->blockerSizeCellsRef[number & CHUNK_MASK];
 }
 
 inline void
 GalerkinElementTable::setBlockerSize(int number, double value) {
-    chunk(number)->blockerSizeCells[number & CHUNK_MASK] = value;
+    chunk(number)->blockerSizeCellsRef[number & CHUNK_MASK] = value;
 }
 
 inline double
 GalerkinElementTable::getPotential(int number) const {
-    return chunk(number)->potentialCells[number & CHUNK_MASK];
+    return chunk(number)->potentialCellsRef[number & CHUNK_MASK];
 }
 
 inline void
 GalerkinElementTable::setPotential(int number, double value) {
-    chunk(number)->potentialCells[number & CHUNK_MASK] = value;
+    chunk(number)->potentialCellsRef[number & CHUNK_MASK] = value;
 }
 
 inline double
 GalerkinElementTable::getReceivedPotential(int number) const {
-    return chunk(number)->receivedPotentialCells[number & CHUNK_MASK];
+    return chunk(number)->receivedPotentialCellsRef[number & CHUNK_MASK];
 }
 
 inline void
 GalerkinElementTable::setReceivedPotential(int number, double value) {
-    chunk(number)->receivedPotentialCells[number & CHUNK_MASK] = value;
+    chunk(number)->receivedPotentialCellsRef[number & CHUNK_MASK] = value;
 }
 
 inline double
 GalerkinElementTable::getUnShotPotential(int number) const {
-    return chunk(number)->unShotPotentialCells[number & CHUNK_MASK];
+    return chunk(number)->unShotPotentialCellsRef[number & CHUNK_MASK];
 }
 
 inline void
 GalerkinElementTable::setUnShotPotential(int number, double value) {
-    chunk(number)->unShotPotentialCells[number & CHUNK_MASK] = value;
+    chunk(number)->unShotPotentialCellsRef[number & CHUNK_MASK] = value;
 }
 
 inline double
 GalerkinElementTable::getDirectPotential(int number) const {
-    return chunk(number)->directPotentialCells[number & CHUNK_MASK];
+    return chunk(number)->directPotentialCellsRef[number & CHUNK_MASK];
 }
 
 inline void
 GalerkinElementTable::setDirectPotential(int number, double value) {
-    chunk(number)->directPotentialCells[number & CHUNK_MASK] = value;
+    chunk(number)->directPotentialCellsRef[number & CHUNK_MASK] = value;
 }
 
 inline unsigned char
 GalerkinElementTable::getFlags(int number) const {
-    return ((unsigned char)(chunk(number)->flagsCells[number & CHUNK_MASK]));
+    return ((unsigned char)(chunk(number)->flagsCellsRef[number & CHUNK_MASK]));
 }
 
 inline void
 GalerkinElementTable::setFlags(int number, unsigned char value) {
-    chunk(number)->flagsCells[number & CHUNK_MASK] = ((char)(value));
+    chunk(number)->flagsCellsRef[number & CHUNK_MASK] = ((char)(value));
 }
 
 inline char
 GalerkinElementTable::getBasisSize(int number) const {
-    return chunk(number)->basisSizeCells[number & CHUNK_MASK];
+    return chunk(number)->basisSizeCellsRef[number & CHUNK_MASK];
 }
 
 inline void
 GalerkinElementTable::setBasisSize(int number, char value) {
-    chunk(number)->basisSizeCells[number & CHUNK_MASK] = value;
+    chunk(number)->basisSizeCellsRef[number & CHUNK_MASK] = value;
 }
 
 inline char
 GalerkinElementTable::getBasisUsed(int number) const {
-    return chunk(number)->basisUsedCells[number & CHUNK_MASK];
+    return chunk(number)->basisUsedCellsRef[number & CHUNK_MASK];
 }
 
 inline void
 GalerkinElementTable::setBasisUsed(int number, char value) {
-    chunk(number)->basisUsedCells[number & CHUNK_MASK] = value;
+    chunk(number)->basisUsedCellsRef[number & CHUNK_MASK] = value;
 }
 
 inline int
 GalerkinElementTable::getChildNumber(int number) const {
-    return ((signed char)(chunk(number)->childNumberCells[number & CHUNK_MASK]));
+    return ((signed char)(chunk(number)->childNumberCellsRef[number & CHUNK_MASK]));
 }
 
 inline void
 GalerkinElementTable::setChildNumber(int number, int value) {
-    chunk(number)->childNumberCells[number & CHUNK_MASK] = ((char)(value));
+    chunk(number)->childNumberCellsRef[number & CHUNK_MASK] = ((char)(value));
 }
 
 inline int
 GalerkinElementTable::getNumberOfPatches(int number) const {
-    return chunk(number)->numberOfPatchesCells[number & CHUNK_MASK];
+    return chunk(number)->numberOfPatchesCellsRef[number & CHUNK_MASK];
 }
 
 inline void
 GalerkinElementTable::setNumberOfPatches(int number, int value) {
-    chunk(number)->numberOfPatchesCells[number & CHUNK_MASK] = value;
+    chunk(number)->numberOfPatchesCellsRef[number & CHUNK_MASK] = value;
 }
 
 inline int
 GalerkinElementTable::getParent(int number) const {
-    return chunk(number)->parentCells[number & CHUNK_MASK];
+    return chunk(number)->parentCellsRef[number & CHUNK_MASK];
 }
 
 inline void
 GalerkinElementTable::setParent(int number, int value) {
-    chunk(number)->parentCells[number & CHUNK_MASK] = value;
+    chunk(number)->parentCellsRef[number & CHUNK_MASK] = value;
 }
 
 inline int
 GalerkinElementTable::getFirstRegularChild(int number) const {
-    return chunk(number)->firstRegularChildCells[number & CHUNK_MASK];
+    return chunk(number)->firstRegularChildCellsRef[number & CHUNK_MASK];
 }
 
 inline void
 GalerkinElementTable::setFirstRegularChild(int number, int value) {
-    chunk(number)->firstRegularChildCells[number & CHUNK_MASK] = value;
+    chunk(number)->firstRegularChildCellsRef[number & CHUNK_MASK] = value;
 }
 
 inline GalerkinElementTable::Chunk *

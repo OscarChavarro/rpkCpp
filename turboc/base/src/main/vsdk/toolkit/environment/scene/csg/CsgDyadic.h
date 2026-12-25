@@ -27,7 +27,8 @@ private:
     long exponent;
     int sign;
     BOOLEAN normalize();
-    static BOOLEAN shifted(const CsgDyadic& value, long exponent, unsigned short* result);
+    /// BORROW: `resultRef`: valid during the call; never deleted here.
+    static BOOLEAN shifted(const CsgDyadic& value, long exponent, unsigned short* resultRef);
 public:
     CsgDyadic();
     static BOOLEAN fromDouble(double value, CsgDyadic& result);

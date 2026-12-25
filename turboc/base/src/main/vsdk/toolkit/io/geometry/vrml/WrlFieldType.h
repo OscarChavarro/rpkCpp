@@ -41,12 +41,14 @@ for `SFImage` a variable list of integers.
 */
 class WrlFieldType {
   private:
+    /// BORROW: string constant; never deleted.
     static const char *const NAMES[];
     static const int COMPONENTS[];
     static const WrlFieldTypeId SINGLE_TYPES[];
 
   public:
     /// The name as the specification writes it ("SFVec3f"), or "unknown"
+    /// BORROW (return): string constant; never deleted.
     static const char *getName(WrlFieldTypeId type);
 
     /// The type of a name, or `WRL_UNKNOWN_FIELD_TYPE`

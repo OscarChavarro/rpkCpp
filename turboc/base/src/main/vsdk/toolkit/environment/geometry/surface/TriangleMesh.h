@@ -37,51 +37,77 @@ private:
     ArrayList<int> triangleIndexes;
     ArrayList<double> triangleNormals;
 
+    /// The materials that `materialRanges` index.
+    /// BORROW: materials of the caller, of `ownedMaterials` or of
+    /// `TriangleMeshGroup::ownedMaterials`; never deleted through this list.
     ArrayList<SimpleMaterial*> materials;
+    /// The materials this mesh deletes, each one once (see `setOwnsMaterials`); a copy of the mesh
+    /// does not own them.
+    /// OWN: elements deleted in `TriangleMesh::deleteOwnedMaterials`.
+    ArrayList<SimpleMaterial*> ownedMaterials;
+    /// BORROW: images of the scene or of `TriangleMeshGroup::ownedTextures`; never deleted by this
+    /// mesh.
     ArrayList<Image*> textures;
 
     ArrayList< ArrayList<int> > textureRanges;
     ArrayList< ArrayList<int> > materialRanges;
 
-    BOOLEAN ownsMaterials;
     // Optional ray acceleration structure, see prepareAccelerationStructure
     TriangleAccelerationStructureSlot accelerationStructure;
     // Allocates the vertex and triangle arrays and, through the structures
     // built by prepareAccelerationStructure, their arrays (not owned)
-    ArrayAllocator *arrayAllocator;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this
+    /// object; never deleted here.
+    ArrayAllocator *arrayAllocatorRef;
 
-    void interpolateTriangleData(int triangleIndex, double u, double v, RayHit* outHit, const Vector3Dd& rayDirection) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    void interpolateTriangleData(int triangleIndex, double u, double v, RayHit* outHitRef, const Vector3Dd& rayDirection) const;
     Vector3Dd faceNormal(int triangleIndex) const;
-    BOOLEAN doIntersectionInternal(const Ray& inRay, RayHit* outHit, int* outTriangleIndex,
-        RayQueryWorkspace* workspace) const;
-    void fillTriangleHit(const Ray& inRay, int triangle, double t, double u, double v, RayHit* outHit) const;
+    /// BORROW: `outHitRef`, `outTriangleIndexRef`, `workspaceRef`: valid during the call; never
+    /// deleted here.
+    BOOLEAN doIntersectionInternal(const Ray& inRay, RayHit* outHitRef, int* outTriangleIndexRef,
+        RayQueryWorkspace* workspaceRef) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    void fillTriangleHit(const Ray& inRay, int triangle, double t, double u, double v, RayHit* outHitRef) const;
     BOOLEAN getTrianglePoints(int index, Vector3Dd& p0, Vector3Dd& p1, Vector3Dd& p2) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     void fillTypedDetail(const Ray& ray, double t, int face, double u, double v,
         const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p2,
-        BOOLEAN normalReversed, RayHit* hit) const;
+        BOOLEAN normalReversed, RayHit* hitRef) const;
 
+    /// OWN (return): new object; the caller deletes it.
     double* calculateMinMaxPositions() const;
 
     void compactVertexArray(ArrayList<double>& values, int size, const ArrayList<BOOLEAN>& used, int n);
+    /// Deletes the owned materials that `keptRef` does not list; null deletes all of them
+    /// BORROW: `keptRef`: valid during the call; never deleted here.
+    void deleteOwnedMaterials(const ArrayList<SimpleMaterial*>* keptRef);
     static void moveRanges(ArrayList< ArrayList<int> >& ranges, const ArrayList<int>& triangleMap);
     void appendCutVertices(ArrayList<double>& values, int size, int n, const ArrayList<int>& cutEdges,
                            const ArrayList<double>& cutParameters);
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     TriangleMesh();
     TriangleMesh(const TriangleMesh& other);
+    /** As the copy constructor, this mesh borrows the materials of `other` */
+    TriangleMesh& operator=(const TriangleMesh& other);
     ~TriangleMesh();
 
+    /// OWN (return): new object; the caller deletes it.
     TriangleMesh* clone() const;
     // Mathematical copy; scene-owned materials and textures are not copied.
+    /// OWN (return): new object; the caller deletes it.
     virtual Geometry* copyGeometry() const;
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* hit, RayBoundary* boundary = NULL) const;
+        RayHit* hitRef, RayBoundary* boundaryRef = NULL) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-        RayHit* hit) const;
+        RayHit* hitRef) const;
     virtual RayCrossingSupport::Value emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const;
 
@@ -110,7 +136,17 @@ public:
     void setTriangles(const ArrayList<Triangle>& triangles);
 
     void setTextures(const ArrayList<Image*>& textures);
+    /**
+    Replaces the materials; the new ones are borrowed. Owned materials that
+    are not in the new list are deleted.
+    */
+    /// BORROW: elements of `materials`: must outlive this mesh, unless `setOwnsMaterials(true)`
+    /// gives them to it.
     void setMaterials(const ArrayList<SimpleMaterial*>& materials);
+    /**
+    @param owns TRUE gives the current materials to this mesh, which deletes
+    them; FALSE gives the owned ones back to the caller
+    */
     void setOwnsMaterials(BOOLEAN owns);
 
     void setVertexAt(int i, const Vertex& vertex);
@@ -135,8 +171,10 @@ public:
 
     ArrayList<SimpleMaterial*>& getMaterials();
     ArrayList<Image*>& getTextures();
+    /// BORROW (return): element of `textures`; never deleted by the caller.
     Image* getTextureAt(int index) const;
-    void setTextureAt(int index, Image* image);
+    /// BORROW: `imageRef`: image of the caller; must outlive this mesh; never deleted here.
+    void setTextureAt(int index, Image* imageRef);
 
     ArrayList< ArrayList<int> >& getTextureRanges();
     ArrayList<int> getTextureRangeAt(int spanRange) const;
@@ -152,6 +190,7 @@ public:
     */
     int getMaterialIndexOfTriangle(int triangleIndex) const;
     /** @return the texture of a triangle, by the texture ranges, or null */
+    /// BORROW (return): element of `textures`; never deleted by the caller.
     Image* getTextureOfTriangle(int triangleIndex) const;
 
     void calculateNormals();
@@ -182,8 +221,11 @@ public:
     arrays: set the allocator before preparing the mesh. Vertex selections are
     not numeric arrays, and stay where they are.
     */
-    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner); never
+    /// deleted here.
+    void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef);
     /** @return the allocator of the mesh, `HeapArrayAllocator` by default */
+    /// BORROW (return): attribute `arrayAllocatorRef`; never deleted by the caller.
     ArrayAllocator *getArrayAllocator() const;
     /**
     Bytes of the mesh: its vertex and triangle arrays and its acceleration
@@ -197,24 +239,37 @@ public:
     normals evaluated per hit), and its queries never complete it. */
     BOOLEAN isPrepared() const;
     /** Current structure, null when the brute force loop is used */
+    /// BORROW (return): result of `TriangleAccelerationStructureSlot::get`; never deleted by the
+    /// caller.
     const TriangleAccelerationStructure* getAccelerationStructure() const;
     /** When a structure built for the current sizes exists: writes what
     `getMinMax` would return, without walking the vertices, and returns
     true */
-    BOOLEAN getPreparedMinMax(double* outMinMax) const;
+    /// BORROW: `outMinMaxRef`: valid during the call; never deleted here.
+    BOOLEAN getPreparedMinMax(double* outMinMaxRef) const;
 
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOut_Ray) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit,
-        RayQueryWorkspace* workspace) const;
-    BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit, int* outTriangleIndex,
-        RayQueryWorkspace* workspace) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    /// BORROW: `workspaceRef`: kept in attribute `workspaceRef` (see its owner); never deleted
+    /// here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef,
+        RayQueryWorkspace* workspaceRef) const;
+    /// BORROW: `outHitRef`, `outTriangleIndexRef`, `workspaceRef`: valid during the call; never
+    /// deleted here.
+    BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef, int* outTriangleIndexRef,
+        RayQueryWorkspace* workspaceRef) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const;
 
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance);
     virtual void getBounds(GeometryBounds& result) const;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 
+    /// OWN (return): new object; the caller deletes it.
     TriangleMeshGroup* exportToTriangleMeshGroup();
 
     void compact();

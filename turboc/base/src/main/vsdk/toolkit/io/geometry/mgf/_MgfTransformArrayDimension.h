@@ -28,6 +28,8 @@ class _MgfTransformArrayDimension {
     // Writes the counter into its text
     void updateCounterText();
 
+    /// BORROW (return): character array inside this object; valid while it lives; never deleted by
+    /// the caller.
     const char *getCounterText() const;
 };
 

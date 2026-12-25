@@ -39,7 +39,7 @@ export class BsdfSampler extends SurfaceSampler {
         thisShadingPoint,
         thisNode.inBsdf,
         thisNode.outBsdf,
-        thisNode.inDirF,
+        thisNode.getInDirF(),
         doRR,
         flags,
         x1,
@@ -52,39 +52,39 @@ export class BsdfSampler extends SurfaceSampler {
       return false;
     }
 
-    newNode.accumulatedRussianRouletteFactors = thisNode.accumulatedRussianRouletteFactors;
+    newNode.setAccumulatedRussianRouletteFactors(thisNode.getAccumulatedRussianRouletteFactors());
     if (doRR) {
       let albedo = new ColorRgbMutable();
       albedo.clear();
       if (thisNode.useBsdf !== null && shadingPointOk[0]) {
         albedo = new ColorRgbMutable(thisNode.useBsdf.scatteredPower(flags, null));
       }
-      newNode.accumulatedRussianRouletteFactors *= albedo.average();
+      newNode.setAccumulatedRussianRouletteFactors(newNode.getAccumulatedRussianRouletteFactors() * albedo.average());
     }
 
     SurfaceSampler.DetermineRayType(thisNode, newNode, dir);
 
     if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0]!, epsilon)) {
-      thisNode.rayType = PathRayType.STOPS;
+      thisNode.setRayType(PathRayType.STOPS);
       return false;
     }
 
-    thisNode.bsdfEval = this.DoBsdfEval(
+    thisNode.setBsdfEval(this.DoBsdfEval(
       thisNode.useBsdf,
       thisNode.hit,
       thisNode.inBsdf,
       thisNode.outBsdf,
-      thisNode.inDirF,
-      newNode.inDirT,
+      thisNode.getInDirF(),
+      newNode.getInDirT(),
       flags,
       thisNode.bsdfComp, epsilon
-    );
+    ));
 
-    thisNode.usedComponents = flags;
-    newNode.accUsedComponents = thisNode.accUsedComponents | thisNode.usedComponents;
+    thisNode.setUsedComponents(flags);
+    newNode.setAccUsedComponents(thisNode.getAccUsedComponents() | thisNode.getUsedComponents());
 
     if (this.computeFromNextPdf && prevNode !== null) {
-      const cosI = thisNode.normal.dotProduct(thisNode.inDirF);
+      const cosI = thisNode.getNormal().dotProduct(thisNode.getInDirF());
       const pdfDirI = [0.0];
       const pdfRR = [0.0];
 
@@ -93,16 +93,16 @@ export class BsdfSampler extends SurfaceSampler {
           thisShadingPoint,
           thisNode.outBsdf,
           thisNode.inBsdf,
-          newNode.inDirT,
-          thisNode.inDirF,
+          newNode.getInDirT(),
+          thisNode.getInDirF(),
           flags,
           pdfDirI,
           pdfRR
         );
       }
 
-      prevNode.rrPdfFromNext = pdfRR[0]!;
-      prevNode.pdfFromNext = thisNode.previousAreaDensity(pdfDirI[0]!, cosI);
+      prevNode.setRrPdfFromNext(pdfRR[0]!);
+      prevNode.setPdfFromNext(thisNode.previousAreaDensity(pdfDirI[0]!, cosI));
     }
 
     return true;
@@ -140,7 +140,7 @@ export class BsdfSampler extends SurfaceSampler {
         thisShadingPoint,
         thisNode.inBsdf,
         thisNode.outBsdf,
-        thisNode.inDirF,
+        thisNode.getInDirF(),
         outDir,
         flags,
         pdfDir,
@@ -148,7 +148,7 @@ export class BsdfSampler extends SurfaceSampler {
       );
     }
 
-    const cosA = -outDir.dotProduct(newNode.normal);
+    const cosA = -outDir.dotProduct(newNode.getNormal());
 
     outPdf[0] = PathVertex.areaDensity(pdfDir[0]!, cosA, dist2);
 
@@ -185,14 +185,14 @@ export class BsdfSampler extends SurfaceSampler {
         thisNode.outBsdf,
         thisNode.inBsdf,
         outDir,
-        thisNode.inDirF,
+        thisNode.getInDirF(),
         flags,
         pdfDir,
         outPdfRR
       );
     }
 
-    const cosB = thisNode.inDirF.dotProduct(thisNode.normal);
+    const cosB = thisNode.getInDirF().dotProduct(thisNode.getNormal());
 
     outPdf[0] = thisNode.previousAreaDensity(pdfDir[0]!, cosB);
 

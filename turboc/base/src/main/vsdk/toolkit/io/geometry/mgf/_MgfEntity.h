@@ -42,6 +42,7 @@ class _MgfEntity {
     };
 
   private:
+    /// BORROW: string constant; never deleted.
     static const char *const NAMES[TOTAL_NUMBER_OF_ENTITIES];
 
   public:

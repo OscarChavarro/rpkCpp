@@ -19,10 +19,10 @@ The low word of low * constantLow comes from four products of 16 bit pieces
 low * constantHigh and high * constantLow, all modulo 2^32
 */
 void
-SplitMix64Sequence::multiply(unsigned long *high, unsigned long *low,
+SplitMix64Sequence::multiply(unsigned long *highRef, unsigned long *lowRef,
     unsigned long constantHigh, unsigned long constantLow) {
-    const unsigned long a0 = *low & 0xFFFFUL;
-    const unsigned long a1 = (*low >> 16) & 0xFFFFUL;
+    const unsigned long a0 = *lowRef & 0xFFFFUL;
+    const unsigned long a1 = (*lowRef >> 16) & 0xFFFFUL;
     const unsigned long b0 = constantLow & 0xFFFFUL;
     const unsigned long b1 = (constantLow >> 16) & 0xFFFFUL;
     const unsigned long p00 = a0 * b0;
@@ -32,9 +32,9 @@ SplitMix64Sequence::multiply(unsigned long *high, unsigned long *low,
     const unsigned long middle = (p00 >> 16) + (p01 & 0xFFFFUL) + (p10 & 0xFFFFUL);
     const unsigned long productLow = (((middle & 0xFFFFUL) << 16) | (p00 & 0xFFFFUL)) & 0xFFFFFFFFUL;
     const unsigned long productHigh = (p11 + (p01 >> 16) + (p10 >> 16) + (middle >> 16)) & 0xFFFFFFFFUL;
-    *high = (productHigh + ((*low * constantHigh) & 0xFFFFFFFFUL) +
-        ((*high * constantLow) & 0xFFFFFFFFUL)) & 0xFFFFFFFFUL;
-    *low = productLow;
+    *highRef = (productHigh + ((*lowRef * constantHigh) & 0xFFFFFFFFUL) +
+        ((*highRef * constantLow) & 0xFFFFFFFFUL)) & 0xFFFFFFFFUL;
+    *lowRef = productLow;
 }
 
 /**

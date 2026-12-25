@@ -16,22 +16,22 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_TriangulationDsCirculators2.h"
 
 _TriangulationDsFaceCirculator2 ::
-_TriangulationDsFaceCirculator2(VertexHandle v, FaceHandle f)
-  : center(v), pos(f)
+_TriangulationDsFaceCirculator2(VertexHandle vRef, FaceHandle fRef)
+  : centerRef(vRef), posRef(fRef)
 {
-  if (center == NULL) pos = NULL;
-  else if ( pos == NULL) pos = v->face();
+  if (centerRef == NULL) posRef = NULL;
+  else if ( posRef == NULL) posRef = vRef->face();
 
-  if (pos == NULL|| pos->dimension() < 2) {
-    center = NULL ; pos = NULL; return;}
+  if (posRef == NULL|| posRef->dimension() < 2) {
+    centerRef = NULL ; posRef = NULL; return;}
 }
 
 _TriangulationDsFaceCirculator2&
 _TriangulationDsFaceCirculator2 ::
 operator++()
 {
-  int i = pos->index(center);
-  pos = pos->neighbor(ccw(i));
+  int i = posRef->index(centerRef);
+  posRef = posRef->neighbor(ccw(i));
   return *this;
 }
 
@@ -48,8 +48,8 @@ _TriangulationDsFaceCirculator2&
 _TriangulationDsFaceCirculator2 ::
 operator--()
 {
-   int i = pos->index(center);
-   pos = pos->neighbor(cw(i));
+   int i = posRef->index(centerRef);
+   posRef = posRef->neighbor(cw(i));
    return *this;
 }
 
@@ -66,7 +66,7 @@ BOOLEAN
 _TriangulationDsFaceCirculator2 ::
 operator==(const FaceCirculator &fc) const
 {
-  return (center == fc.center) &&  (pos == fc.pos);
+  return (centerRef == fc.centerRef) &&  (posRef == fc.posRef);
 }
 
 BOOLEAN
@@ -80,20 +80,20 @@ BOOLEAN
 _TriangulationDsFaceCirculator2 ::
 isEmpty() const
 {
-return (center == NULL ||  pos == NULL );
+return (centerRef == NULL ||  posRef == NULL );
 }
 
 _TriangulationDsEdgeCirculator2 ::
-_TriangulationDsEdgeCirculator2(VertexHandle v, FaceHandle f)
-    : edgeIndex(0), center(v), pos(f)
+_TriangulationDsEdgeCirculator2(VertexHandle vRef, FaceHandle fRef)
+    : edgeIndex(0), centerRef(vRef), posRef(fRef)
 {
-  if (center == NULL) { pos = NULL;}
-  else if (pos== NULL) {pos = v->face();}
+  if (centerRef == NULL) { posRef = NULL;}
+  else if (posRef== NULL) {posRef = vRef->face();}
 
-  if (pos == NULL || pos->dimension() < 1){
-    edgeIndex = 0; center = NULL; pos = NULL;return;}
-  int i = pos->index(center);
-  if (pos->dimension() == 2) {edgeIndex = ccw(i);}
+  if (posRef == NULL || posRef->dimension() < 1){
+    edgeIndex = 0; centerRef = NULL; posRef = NULL;return;}
+  int i = posRef->index(centerRef);
+  if (posRef->dimension() == 2) {edgeIndex = ccw(i);}
   else {edgeIndex = 2;}
   return;
 }
@@ -102,14 +102,14 @@ _TriangulationDsEdgeCirculator2&
 _TriangulationDsEdgeCirculator2 ::
 operator++()
 {
-  int i = pos->index(center);
-  if (pos->dimension() == 1) {
-    pos = pos->neighbor(i == 0 ? 1 : 0);
+  int i = posRef->index(centerRef);
+  if (posRef->dimension() == 1) {
+    posRef = posRef->neighbor(i == 0 ? 1 : 0);
     return *this;
   }
   else{
-    pos = pos->neighbor(ccw(i));
-    i = pos->index(center);
+    posRef = posRef->neighbor(ccw(i));
+    i = posRef->index(centerRef);
     edgeIndex = ccw(i);
   }
   return *this;
@@ -128,7 +128,7 @@ BOOLEAN
 _TriangulationDsEdgeCirculator2 ::
 operator==(const EdgeCirculator &vc) const
 {
-  return (center == vc.center) &&  (edgeIndex == vc.edgeIndex) && (pos == vc.pos);
+  return (centerRef == vc.centerRef) &&  (edgeIndex == vc.edgeIndex) && (posRef == vc.posRef);
 }
 
 BOOLEAN
@@ -142,5 +142,5 @@ BOOLEAN
 _TriangulationDsEdgeCirculator2 ::
 isEmpty() const
 {
-  return (center == NULL || pos == NULL);
+  return (centerRef == NULL || posRef == NULL);
 }

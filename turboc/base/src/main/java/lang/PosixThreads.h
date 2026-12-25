@@ -49,12 +49,14 @@ inline int vitralNoThreadsMutexInit(VitralNoThreadsMutex *,
     const VitralNoThreadsMutexAttributes *) { return 0; }
 inline int vitralNoThreadsMutexOperation(VitralNoThreadsMutex *)
     { return 0; }
+/// BORROW: `attributesRef`: valid during the call; never deleted here.
 inline int vitralNoThreadsMutexAttributesInit(
-    VitralNoThreadsMutexAttributes *attributes)
-    { attributes->type = 0; return 0; }
+    VitralNoThreadsMutexAttributes *attributesRef)
+    { attributesRef->type = 0; return 0; }
+/// BORROW: `attributesRef`: valid during the call; never deleted here.
 inline int vitralNoThreadsMutexAttributesSetType(
-    VitralNoThreadsMutexAttributes *attributes, int type)
-    { attributes->type = type; return 0; }
+    VitralNoThreadsMutexAttributes *attributesRef, int type)
+    { attributesRef->type = type; return 0; }
 inline int vitralNoThreadsMutexAttributesDestroy(
     VitralNoThreadsMutexAttributes *) { return 0; }
 inline int vitralNoThreadsConditionInit(VitralNoThreadsCondition *,

@@ -14,6 +14,7 @@
 #include "vsdk/toolkit/io/wrapper/StreamOpenMode.h"
 
 // Extension, program that reads and program that writes
+/// BORROW: string constants; never deleted.
 static const char *const COMPRESSORS[][3] = {
     {".gz", "gunzip", "gzip"},
     {".Z", "uncompress", "compress"},
@@ -22,52 +23,59 @@ static const char *const COMPRESSORS[][3] = {
 };
 static const int NUMBER_OF_COMPRESSORS = 4;
 
+/// BORROW: `isPipeRef`: valid during the call; never deleted here.
 static void
-setPipeFlag(int *isPipe, BOOLEAN pipe) {
-    if ( isPipe != NULL ) {
+setPipeFlag(int *isPipeRef, BOOLEAN pipe) {
+    if ( isPipeRef != NULL ) {
         if ( pipe ) {
-            *isPipe = 1;
+            *isPipeRef = 1;
         } else {
-            *isPipe = 0;
+            *isPipeRef = 0;
         }
     }
 }
 
+/// BORROW: `fileNameRef`, `actionRef`: valid during the call; never deleted here.
 static void
-reportOpenFailure(const char *fileName, const char *action) {
+reportOpenFailure(const char *fileNameRef, const char *actionRef) {
     // C++ port note: String::format of the cpp port, through snprintf (the
     // same formatting)
-    const int messageLength = ((int)(strlen(fileName))) + 40;
+    const int messageLength = ((int)(strlen(fileNameRef))) + 40;
+    /// OWN: deleted in this function.
     char *message = new char[messageLength];
-    snprintf(message, messageLength, "Can't open file '%s' for %s", fileName, action);
+    snprintf(message, messageLength, "Can't open file '%s' for %s", fileNameRef, actionRef);
     Logger::reportMessage("FileUncompressWrapper", Logger::ERROR, "", String(message));
     delete[] message;
 }
 
+/// BORROW: `fileNameRef`: valid during the call; never deleted here.
 static BOOLEAN
-isInvalidFileName(const char *fileName) {
-    return (fileName == NULL || fileName[0] == '\0' ||
-        fileName[strlen(fileName) - 1] == '/') ? TRUE : FALSE;
+isInvalidFileName(const char *fileNameRef) {
+    return (fileNameRef == NULL || fileNameRef[0] == '\0' ||
+        fileNameRef[strlen(fileNameRef) - 1] == '/') ? TRUE : FALSE;
 }
 
+/// BORROW: `textRef`, `suffixRef`: valid during the call; never deleted here.
 static BOOLEAN
-endsWith(const char *text, const char *suffix) {
-    const size_t textLength = strlen(text);
-    const size_t suffixLength = strlen(suffix);
+endsWith(const char *textRef, const char *suffixRef) {
+    const size_t textLength = strlen(textRef);
+    const size_t suffixLength = strlen(suffixRef);
     return (suffixLength <= textLength &&
-        strcmp(text + textLength - suffixLength, suffix) == 0) ? TRUE : FALSE;
+        strcmp(textRef + textLength - suffixLength, suffixRef) == 0) ? TRUE : FALSE;
 }
 
 // The text as one word of a POSIX shell, between single quotes
+/// BORROW: `textRef`: valid during the call; never deleted here.
 static void
-appendShellQuoted(StringBuilder &command, const char *text) {
+appendShellQuoted(StringBuilder &command, const char *textRef) {
     command.append('\'');
-    const char *c;
-    for ( c = text; *c != '\0'; c++ ) {
-        if ( *c == '\'' ) {
+    /// BORROW: parameter `textRef`; valid in this function; never deleted here.
+    const char *cRef;
+    for ( cRef = textRef; *cRef != '\0'; cRef++ ) {
+        if ( *cRef == '\'' ) {
             command.append("'\\''");
         } else {
-            command.append(*c);
+            command.append(*cRef);
         }
     }
     command.append('\'');
@@ -75,15 +83,16 @@ appendShellQuoted(StringBuilder &command, const char *text) {
 
 // The shell command that reads or writes the file, if it is not opened
 // directly
+/// BORROW: `fileNameRef`: valid during the call; never deleted here.
 static BOOLEAN
-pipeCommand(const char *fileName, StreamOpenMode openMode, String &command) {
-    if ( fileName[0] == '|' ) {
-        command = String(fileName + 1);
+pipeCommand(const char *fileNameRef, StreamOpenMode openMode, String &command) {
+    if ( fileNameRef[0] == '|' ) {
+        command = String(fileNameRef + 1);
         return TRUE;
     }
     int i;
     for ( i = 0; i < NUMBER_OF_COMPRESSORS; i++ ) {
-        if ( endsWith(fileName, COMPRESSORS[i][0]) ) {
+        if ( endsWith(fileNameRef, COMPRESSORS[i][0]) ) {
             StringBuilder text;
             if ( openMode == StreamOpenMode::READ ) {
                 text.append(COMPRESSORS[i][1]);
@@ -92,7 +101,7 @@ pipeCommand(const char *fileName, StreamOpenMode openMode, String &command) {
                 text.append(COMPRESSORS[i][2]);
                 text.append(" > ");
             }
-            appendShellQuoted(text, fileName);
+            appendShellQuoted(text, fileNameRef);
             command = text.toString();
             return TRUE;
         }
@@ -100,8 +109,10 @@ pipeCommand(const char *fileName, StreamOpenMode openMode, String &command) {
     return FALSE;
 }
 
+/// OWN (return): new object; the caller deletes it.
 static InputStream *
 openPipeInputStream(const String &command) {
+    /// OWN: deleted in this function, returned to the caller.
     PipeInputStream *pipeStream = new PipeInputStream(command.c_str());
     if ( !pipeStream->isOpen() ) {
         delete pipeStream;
@@ -110,8 +121,10 @@ openPipeInputStream(const String &command) {
     return pipeStream;
 }
 
+/// OWN (return): new object; the caller deletes it.
 static OutputStream *
 openPipeOutputStream(const String &command) {
+    /// OWN: deleted in this function, returned to the caller.
     PipeOutputStream *pipeStream = new PipeOutputStream(command.c_str());
     if ( !pipeStream->isOpen() ) {
         delete pipeStream;
@@ -121,46 +134,49 @@ openPipeOutputStream(const String &command) {
 }
 
 InputStream *
-FileUncompressWrapper::openInputStreamCompressWrapper(const char *fileName, int *isPipe) {
-    setPipeFlag(isPipe, FALSE);
-    if ( isInvalidFileName(fileName) ) {
+FileUncompressWrapper::openInputStreamCompressWrapper(const char *fileNameRef, int *isPipeRef) {
+    setPipeFlag(isPipeRef, FALSE);
+    if ( isInvalidFileName(fileNameRef) ) {
         return NULL;
     }
 
     String command;
-    const BOOLEAN pipe = pipeCommand(fileName, StreamOpenMode::READ, command);
+    const BOOLEAN pipe = pipeCommand(fileNameRef, StreamOpenMode::READ, command);
+    /// OWN: returned to the caller.
     InputStream *stream = NULL;
     if ( pipe ) {
         stream = openPipeInputStream(command);
     } else {
-        File file(fileName);
+        File file(fileNameRef);
         if ( file.isFile() && file.canRead() ) {
-            stream = new FileInputStream(fileName);
+            stream = new FileInputStream(fileNameRef);
         }
     }
 
     if ( stream == NULL ) {
-        reportOpenFailure(fileName, "reading");
+        reportOpenFailure(fileNameRef, "reading");
         return NULL;
     }
-    setPipeFlag(isPipe, pipe);
+    setPipeFlag(isPipeRef, pipe);
     return stream;
 }
 
 OutputStream *
-FileUncompressWrapper::openOutputStreamCompressWrapper(const char *fileName, int *isPipe) {
-    setPipeFlag(isPipe, FALSE);
-    if ( isInvalidFileName(fileName) ) {
+FileUncompressWrapper::openOutputStreamCompressWrapper(const char *fileNameRef, int *isPipeRef) {
+    setPipeFlag(isPipeRef, FALSE);
+    if ( isInvalidFileName(fileNameRef) ) {
         return NULL;
     }
 
     String command;
-    const BOOLEAN pipe = pipeCommand(fileName, StreamOpenMode::WRITE, command);
+    const BOOLEAN pipe = pipeCommand(fileNameRef, StreamOpenMode::WRITE, command);
+    /// OWN: returned to the caller.
     OutputStream *stream = NULL;
     if ( pipe ) {
         stream = openPipeOutputStream(command);
-    } else if ( !File(fileName).isDirectory() ) {
-        FileOutputStream *file = new FileOutputStream(fileName);
+    } else if ( !File(fileNameRef).isDirectory() ) {
+        /// OWN: deleted in this function, returned to the caller.
+        FileOutputStream *file = new FileOutputStream(fileNameRef);
         if ( file->getFD().valid() ) {
             stream = file;
         } else {
@@ -169,10 +185,10 @@ FileUncompressWrapper::openOutputStreamCompressWrapper(const char *fileName, int
     }
 
     if ( stream == NULL ) {
-        reportOpenFailure(fileName, "writing");
+        reportOpenFailure(fileNameRef, "writing");
         return NULL;
     }
-    setPipeFlag(isPipe, pipe);
+    setPipeFlag(isPipeRef, pipe);
     return stream;
 }
 

@@ -17,9 +17,9 @@ WorkerPool::getNumberOfWorkers() const {
 }
 
 void
-WorkerPool::run(Task *task) {
+WorkerPool::run(Task *taskRef) {
     int worker;
     for ( worker = 0; worker < numberOfWorkers; worker++ ) {
-        task->work(worker);
+        taskRef->work(worker);
     }
 }

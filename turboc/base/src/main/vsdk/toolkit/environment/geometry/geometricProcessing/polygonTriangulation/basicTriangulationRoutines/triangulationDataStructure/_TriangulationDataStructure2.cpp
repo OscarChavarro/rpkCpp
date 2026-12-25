@@ -21,44 +21,50 @@ _TriangulationDataStructure2::
 starHole(const ArrayList<Edge>& boundary,
          const ArrayList<FaceHandle>& reusable)
 {
-  VertexHandle newv = createVertex();
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle newvRef = createVertex();
   long reused = 0;
 
-  FaceHandle fn = boundary.get(0).first;
-  int in = boundary.get(0).second;
-  fn->vertex(cw(in))->setFace(fn);
-  FaceHandle firstF =  resetOrCreateFace(fn, in , newv, reusable, reused);
-  FaceHandle previousF=firstF, nextF = firstF;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fnRef = boundary.get(0).getFirst();
+  int in = boundary.get(0).getSecond();
+  fnRef->vertex(cw(in))->setFace(fnRef);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle firstFRef =  resetOrCreateFace(fnRef, in , newvRef, reusable, reused);
+  /// ARENA: `previousFRef`, `nextFRef`: face of the `_CompactContainer` of the triangulation; valid
+  /// until it is erased.
+  FaceHandle previousFRef=firstFRef, nextFRef = firstFRef;
 
   for(long i = 1; i < boundary.size(); ++i) {
-    fn = boundary.get(i).first;
-    in = boundary.get(i).second;
-    fn->vertex(cw(in))->setFace(fn);
-    nextF = resetOrCreateFace(fn, in , newv, reusable, reused);
-    setAdjacency(nextF, 1, previousF, 0);
-    previousF=nextF;
+    fnRef = boundary.get(i).getFirst();
+    in = boundary.get(i).getSecond();
+    fnRef->vertex(cw(in))->setFace(fnRef);
+    nextFRef = resetOrCreateFace(fnRef, in , newvRef, reusable, reused);
+    setAdjacency(nextFRef, 1, previousFRef, 0);
+    previousFRef=nextFRef;
   }
 
-  setAdjacency(nextF, 0, firstF, 1);
-  newv->setFace(firstF);
-  return newv;
+  setAdjacency(nextFRef, 0, firstFRef, 1);
+  newvRef->setFace(firstFRef);
+  return newvRef;
 }
 
 _TriangulationDataStructure2::FaceHandle
 _TriangulationDataStructure2::
-resetOrCreateFace(FaceHandle fn,
+resetOrCreateFace(FaceHandle fnRef,
                   int in,
-                  VertexHandle v,
+                  VertexHandle vRef,
                   const ArrayList<FaceHandle>& reusable,
                   long& reused)
 {
-  if (reused == reusable.size()) return createFace(fn, in, v);
-  const FaceHandle f = reusable.get(reused);
+  if (reused == reusable.size()) return createFace(fnRef, in, vRef);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const FaceHandle fRef = reusable.get(reused);
   ++reused;
-  f->setVertices(fn->vertex(cw(in)), fn->vertex(ccw(in)), v);
-  f->setNeighbors((_DelaunayMeshFaceBase2 *)NULL,(_DelaunayMeshFaceBase2 *)NULL,fn);
-  fn->setNeighbor(in, f);
-  return f;
+  fRef->setVertices(fnRef->vertex(cw(in)), fnRef->vertex(ccw(in)), vRef);
+  fRef->setNeighbors((_DelaunayMeshFaceBase2 *)NULL,(_DelaunayMeshFaceBase2 *)NULL,fnRef);
+  fnRef->setNeighbor(in, fRef);
+  return fRef;
 }
 
 _TriangulationDataStructure2 ::
@@ -85,27 +91,29 @@ clear()
 //ACCESS FUNCTIONS
 BOOLEAN
 _TriangulationDataStructure2::
-isEdge(VertexHandle va, VertexHandle vb,
-       FaceHandle &fr,  int & i) const
+isEdge(VertexHandle vaRef, VertexHandle vbRef,
+       FaceHandle &frRef,  int & i) const
 // assume va is a vertex of t
 // returns true (false) if the line segment ab is (is not) an edge of t
 // if true is returned (fr,i) is the edge ab
 // with face fr on the right of a->b
 {
-  FaceHandle fc = va->face();
-  FaceHandle start = fc;
-  if (fc == NULL) return FALSE;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fcRef = vaRef->face();
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle startRef = fcRef;
+  if (fcRef == NULL) return FALSE;
   int inda, indb;
   do {
-    inda=fc->index(va);
+    inda=fcRef->index(vaRef);
     indb = (dimension() == 2 ? cw(inda) : 1-inda);
-    if(fc->vertex(indb) == vb) {
-      fr=fc;
+    if(fcRef->vertex(indb) == vbRef) {
+      frRef=fcRef;
       i = 3 - inda - indb; //works in dim 1 or 2
       return TRUE;
     }
-    fc=fc->neighbor(indb); //turns ccw around va
-  } while (fc != start);
+    fcRef=fcRef->neighbor(indb); //turns ccw around va
+  } while (fcRef != startRef);
   return FALSE;
 }
 
@@ -115,34 +123,39 @@ isEdge(VertexHandle va, VertexHandle vb,
  */
 void
 _TriangulationDataStructure2::
-flip(FaceHandle f, int i)
+flip(FaceHandle fRef, int i)
 {
-  FaceHandle n  = f->neighbor(i);
-  int ni = mirrorIndex(f,i); //ni = n->index(f);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle nRef  = fRef->neighbor(i);
+  int ni = mirrorIndex(fRef,i); //ni = n->index(f);
 
-  VertexHandle  vCw = f->vertex(cw(i));
-  VertexHandle  vCcw = f->vertex(ccw(i));
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle  vCwRef = fRef->vertex(cw(i));
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle  vCcwRef = fRef->vertex(ccw(i));
 
   // bl == bottom left, tr == top right
-  FaceHandle tr = f->neighbor(ccw(i));
-  int tri =  mirrorIndex(f,ccw(i));
-  FaceHandle bl = n->neighbor(ccw(ni));
-  int bli =  mirrorIndex(n,ccw(ni));
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle trRef = fRef->neighbor(ccw(i));
+  int tri =  mirrorIndex(fRef,ccw(i));
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle blRef = nRef->neighbor(ccw(ni));
+  int bli =  mirrorIndex(nRef,ccw(ni));
 
-  f->setVertex(cw(i), n->vertex(ni));
-  n->setVertex(cw(ni), f->vertex(i));
+  fRef->setVertex(cw(i), nRef->vertex(ni));
+  nRef->setVertex(cw(ni), fRef->vertex(i));
 
   // update the neighborhood relations
-  setAdjacency(f, i, bl, bli);
-  setAdjacency(f, ccw(i), n, ccw(ni));
-  setAdjacency(n, ni, tr, tri);
+  setAdjacency(fRef, i, blRef, bli);
+  setAdjacency(fRef, ccw(i), nRef, ccw(ni));
+  setAdjacency(nRef, ni, trRef, tri);
 
-  if(vCw->face() == f) {
-    vCw->setFace(n);
+  if(vCwRef->face() == fRef) {
+    vCwRef->setFace(nRef);
   }
 
-  if(vCcw->face() == n) {
-    vCcw->setFace(f);
+  if(vCcwRef->face() == nRef) {
+    vCcwRef->setFace(fRef);
   }
 }
 
@@ -163,68 +176,81 @@ insertSecond()
 /** Divides a face in three, joining its vertices with a new one (section [BOIS2002].2.1). */
 _TriangulationDataStructure2::VertexHandle
 _TriangulationDataStructure2::
-insertInFace(FaceHandle f)
+insertInFace(FaceHandle fRef)
   // New vertex will replace f->vertex(0) in face f
 {
-  VertexHandle  v = createVertex();
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle  vRef = createVertex();
 
-  VertexHandle v0 = f->vertex(0);
-  VertexHandle v2 = f->vertex(2);
-  VertexHandle v1 = f->vertex(1);
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle v0Ref = fRef->vertex(0);
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle v2Ref = fRef->vertex(2);
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle v1Ref = fRef->vertex(1);
 
-  FaceHandle n1 = f->neighbor(1);
-  FaceHandle n2 = f->neighbor(2);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle n1Ref = fRef->neighbor(1);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle n2Ref = fRef->neighbor(2);
 
-  FaceHandle f1 = createFace(v0, v, v2, f, n1, (FaceHandle)NULL);
-  FaceHandle f2 = createFace(v0, v1, v, f, (FaceHandle)NULL, n2);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle f1Ref = createFace(v0Ref, vRef, v2Ref, fRef, n1Ref, (FaceHandle)NULL);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle f2Ref = createFace(v0Ref, v1Ref, vRef, fRef, (FaceHandle)NULL, n2Ref);
 
-  setAdjacency(f1, 2, f2, 1);
-  if (n1 != NULL) {
-    int i1 = mirrorIndex(f,1); //int i1 = n1->index(f);
-    n1->setNeighbor(i1,f1);
+  setAdjacency(f1Ref, 2, f2Ref, 1);
+  if (n1Ref != NULL) {
+    int i1 = mirrorIndex(fRef,1); //int i1 = n1->index(f);
+    n1Ref->setNeighbor(i1,f1Ref);
   }
-  if (n2 != NULL) {
-    int i2 = mirrorIndex(f,2);//int i2 = n2->index(f);
-    n2->setNeighbor(i2,f2);}
+  if (n2Ref != NULL) {
+    int i2 = mirrorIndex(fRef,2);//int i2 = n2->index(f);
+    n2Ref->setNeighbor(i2,f2Ref);}
 
-  f->setVertex(0, v);
-  f->setNeighbor(1, f1);
-  f->setNeighbor(2, f2);
+  fRef->setVertex(0, vRef);
+  fRef->setNeighbor(1, f1Ref);
+  fRef->setNeighbor(2, f2Ref);
 
-  if( v0->face() == f  ) {  v0->setFace(f2); }
-  v->setFace(f);
+  if( v0Ref->face() == fRef  ) {  v0Ref->setFace(f2Ref); }
+  vRef->setFace(fRef);
 
-  return v;
+  return vRef;
 }
 
 /** Divides in two each one of the faces of an edge (section [BOIS2002].2.1). */
 _TriangulationDataStructure2::VertexHandle
 _TriangulationDataStructure2::
-insertInEdge(FaceHandle f, int i)
+insertInEdge(FaceHandle fRef, int i)
   //insert in the edge opposite to vertex i of face f
 {
   if (dimension() == 1) {}
   if (dimension() == 2) {}
-  VertexHandle v = NULL;
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vRef = NULL;
   if (dimension() == 1) {
-    v = createVertex();
-    FaceHandle ff = f->neighbor(0);
-    VertexHandle vv = f->vertex(1);
-    FaceHandle g = createFace(v,vv,(VertexHandle)NULL,ff, f, (FaceHandle)NULL);
-    f->setVertex(1,v);f->setNeighbor(0,g);
-    ff->setNeighbor(1,g);
-    v->setFace(g);
-    vv->setFace(ff);
+    vRef = createVertex();
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    FaceHandle ffRef = fRef->neighbor(0);
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle vvRef = fRef->vertex(1);
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    FaceHandle gRef = createFace(vRef,vvRef,(VertexHandle)NULL,ffRef, fRef, (FaceHandle)NULL);
+    fRef->setVertex(1,vRef);fRef->setNeighbor(0,gRef);
+    ffRef->setNeighbor(1,gRef);
+    vRef->setFace(gRef);
+    vvRef->setFace(ffRef);
   }
 
     else { //dimension() ==2
-    FaceHandle n = f->neighbor(i);
-    int in = mirrorIndex(f,i); //n->index(f);
-    v = insertInFace(f);
-    flip(n,in);
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    FaceHandle nRef = fRef->neighbor(i);
+    int in = mirrorIndex(fRef,i); //n->index(f);
+    vRef = insertInFace(fRef);
+    flip(nRef,in);
     }
 
-  return v;
+  return vRef;
 }
 
 /**
@@ -234,7 +260,7 @@ insertInEdge(FaceHandle f, int i)
  */
 _TriangulationDataStructure2::VertexHandle
 _TriangulationDataStructure2::
-insertDimUp(VertexHandle w,  BOOLEAN orient)
+insertDimUp(VertexHandle wRef,  BOOLEAN orient)
 {
   // the following function insert
   // a vertex  v which is outside the affine  hull of Tds
@@ -243,23 +269,26 @@ insertDimUp(VertexHandle w,  BOOLEAN orient)
   // w=NULL for first and second insertions
   // orient governs the orientation of the resulting triangulation
 
-  VertexHandle v = createVertex();
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vRef = createVertex();
   setDimension( dimension() + 1);
-  FaceHandle f1 = NULL;
-  FaceHandle f2 = NULL;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle f1Ref = NULL;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle f2Ref = NULL;
 
   const int dim = dimension(); //it is the resulting dimension
 
   switch (dim) {
   case -1:
-    f1 = createFace(v,(VertexHandle)NULL,(VertexHandle)NULL);
-    v->setFace(f1);
+    f1Ref = createFace(vRef,(VertexHandle)NULL,(VertexHandle)NULL);
+    vRef->setFace(f1Ref);
     break;
   case 0 :
-    f1 = faceIteratorBaseBegin();
-    f2 = createFace(v,(VertexHandle)NULL,(VertexHandle)NULL);
-    setAdjacency(f1, 0, f2, 0);
-    v->setFace(f2);
+    f1Ref = faceIteratorBaseBegin();
+    f2Ref = createFace(vRef,(VertexHandle)NULL,(VertexHandle)NULL);
+    setAdjacency(f1Ref, 0, f2Ref, 0);
+    vRef->setFace(f2Ref);
     break;
   case 1 :
   case 2 :
@@ -272,25 +301,27 @@ insertDimUp(VertexHandle w,  BOOLEAN orient)
       }
 
       ArrayList<FaceHandle>  toDelete;
-      FaceHandle f = NULL, g = NULL;
+      /// ARENA: `fRef`, `gRef`: face of the `_CompactContainer` of the triangulation; valid until
+      /// it is erased.
+      FaceHandle fRef = NULL, gRef = NULL;
 
       long k;
       for (k = 0; k < facesList.size(); ++k) {
-        f = facesList.get(k);
-        g = createFace(f->vertex(0),f->vertex(1),f->vertex(2),
-                        f->neighbor(0),f->neighbor(1),f->neighbor(2));
+        fRef = facesList.get(k);
+        gRef = createFace(fRef->vertex(0),fRef->vertex(1),fRef->vertex(2),
+                        fRef->neighbor(0),fRef->neighbor(1),fRef->neighbor(2));
 
-        f->setVertex(dim,v);
-        g->setVertex(dim,w);
-        setAdjacency(f, dim, g, dim);
-        if (f->hasVertex(w)) toDelete.add(g); // flat face to delete
+        fRef->setVertex(dim,vRef);
+        gRef->setVertex(dim,wRef);
+        setAdjacency(fRef, dim, gRef, dim);
+        if (fRef->hasVertex(wRef)) toDelete.add(gRef); // flat face to delete
       }
 
       for (k = 0; k < facesList.size(); ++k) {
-        f = facesList.get(k);
-        g = f->neighbor(dim);
+        fRef = facesList.get(k);
+        gRef = fRef->neighbor(dim);
         for(int j = 0; j < dim ; ++j) {
-          g->setNeighbor(j, f->neighbor(j)->neighbor(dim));
+          gRef->setNeighbor(j, fRef->neighbor(j)->neighbor(dim));
         }
       }
 
@@ -312,22 +343,22 @@ insertDimUp(VertexHandle w,  BOOLEAN orient)
 
       int i1, i2;
       for (k = 0; k < toDelete.size(); ++k) {
-        f = toDelete.get(k);
+        fRef = toDelete.get(k);
         int j ;
-        if (f->vertex(0) == w) {j=0;}
+        if (fRef->vertex(0) == wRef) {j=0;}
         else {j=1;}
-        f1= f->neighbor(dim); i1= mirrorIndex(f,dim); //f1->index(f);
-        f2= f->neighbor(j); i2= mirrorIndex(f,j); //f2->index(f);
-        setAdjacency(f1, i1, f2, i2);
-        deleteFace(f);
+        f1Ref= fRef->neighbor(dim); i1= mirrorIndex(fRef,dim); //f1->index(f);
+        f2Ref= fRef->neighbor(j); i2= mirrorIndex(fRef,j); //f2->index(f);
+        setAdjacency(f1Ref, i1, f2Ref, i2);
+        deleteFace(fRef);
       }
 
-      v->setFace(facesList.get(0));
+      vRef->setFace(facesList.get(0));
     }
     break;
   default:
     break;  }
-  return v;
+  return vRef;
 }
 
 /**
@@ -336,17 +367,18 @@ insertDimUp(VertexHandle w,  BOOLEAN orient)
  */
 void
 _TriangulationDataStructure2::
-removeDimDown(VertexHandle v)
+removeDimDown(VertexHandle vRef)
 {
-  FaceHandle f = NULL;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fRef = NULL;
   switch( dimension()){
   case -1:
-    deleteFace(v->face());
+    deleteFace(vRef->face());
     break;
   case 0:
-    f = v->face();
-    f->neighbor(0)->setNeighbor(0,(_DelaunayMeshFaceBase2 *)NULL);
-    deleteFace(v->face());
+    fRef = vRef->face();
+    fRef->neighbor(0)->setNeighbor(0,(_DelaunayMeshFaceBase2 *)NULL);
+    deleteFace(vRef->face());
     break;
   case 1:
   case 2: {
@@ -359,26 +391,26 @@ removeDimDown(VertexHandle v)
     ArrayList<FaceHandle> toDowngrade;
     FaceIterator ib = faceIteratorBaseBegin();
     for( ; ib != faceIteratorBaseEnd(); ++ib ){
-      if ( ! ib->hasVertex(v) ) { toDelete.add(ib);}
+      if ( ! ib->hasVertex(vRef) ) { toDelete.add(ib);}
       else { toDowngrade.add(ib);}
     }
 
     int j;
     long k;
     for (k = 0; k < toDowngrade.size(); ++k) {
-      f = toDowngrade.get(k); j = f->index(v);
+      fRef = toDowngrade.get(k); j = fRef->index(vRef);
       if (dimension() == 1) {
-        if (j == 0)         f->reorient();
-        f->setVertex(1,(_DelaunayMeshVertexBase2 *)NULL);
-        f->setNeighbor(1, (_DelaunayMeshFaceBase2 *)NULL);
+        if (j == 0)         fRef->reorient();
+        fRef->setVertex(1,(_DelaunayMeshVertexBase2 *)NULL);
+        fRef->setNeighbor(1, (_DelaunayMeshFaceBase2 *)NULL);
       }
       else { //dimension() == 2
-        if (j == 0) f->cwPermute();
-        else if(j == 1) f->ccwPermute();
-        f->setVertex(2, (_DelaunayMeshVertexBase2 *)NULL);
-        f->setNeighbor(2, (_DelaunayMeshFaceBase2 *)NULL);
+        if (j == 0) fRef->cwPermute();
+        else if(j == 1) fRef->ccwPermute();
+        fRef->setVertex(2, (_DelaunayMeshVertexBase2 *)NULL);
+        fRef->setNeighbor(2, (_DelaunayMeshFaceBase2 *)NULL);
       }
-      f->vertex(0)->setFace(f);
+      fRef->vertex(0)->setFace(fRef);
     }
 
     for (k = 0; k < toDelete.size(); ++k) {
@@ -386,32 +418,34 @@ removeDimDown(VertexHandle v)
     }
     }
   }
-  deleteVertex(v);
+  deleteVertex(vRef);
   setDimension(dimension() -1);
   return;
 }
 
 void
 _TriangulationDataStructure2::
-remove1D(VertexHandle v)
+remove1D(VertexHandle vRef)
 {
-  FaceHandle f = v->face();
-  int i = f->index(v);
-  if (i==0) {f = f->neighbor(1);}
-  FaceHandle g= f->neighbor(0);
-  f->setVertex(1, g->vertex(1));
-  setAdjacency(f, 0, g->neighbor(0), 1);
-  g->vertex(1)->setFace(f);
-  deleteFace(g);
-  deleteVertex(v);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fRef = vRef->face();
+  int i = fRef->index(vRef);
+  if (i==0) {fRef = fRef->neighbor(1);}
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle gRef= fRef->neighbor(0);
+  fRef->setVertex(1, gRef->vertex(1));
+  setAdjacency(fRef, 0, gRef->neighbor(0), 1);
+  gRef->vertex(1)->setFace(fRef);
+  deleteFace(gRef);
+  deleteVertex(vRef);
   return;
 }
 
 void
 _TriangulationDataStructure2::
-removeSecond(VertexHandle v)
+removeSecond(VertexHandle vRef)
 {
-  removeDimDown(v);
+  removeDimDown(vRef);
   return;
 }
 
@@ -431,80 +465,85 @@ createFace()
 
 _TriangulationDataStructure2::FaceHandle
 _TriangulationDataStructure2::
-createFace(FaceHandle f1, int i1,
-           FaceHandle f2, int i2,
-           FaceHandle f3, int i3)
+createFace(FaceHandle f1Ref, int i1,
+           FaceHandle f2Ref, int i2,
+           FaceHandle f3Ref, int i3)
 {
-  FaceHandle newf = faces().emplace(Face(f1->vertex(cw(i1)),
-                                         f2->vertex(cw(i2)),
-                                         f3->vertex(cw(i3)),
-                                         f2, f3, f1));
-  f1->setNeighbor(i1,newf);
-  f2->setNeighbor(i2,newf);
-  f3->setNeighbor(i3,newf);
-  return newf;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle newfRef = faces().emplace(Face(f1Ref->vertex(cw(i1)),
+                                         f2Ref->vertex(cw(i2)),
+                                         f3Ref->vertex(cw(i3)),
+                                         f2Ref, f3Ref, f1Ref));
+  f1Ref->setNeighbor(i1,newfRef);
+  f2Ref->setNeighbor(i2,newfRef);
+  f3Ref->setNeighbor(i3,newfRef);
+  return newfRef;
 }
 
 _TriangulationDataStructure2::FaceHandle
 _TriangulationDataStructure2::
-createFace(FaceHandle f1, int i1, FaceHandle f2, int i2)
+createFace(FaceHandle f1Ref, int i1, FaceHandle f2Ref, int i2)
 {
-  FaceHandle newf = faces().emplace(Face(f1->vertex(cw(i1)),
-                                         f2->vertex(cw(i2)),
-                                         f2->vertex(ccw(i2)),
-                                         f2, (FaceHandle)NULL, f1));
-  f1->setNeighbor(i1,newf);
-  f2->setNeighbor(i2,newf);
-  return newf;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle newfRef = faces().emplace(Face(f1Ref->vertex(cw(i1)),
+                                         f2Ref->vertex(cw(i2)),
+                                         f2Ref->vertex(ccw(i2)),
+                                         f2Ref, (FaceHandle)NULL, f1Ref));
+  f1Ref->setNeighbor(i1,newfRef);
+  f2Ref->setNeighbor(i2,newfRef);
+  return newfRef;
 }
 
 _TriangulationDataStructure2::FaceHandle
 _TriangulationDataStructure2::
-createFace(FaceHandle f1, int i1, VertexHandle v)
+createFace(FaceHandle f1Ref, int i1, VertexHandle vRef)
 {
-  FaceHandle newf = createFace();
-  newf->setVertices(f1->vertex(cw(i1)), f1->vertex(ccw(i1)), v);
-  newf->setNeighbors((_DelaunayMeshFaceBase2 *)NULL, (_DelaunayMeshFaceBase2 *)NULL, f1);
-  f1->setNeighbor(i1,newf);
-  return newf;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle newfRef = createFace();
+  newfRef->setVertices(f1Ref->vertex(cw(i1)), f1Ref->vertex(ccw(i1)), vRef);
+  newfRef->setNeighbors((_DelaunayMeshFaceBase2 *)NULL, (_DelaunayMeshFaceBase2 *)NULL, f1Ref);
+  f1Ref->setNeighbor(i1,newfRef);
+  return newfRef;
 }
 
 _TriangulationDataStructure2::FaceHandle
 _TriangulationDataStructure2::
-createFace(VertexHandle v1, VertexHandle v2, VertexHandle v3)
+createFace(VertexHandle v1Ref, VertexHandle v2Ref, VertexHandle v3Ref)
 {
-  FaceHandle newf = faces().emplace(Face(v1, v2, v3));
-  return newf;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle newfRef = faces().emplace(Face(v1Ref, v2Ref, v3Ref));
+  return newfRef;
 }
 
 _TriangulationDataStructure2::FaceHandle
 _TriangulationDataStructure2::
-createFace(VertexHandle v1, VertexHandle v2, VertexHandle v3,
-           FaceHandle f1, FaceHandle f2, FaceHandle f3)
+createFace(VertexHandle v1Ref, VertexHandle v2Ref, VertexHandle v3Ref,
+           FaceHandle f1Ref, FaceHandle f2Ref, FaceHandle f3Ref)
 {
-  FaceHandle newf = faces().emplace(Face(v1, v2, v3, f1, f2, f3));
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle newfRef = faces().emplace(Face(v1Ref, v2Ref, v3Ref, f1Ref, f2Ref, f3Ref));
 
-  return(newf);
+  return(newfRef);
 }
 
 void
 _TriangulationDataStructure2::
-setAdjacency(FaceHandle f0, int i0, FaceHandle f1, int i1) const
+setAdjacency(FaceHandle f0Ref, int i0, FaceHandle f1Ref, int i1) const
 {
-  f0->setNeighbor(i0,f1);
-  f1->setNeighbor(i1,f0);
+  f0Ref->setNeighbor(i0,f1Ref);
+  f1Ref->setNeighbor(i1,f0Ref);
 }
 
 void
 _TriangulationDataStructure2::
-deleteFace(FaceHandle f)
+deleteFace(FaceHandle fRef)
 {
-  faces().erase(FaceIterator(f));
+  faces().erase(FaceIterator(fRef));
 }
 
 void
 _TriangulationDataStructure2::
-deleteVertex(VertexHandle v)
+deleteVertex(VertexHandle vRef)
 {
-  vertices().erase(VertexIterator(v));
+  vertices().erase(VertexIterator(vRef));
 }

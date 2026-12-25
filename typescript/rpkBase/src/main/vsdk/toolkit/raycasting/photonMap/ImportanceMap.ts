@@ -40,7 +40,7 @@ export class ImportanceMap extends PhotonMap {
     for (let i = 0; i < this.nrpFound; i++) {
       const importon = this.photons[i]!;
       const dir = importon.dir();
-      const importance = importon.power().red;
+      const importance = importon.power().getRed();
 
       const cosTheta = dir.dotProduct(normal);
       if (cosTheta > 0.0) {
@@ -83,7 +83,7 @@ export class ImportanceMap extends PhotonMap {
       if (photon !== null) {
         switch (this.photonMapState.importanceOption) {
           case PhotonMapImportanceOptions.USE_IMPORTANCE:
-            density = photon.irradiance.red;
+            density = photon.irradiance.getRed();
             density *= this.impScalePtr[0]!;
             break;
           default:

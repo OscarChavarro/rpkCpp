@@ -48,12 +48,14 @@ public:
     /**
     @return a copy of this accessor, for the copies of the entity
     */
+    /// OWN (return): new object; the caller deletes it.
     virtual EntityControlAccessor *clone() const = 0;
 
     /**
     @return the type of the accessors as written in control specifications:
     "double", "float", "int" or "long"
     */
+    /// BORROW (return): string constant; never deleted by the caller.
     virtual const char *getType() const = 0;
 
     /**
@@ -72,11 +74,12 @@ public:
     C++ port note: an invalid text is reported with the result instead of
     a java::NumberFormatException, as Turbo C++ 3.0 has no exceptions.
     @param text value as typed by the user, without surrounding blanks
-    @param outValue the value, as a double to check it against the valid
+    @param outValueRef the value, as a double to check it against the valid
     interval
     @return false if the text is not a valid value of the type
     */
-    virtual BOOLEAN parseValue(const String &text, double *outValue) const = 0;
+    /// BORROW: `outValueRef`: valid during the call; never deleted here.
+    virtual BOOLEAN parseValue(const String &text, double *outValueRef) const = 0;
 
     /**
     Parses a value and writes it to the attribute through the setter.
@@ -109,22 +112,32 @@ legacy compilers (gcc 2.7, Turbo C++ 3.0) do not have.
 */
 class EntityControlValue {
 public:
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *getType(const double *) { return "double"; }
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *getType(const float *) { return "float"; }
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *getType(const int *) { return "int"; }
     /// Java long is 64 bits: C++ `long long` (and `long` on LP64 platforms)
 #ifdef VSDK_HAS_LONG_LONG
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *getType(const long long *) { return "long"; }
 #endif
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *getType(const long *) { return "long"; }
 
-    static BOOLEAN parse(const String &text, double *outValue);
-    static BOOLEAN parse(const String &text, float *outValue);
-    static BOOLEAN parse(const String &text, int *outValue);
+    /// BORROW: `outValueRef`: valid during the call; never deleted here.
+    static BOOLEAN parse(const String &text, double *outValueRef);
+    /// BORROW: `outValueRef`: valid during the call; never deleted here.
+    static BOOLEAN parse(const String &text, float *outValueRef);
+    /// BORROW: `outValueRef`: valid during the call; never deleted here.
+    static BOOLEAN parse(const String &text, int *outValueRef);
 #ifdef VSDK_HAS_LONG_LONG
-    static BOOLEAN parse(const String &text, long long *outValue);
+    /// BORROW: `outValueRef`: valid during the call; never deleted here.
+    static BOOLEAN parse(const String &text, long long *outValueRef);
 #endif
-    static BOOLEAN parse(const String &text, long *outValue);
+    /// BORROW: `outValueRef`: valid during the call; never deleted here.
+    static BOOLEAN parse(const String &text, long *outValueRef);
 
     static String toString(double value);
     static String toString(float value);
@@ -175,11 +188,13 @@ public:
         : EntityControlAccessor(), constGetter(0),
           getter(getter), setter(setter) {}
 
+    /// OWN (return): new object; the caller deletes it.
     virtual EntityControlAccessor *clone() const
     {
         return new MemberEntityControlAccessor<T, V>(*this);
     }
 
+    /// BORROW (return): string constant; never deleted by the caller.
     virtual const char *getType() const
     {
         return EntityControlValue::getType((const V *)NULL);
@@ -191,18 +206,20 @@ public:
         if ( !isInstance(entity, T::CLASS) ) {
             return FALSE;
         }
-        const T *target = (const T *)&entity;
-        outText = EntityControlValue::toString(get(*target));
+        /// BORROW: `entity`; valid in this function; never deleted here.
+        const T *targetRef = (const T *)&entity;
+        outText = EntityControlValue::toString(get(*targetRef));
         return TRUE;
     }
 
-    virtual BOOLEAN parseValue(const String &text, double *outValue) const
+    /// BORROW: `outValueRef`: valid during the call; never deleted here.
+    virtual BOOLEAN parseValue(const String &text, double *outValueRef) const
     {
         V value;
         if ( !EntityControlValue::parse(text, &value) ) {
             return FALSE;
         }
-        *outValue = ((double)(value));
+        *outValueRef = ((double)(value));
         return TRUE;
     }
 
@@ -212,12 +229,13 @@ public:
         if ( !isInstance(entity, T::CLASS) ) {
             return FALSE;
         }
-        T *target = (T *)&entity;
+        /// BORROW: `entity`; valid in this function; never deleted here.
+        T *targetRef = (T *)&entity;
         V value;
         if ( !EntityControlValue::parse(text, &value) ) {
             return FALSE;
         }
-        (target->*setter)(value);
+        (targetRef->*setter)(value);
         return TRUE;
     }
 };

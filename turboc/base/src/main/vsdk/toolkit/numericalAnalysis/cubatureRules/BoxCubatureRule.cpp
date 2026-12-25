@@ -12,26 +12,26 @@
 // Tables of the rules, private constants of the class
 
 // Degree 1, 9 positions: the 8 corners and the center
-const BoxCubatureRule::RuleTable BoxCubatureRule::CRV1 = {
+static const double CRV1_U[] = {D_1_9_U, D_1_9_U, D_1_9_U, D_1_9_U, -D_1_9_U, -D_1_9_U, -D_1_9_U, -D_1_9_U, 0.0};
+static const double CRV1_V[] = {D_1_9_U, D_1_9_U, -D_1_9_U, -D_1_9_U, D_1_9_U, D_1_9_U, -D_1_9_U, -D_1_9_U, 0.0};
+static const double CRV1_T[] = {D_1_9_U, -D_1_9_U, D_1_9_U, -D_1_9_U, D_1_9_U, -D_1_9_U, D_1_9_U, -D_1_9_U, 0.0};
+static const double CRV1_W[] = {D_1_9_W, D_1_9_W, D_1_9_W, D_1_9_W, D_1_9_W, D_1_9_W, D_1_9_W, D_1_9_W, D_1_9_W};
+const BoxCubatureRule::RuleTable BoxCubatureRule::CRV1(
     "boxes degree 1, 9 positions (the corners + center)",
     1,
     9,
-    {D_1_9_U, D_1_9_U, D_1_9_U, D_1_9_U, -D_1_9_U, -D_1_9_U, -D_1_9_U, -D_1_9_U, 0.0},
-    {D_1_9_U, D_1_9_U, -D_1_9_U, -D_1_9_U, D_1_9_U, D_1_9_U, -D_1_9_U, -D_1_9_U, 0.0},
-    {D_1_9_U, -D_1_9_U, D_1_9_U, -D_1_9_U, D_1_9_U, -D_1_9_U, D_1_9_U, -D_1_9_U, 0.0},
-    {D_1_9_W, D_1_9_W, D_1_9_W, D_1_9_W, D_1_9_W, D_1_9_W, D_1_9_W, D_1_9_W, D_1_9_W}
-};
+    CRV1_U, CRV1_V, CRV1_T, CRV1_W);
 
 // Degree 3, 8 positions, product Gauss-Legendre formula [GAUS1815], [STRO1971]
-const BoxCubatureRule::RuleTable BoxCubatureRule::CRV3_PRODUCT = {
+static const double CRV3_PRODUCT_U[] = {D_3_8_U, D_3_8_U, D_3_8_U, D_3_8_U, -D_3_8_U, -D_3_8_U, -D_3_8_U, -D_3_8_U};
+static const double CRV3_PRODUCT_V[] = {D_3_8_U, D_3_8_U, -D_3_8_U, -D_3_8_U, D_3_8_U, D_3_8_U, -D_3_8_U, -D_3_8_U};
+static const double CRV3_PRODUCT_T[] = {D_3_8_U, -D_3_8_U, D_3_8_U, -D_3_8_U, D_3_8_U, -D_3_8_U, D_3_8_U, -D_3_8_U};
+static const double CRV3_PRODUCT_W[] = {1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0};
+const BoxCubatureRule::RuleTable BoxCubatureRule::CRV3_PRODUCT(
     "boxes degree 3, 8 positions, product Gauss formula",
     3,
     8,
-    {D_3_8_U, D_3_8_U, D_3_8_U, D_3_8_U, -D_3_8_U, -D_3_8_U, -D_3_8_U, -D_3_8_U},
-    {D_3_8_U, D_3_8_U, -D_3_8_U, -D_3_8_U, D_3_8_U, D_3_8_U, -D_3_8_U, -D_3_8_U},
-    {D_3_8_U, -D_3_8_U, D_3_8_U, -D_3_8_U, D_3_8_U, -D_3_8_U, D_3_8_U, -D_3_8_U},
-    {1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0}
-};
+    CRV3_PRODUCT_U, CRV3_PRODUCT_V, CRV3_PRODUCT_T, CRV3_PRODUCT_W);
 
 #undef D_1_9_U
 #undef D_1_9_W
@@ -61,13 +61,18 @@ Maps the rule over [-1, 1]^3 to [0, 1]^3: x -> (x + 1) / 2 on the three axes,
 and the weights divided by the volume ratio 8
 */
 BoxCubatureRule::BoxCubatureRule(CubatureDegree degree, CubatureFamily family): CubatureRule() {
-    RuleTable rule = selectTable(degree, family);
+    const RuleTable &table = selectTable(degree, family);
+    const int numberOfNodes = table.getNumberOfNodes();
+    double u[MAXIMUM_NODES];
+    double v[MAXIMUM_NODES];
+    double t[MAXIMUM_NODES];
+    double w[MAXIMUM_NODES];
     int k;
-    for ( k = 0; k < rule.numberOfNodes; k++ ) {
-        rule.nodeU[k] = (rule.nodeU[k] + 1.0) / 2.0;
-        rule.nodeV[k] = (rule.nodeV[k] + 1.0) / 2.0;
-        rule.nodeT[k] = (rule.nodeT[k] + 1.0) / 2.0;
-        rule.weights[k] = rule.weights[k] / 8.0;
+    for ( k = 0; k < numberOfNodes; k++ ) {
+        u[k] = (table.getU(k) + 1.0) / 2.0;
+        v[k] = (table.getV(k) + 1.0) / 2.0;
+        t[k] = (table.getT(k) + 1.0) / 2.0;
+        w[k] = table.getWeight(k) / 8.0;
     }
-    setNodes(rule);
+    setNodes(RuleTable(table.getDescription(), table.getDegree(), numberOfNodes, u, v, t, w));
 }

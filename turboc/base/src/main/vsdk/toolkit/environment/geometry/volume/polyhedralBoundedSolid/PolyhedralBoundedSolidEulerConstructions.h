@@ -22,7 +22,8 @@ public:
     (degrees, counterclockwise, 0 degrees on +X), starting at vertex
     `vertexId` of face `faceId`.
     */
-    static void addArcToExistingFace(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static void addArcToExistingFace(PolyhedralBoundedSolid* solidRef,
         int faceId, int vertexId, double cx, double cy, double radius,
         double height, double phi1, double phi2, int n);
 
@@ -31,6 +32,7 @@ public:
     vertices as a single face (`mvfs`, arc, `smef`).
     @return a new solid, owned by the caller
     */
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* createCircularLamina(
         double cx, double cy, double rad, double h, int n);
 
@@ -40,10 +42,12 @@ public:
     Instead of pure translation, transform `T` can include translation,
     rotation, and scale in the face-local context.
 
-    PRE: `face` is closed and planar.
+    PRE: `faceRef` is closed and planar.
     */
-    static void translationalSweepExtrudeFace(PolyhedralBoundedSolid* solid,
-        _PolyhedralBoundedSolidFace* face,
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static void translationalSweepExtrudeFace(PolyhedralBoundedSolid* solidRef,
+        _PolyhedralBoundedSolidFace* faceRef,
         const Matrix4x4d& transformationMatrix);
 
     /**
@@ -53,9 +57,11 @@ public:
     After sweep generation, each created side face is tested for planarity.
     If a face is non-planar, it is split once (`lmef`) to triangulate it.
     */
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
     static void translationalSweepExtrudeFacePlanar(
-        PolyhedralBoundedSolid* solid,
-        _PolyhedralBoundedSolidFace* face,
+        PolyhedralBoundedSolid* solidRef,
+        _PolyhedralBoundedSolidFace* faceRef,
         const Matrix4x4d& transformationMatrix);
 
     /**
@@ -65,6 +71,7 @@ public:
     whose face 1 is swept up `height` units.
     @return a new solid, owned by the caller
     */
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* createExtrudedLamina(
         const ArrayList<Vector3Dd>& outline, double height);
 };

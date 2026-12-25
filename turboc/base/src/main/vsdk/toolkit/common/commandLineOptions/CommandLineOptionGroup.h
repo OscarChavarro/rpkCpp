@@ -24,8 +24,12 @@ class CommandLineOptionGroup {
   private:
     String name;
     String title;
+    /// BORROW: elements are members of the subclass of this group; they live as long as it; never
+    /// deleted here.
     ArrayList<CommandLineOption *> options;
-    const ChoiceOption *requirementSelector;
+    /// BORROW: option of a group of the caller, or null; must outlive this group; never deleted
+    /// here.
+    const ChoiceOption *requirementSelectorRef;
     int requirementValue;
 
     // Options are registered by address: a group is not copied
@@ -42,11 +46,12 @@ class CommandLineOptionGroup {
 
   public:
     /**
-    @param name short identifier of the group (used by the Markdown
+    @param nameRef short identifier of the group (used by the Markdown
     reference)
-    @param title heading of the group in the help
+    @param titleRef heading of the group in the help
     */
-    CommandLineOptionGroup(const char *name, const char *title);
+    /// BORROW: `nameRef`, `titleRef`: valid during the call; never deleted here.
+    CommandLineOptionGroup(const char *nameRef, const char *titleRef);
     virtual ~CommandLineOptionGroup();
 
     const String &getName() const;
@@ -55,6 +60,7 @@ class CommandLineOptionGroup {
     CommandLineOption &getOption(int index) const;
 
     BOOLEAN hasRequirement() const;
+    /// BORROW (return): attribute `requirementSelectorRef`; never deleted by the caller.
     const ChoiceOption *getRequirementSelector() const;
     int getRequirementValue() const;
 

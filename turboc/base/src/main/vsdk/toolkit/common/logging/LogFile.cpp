@@ -4,15 +4,17 @@
 #include "java/io/OutputStream.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/logging/LogFile.h"
+#include "vsdk/toolkit/common/logging/Logger.h"
 
 LogFile::LogFile():
-    stream(NULL),
-    ownsStream(FALSE)
+    ownedStream(NULL),
+    streamRef(NULL)
 {
 }
 
 LogFile::~LogFile()
 {
+    Logger::forgetOutput(this);
     close();
 }
 
@@ -20,40 +22,40 @@ BOOLEAN
 LogFile::open(const String &fileName)
 {
     close();
+    /// OWN: deleted in this function, handed to `ownedStream`.
     FileOutputStream *file = new FileOutputStream(fileName.c_str());
     if ( !file->getFD().valid() ) {
         delete file;
         return FALSE;
     }
-    stream = file;
-    ownsStream = TRUE;
+    ownedStream = file;
+    streamRef = file;
     return TRUE;
 }
 
 BOOLEAN
-LogFile::open(OutputStream *outputStream)
+LogFile::open(OutputStream *outputStreamRef)
 {
     close();
-    stream = outputStream;
-    ownsStream = FALSE;
-    return stream != NULL;
+    streamRef = outputStreamRef;
+    return streamRef != NULL;
 }
 
 BOOLEAN
 LogFile::isOpen() const
 {
-    return stream != NULL;
+    return streamRef != NULL;
 }
 
 void
 LogFile::write(const String &text)
 {
-    if ( stream == NULL || text.length() == 0 ) {
+    if ( streamRef == NULL || text.length() == 0 ) {
         return;
     }
     try {
-        stream->write((const unsigned char *)text.c_str(), 0, text.length());
-        stream->flush();
+        streamRef->write((const unsigned char *)text.c_str(), 0, text.length());
+        streamRef->flush();
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const IOException & ) {
@@ -65,22 +67,23 @@ LogFile::write(const String &text)
 void
 LogFile::close()
 {
-    if ( stream == NULL ) {
+    if ( streamRef == NULL ) {
         return;
     }
-    OutputStream *closing = stream;
-    BOOLEAN deleting = ownsStream;
-    stream = NULL;
-    ownsStream = FALSE;
+    /// BORROW: the stream that this log leaves; valid in this function; never deleted through this
+    /// pointer.
+    OutputStream *closingRef = streamRef;
+    /// OWN: the same stream when this log made it, else null; deleted in this function.
+    OutputStream *closingOwned = ownedStream;
+    streamRef = NULL;
+    ownedStream = NULL;
     try {
-        closing->close();
+        closingRef->close();
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const IOException & ) {
         // The log is closed anyway: nothing more is written to it
     }
 #endif
-    if ( deleting ) {
-        delete closing;
-    }
+    delete closingOwned;
 }

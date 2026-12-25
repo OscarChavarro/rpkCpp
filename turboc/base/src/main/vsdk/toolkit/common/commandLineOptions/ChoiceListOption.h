@@ -15,21 +15,26 @@ order given.
 */
 class ChoiceListOption : public CommandLineOption {
   private:
-    const CommandLineChoice *choices;
+    /// BORROW: static table of the program; must outlive this option; never deleted here.
+    const CommandLineChoice *choicesRef;
     int choiceCount;
     ArrayList<int> values;
 
     int findChoice(const String &name) const;
 
   protected:
-    BOOLEAN parseValues(const String *values, CommandLineDiagnostics &diagnostics);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    BOOLEAN parseValues(const String *valuesRef, CommandLineDiagnostics &diagnostics);
 
   public:
+    /// BORROW: `nameRef`, `valueNameRef`, `descriptionRef`: valid during the call; never deleted
+    /// here.
+    /// BORROW: `choicesRef`: kept in attribute `choicesRef` (see its owner); never deleted here.
     ChoiceListOption(
-        const char *name,
-        const char *valueName,
-        const char *description,
-        const CommandLineChoice *choices,
+        const char *nameRef,
+        const char *valueNameRef,
+        const char *descriptionRef,
+        const CommandLineChoice *choicesRef,
         int choiceCount);
 
     int getValueListSize() const;

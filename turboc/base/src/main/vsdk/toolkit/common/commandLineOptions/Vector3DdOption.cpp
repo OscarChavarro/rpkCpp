@@ -3,8 +3,8 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.h"
 #include "vsdk/toolkit/common/commandLineOptions/Vector3DdOption.h"
 
-Vector3DdOption::Vector3DdOption(const char *name, const char *valueNames, const char *description, const Vector3Dd &defaultValue):
-    CommandLineOption(name, 3, valueNames, description),
+Vector3DdOption::Vector3DdOption(const char *nameRef, const char *valueNamesRef, const char *descriptionRef, const Vector3Dd &defaultValue):
+    CommandLineOption(nameRef, 3, valueNamesRef, descriptionRef),
     defaultValue(defaultValue),
     value(defaultValue),
     ranged(FALSE),
@@ -21,16 +21,16 @@ Vector3DdOption::setRange(double minimumValue, double maximumValue) {
 }
 
 BOOLEAN
-Vector3DdOption::parseValues(const String *values, CommandLineDiagnostics &diagnostics) {
+Vector3DdOption::parseValues(const String *valuesRef, CommandLineDiagnostics &diagnostics) {
     double components[3];
-    const int wrong = CommandLineValueParser::parseDoubles(values, 3, components);
+    const int wrong = CommandLineValueParser::parseDoubles(valuesRef, 3, components);
     if ( wrong >= 0 ) {
-        reportValueError(diagnostics, String("'") + values[wrong] + "' is not a number");
+        reportValueError(diagnostics, String("'") + valuesRef[wrong] + "' is not a number");
         return FALSE;
     }
     for ( int i = 0; ranged && i < 3; i++ ) {
         if ( components[i] < minimum || components[i] > maximum ) {
-            reportValueError(diagnostics, values[i] + " is outside [" + Double::toString(minimum) + ", "
+            reportValueError(diagnostics, valuesRef[i] + " is outside [" + Double::toString(minimum) + ", "
                 + Double::toString(maximum) + "]");
             return FALSE;
         }

@@ -140,27 +140,27 @@ Cie::cieCbD() const {
 
 void
 Cie::setColorTransform(
-    double mat[3][3],
+    double matRef[3][3],
     double a, double b, double c,
     double d, double e, double f,
     double g, double h, double i)
 {
-    mat[0][0] = a;
-    mat[0][1] = b;
-    mat[0][2] = c;
-    mat[1][0] = d;
-    mat[1][1] = e;
-    mat[1][2] = f;
-    mat[2][0] = g;
-    mat[2][1] = h;
-    mat[2][2] = i;
+    matRef[0][0] = a;
+    matRef[0][1] = b;
+    matRef[0][2] = c;
+    matRef[1][0] = d;
+    matRef[1][1] = e;
+    matRef[1][2] = f;
+    matRef[2][0] = g;
+    matRef[2][1] = h;
+    matRef[2][2] = i;
 }
 
 void
-Cie::colorTransform(const double *col, const double mat[3][3], double *res) {
-    res[0] = mat[0][0] * col[0] + mat[0][1] * col[1] + mat[0][2] * col[2];
-    res[1] = mat[1][0] * col[0] + mat[1][1] * col[1] + mat[1][2] * col[2];
-    res[2] = mat[2][0] * col[0] + mat[2][1] * col[1] + mat[2][2] * col[2];
+Cie::colorTransform(const double *colRef, const double matRef[3][3], double *resRef) {
+    resRef[0] = matRef[0][0] * colRef[0] + matRef[0][1] * colRef[1] + matRef[0][2] * colRef[2];
+    resRef[1] = matRef[1][0] * colRef[0] + matRef[1][1] * colRef[1] + matRef[1][2] * colRef[2];
+    resRef[2] = matRef[2][0] * colRef[0] + matRef[2][1] * colRef[1] + matRef[2][2] * colRef[2];
 }
 
 /**
@@ -226,16 +226,16 @@ their triangle in the chromaticity diagram, [COHE1993] Fig. 9.28) are not
 clamped to zero: clamping is left to the caller.
 */
 void
-Cie::transformColorFromXYZ2RGB(const double *xyz, double *rgb) const {
-    colorTransform(xyz, xyz2RgbMat, rgb);
+Cie::transformColorFromXYZ2RGB(const double *xyzRef, double *rgbRef) const {
+    colorTransform(xyzRef, xyz2RgbMat, rgbRef);
 }
 
 /**
 RGB -> CIE XYZ, `rgb_cie` of [WARD1996] Sec. 6.1.2.
 */
 void
-Cie::transformColorFromRGB2XYZ(const double *rgb, double *xyz) const {
-    colorTransform(rgb, rgb2XyzMat, xyz);
+Cie::transformColorFromRGB2XYZ(const double *rgbRef, double *xyzRef) const {
+    colorTransform(rgbRef, rgb2XyzMat, xyzRef);
 }
 
 /**

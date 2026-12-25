@@ -40,37 +40,63 @@ public:
   typedef _DelaunayMeshFaceBase2*    FaceHandle;
 
 private:
-  VertexHandle vertices[3];
-  FaceHandle neighbors[3];
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle verticesRef[3];
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle neighborsRef[3];
   long timeStamp;
   int containerMark;
 
 public:
   _TriangulationDsFaceBase2();
-  _TriangulationDsFaceBase2(VertexHandle v0,
-                            VertexHandle v1,
-                            VertexHandle v2);
-  _TriangulationDsFaceBase2(VertexHandle v0,
-                            VertexHandle v1,
-                            VertexHandle v2,
-                            FaceHandle n0,
-                            FaceHandle n1,
-                            FaceHandle n2);
+  /// ARENA: `v0Ref`, `v1Ref`, `v2Ref`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
+  _TriangulationDsFaceBase2(VertexHandle v0Ref,
+                            VertexHandle v1Ref,
+                            VertexHandle v2Ref);
+  /// ARENA: `v0Ref`, `v1Ref`, `v2Ref`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
+  /// ARENA: `n0Ref`, `n1Ref`, `n2Ref`: face of the `_CompactContainer` of the triangulation; valid
+  /// until it is erased.
+  _TriangulationDsFaceBase2(VertexHandle v0Ref,
+                            VertexHandle v1Ref,
+                            VertexHandle v2Ref,
+                            FaceHandle n0Ref,
+                            FaceHandle n1Ref,
+                            FaceHandle n2Ref);
 
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   VertexHandle vertex(int i) const;
-  BOOLEAN hasVertex(VertexHandle v) const;
-  BOOLEAN hasVertex(VertexHandle v, int& i) const ;
-  int index(VertexHandle v) const ;
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  BOOLEAN hasVertex(VertexHandle vRef) const;
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  BOOLEAN hasVertex(VertexHandle vRef, int& i) const ;
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  int index(VertexHandle vRef) const ;
 
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   FaceHandle neighbor(int i) const ;
-  int index(FaceHandle n) const;
+  /// ARENA: `nRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  int index(FaceHandle nRef) const;
 
-  void setVertex(int i, VertexHandle v);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void setVertex(int i, VertexHandle vRef);
   void setVertices();
-  void setVertices(VertexHandle v0, VertexHandle v1, VertexHandle v2);
-  void setNeighbor(int i, FaceHandle n) ;
+  /// ARENA: `v0Ref`, `v1Ref`, `v2Ref`: vertex of the `_CompactContainer` of the triangulation;
+  /// valid until it is erased.
+  void setVertices(VertexHandle v0Ref, VertexHandle v1Ref, VertexHandle v2Ref);
+  /// ARENA: `nRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  void setNeighbor(int i, FaceHandle nRef) ;
   void setNeighbors();
-  void setNeighbors(FaceHandle n0, FaceHandle n1, FaceHandle n2);
+  /// ARENA: `n0Ref`, `n1Ref`, `n2Ref`: face of the `_CompactContainer` of the triangulation; valid
+  /// until it is erased.
+  void setNeighbors(FaceHandle n0Ref, FaceHandle n1Ref, FaceHandle n2Ref);
   void reorient();
   void ccwPermute();
   void cwPermute();
@@ -80,8 +106,12 @@ public:
    // For use by the _CompactContainer.
   long getTimeStamp() const { return timeStamp; }
   void setTimeStamp(long stamp) { timeStamp = stamp; }
-  void * forCompactContainer() const {return neighbors[0]; }
-  void forCompactContainer(void* p) { neighbors[0] = (FaceHandle)p;}
+  /// ARENA (return): place of a block with marks in its low bits; only for the `_CompactContainer`
+  /// that owns it.
+  void * forCompactContainer() const {return neighborsRef[0]; }
+  /// ARENA: `pRef`: place of a block with marks in its low bits; only for the `_CompactContainer`
+  /// that owns it.
+  void forCompactContainer(void* pRef) { neighborsRef[0] = (FaceHandle)pRef;}
   int getContainerMark() const { return containerMark; }
   void setContainerMark(int mark) { containerMark = mark; }
 };
@@ -91,29 +121,29 @@ _TriangulationDsFaceBase2::VertexHandle
 _TriangulationDsFaceBase2::
 vertex(int i) const
 {
-  return vertices[i];
+  return verticesRef[i];
 }
 
 inline BOOLEAN
 _TriangulationDsFaceBase2 ::
-hasVertex(VertexHandle v) const
+hasVertex(VertexHandle vRef) const
 {
-  return (vertices[0] == v) || (vertices[1] == v) || (vertices[2]== v);
+  return (verticesRef[0] == vRef) || (verticesRef[1] == vRef) || (verticesRef[2]== vRef);
 }
 
 inline BOOLEAN
 _TriangulationDsFaceBase2 ::
-hasVertex(VertexHandle v, int& i) const
+hasVertex(VertexHandle vRef, int& i) const
 {
-  if (v == vertices[0]) {
+  if (vRef == verticesRef[0]) {
     i = 0;
     return TRUE;
   }
-  if (v == vertices[1]) {
+  if (vRef == verticesRef[1]) {
     i = 1;
     return TRUE;
   }
-  if (v == vertices[2]) {
+  if (vRef == verticesRef[2]) {
     i = 2;
     return TRUE;
   }
@@ -122,10 +152,10 @@ hasVertex(VertexHandle v, int& i) const
 
 inline int
 _TriangulationDsFaceBase2 ::
-index(VertexHandle v) const
+index(VertexHandle vRef) const
 {
-  if (v == vertices[0]) return 0;
-  if (v == vertices[1]) return 1;
+  if (vRef == verticesRef[0]) return 0;
+  if (vRef == verticesRef[1]) return 1;
   return 2;
 }
 
@@ -134,86 +164,86 @@ _TriangulationDsFaceBase2::FaceHandle
 _TriangulationDsFaceBase2::
 neighbor(int i) const
 {
-  return neighbors[i];
+  return neighborsRef[i];
 }
 
 inline int
 _TriangulationDsFaceBase2 ::
-index(FaceHandle n) const
+index(FaceHandle nRef) const
 {
-  if (n == neighbors[0]) return 0;
-  if (n == neighbors[1]) return 1;
+  if (nRef == neighborsRef[0]) return 0;
+  if (nRef == neighborsRef[1]) return 1;
   return 2;
 }
 
 inline void
 _TriangulationDsFaceBase2 ::
-setVertex(int i, VertexHandle v)
+setVertex(int i, VertexHandle vRef)
 {
-  vertices[i] = v;
+  verticesRef[i] = vRef;
 }
 
 inline void
 _TriangulationDsFaceBase2 ::
-setNeighbor(int i, FaceHandle n)
+setNeighbor(int i, FaceHandle nRef)
 {
-  neighbors[i] = n;
+  neighborsRef[i] = nRef;
 }
 
 inline void
 _TriangulationDsFaceBase2 ::
 setVertices()
 {
-  vertices[0] = vertices[1] = vertices[2] = NULL;
+  verticesRef[0] = verticesRef[1] = verticesRef[2] = NULL;
 }
 
 inline void
 _TriangulationDsFaceBase2 ::
-setVertices(VertexHandle v0,  VertexHandle v1, VertexHandle v2)
+setVertices(VertexHandle v0Ref,  VertexHandle v1Ref, VertexHandle v2Ref)
 {
-  vertices[0] = v0;
-  vertices[1] = v1;
-  vertices[2] = v2;
+  verticesRef[0] = v0Ref;
+  verticesRef[1] = v1Ref;
+  verticesRef[2] = v2Ref;
 }
 
 inline void
 _TriangulationDsFaceBase2 ::
 setNeighbors()
 {
-  neighbors[0] = neighbors[1] = neighbors[2] = NULL;
+  neighborsRef[0] = neighborsRef[1] = neighborsRef[2] = NULL;
 }
 
 inline void
 _TriangulationDsFaceBase2 ::
-setNeighbors(FaceHandle n0,FaceHandle n1, FaceHandle n2)
+setNeighbors(FaceHandle n0Ref,FaceHandle n1Ref, FaceHandle n2Ref)
 {
-  neighbors[0] = n0;
-  neighbors[1] = n1;
-  neighbors[2] = n2;
+  neighborsRef[0] = n0Ref;
+  neighborsRef[1] = n1Ref;
+  neighborsRef[2] = n2Ref;
 }
 
 inline void
 _TriangulationDsFaceBase2 ::
 ccwPermute()
 {
-  setVertices (vertices[2],vertices[0],vertices[1]);
-  setNeighbors(neighbors[2],neighbors[0],neighbors[1]);
+  setVertices (verticesRef[2],verticesRef[0],verticesRef[1]);
+  setNeighbors(neighborsRef[2],neighborsRef[0],neighborsRef[1]);
 }
 
 inline void
 _TriangulationDsFaceBase2 ::
 cwPermute()
 {
-  setVertices (vertices[1],vertices[2],vertices[0]);
-  setNeighbors(neighbors[1],neighbors[2],neighbors[0]);
+  setVertices (verticesRef[1],verticesRef[2],verticesRef[0]);
+  setNeighbors(neighborsRef[1],neighborsRef[2],neighborsRef[0]);
 }
 
 inline  int
 _TriangulationDsFaceBase2 ::
 dimension() const
 {
-  if (vertices[2] != NULL) {return 2;}
-  else return( vertices[1] != NULL ? 1 : 0);
+  if (verticesRef[2] != NULL) {return 2;}
+  else return( verticesRef[1] != NULL ? 1 : 0);
 }
 
 #endif //CGAL_DS_TRIANGULATION_FACE_BASE_2_H

@@ -6,13 +6,13 @@ export class Importon extends IrrPhoton {
   public SetAll(imp: number, pot: number, foot: number): void {
     void pot;
     void foot;
-    this.photonPower.red = imp;
+    this.photonPower.setRed(imp);
   }
 
   public PSetAll(imp: number, pot: number, foot: number): void {
     void pot;
     void foot;
-    this.irradiance.red = imp;
+    this.irradiance.setRed(imp);
   }
 
   public constructor();
@@ -39,11 +39,11 @@ export class Importon extends IrrPhoton {
   }
 
   public Importance(): number {
-    return this.photonPower.red;
+    return this.photonPower.getRed();
   }
 
   public PImportance(): number {
-    return this.irradiance.red;
+    return this.irradiance.getRed();
   }
 }
 

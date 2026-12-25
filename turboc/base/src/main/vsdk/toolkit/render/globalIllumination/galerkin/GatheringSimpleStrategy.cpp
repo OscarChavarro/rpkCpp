@@ -16,19 +16,21 @@ interactions with light sources are created. See Holschuch, EGRW '94
 void
 GatheringSimpleStrategy::patchLazyCreateInteractions(
     const int patch,
-    const GalerkinState *galerkinState,
+    const GalerkinState *galerkinStateRef,
     double epsilon)
 {
-    GalerkinElement *topLevelElement = galerkinState->topLevelElement(patch);
+    /// BORROW: result of `GalerkinState::topLevelElement`; valid in this function; never deleted
+    /// here.
+    GalerkinElement *topLevelElementRef = galerkinStateRef->topLevelElement(patch);
 
-    if ( !topLevelElement->getRadiance()[0].isBlack()
-      && !(topLevelElement->getFlags() & GalerkinElementFlags::INTERACTIONS_CREATED_MASK) ) {
+    if ( !topLevelElementRef->getRadiance()[0].isBlack()
+      && !(topLevelElementRef->getFlags() & GalerkinElementFlags::INTERACTIONS_CREATED_MASK) ) {
         LinkingSimpleStrategy::createInitialLinks(
-            galerkinState,
+            galerkinStateRef,
             SOURCE,
-            topLevelElement,
+            topLevelElementRef,
             epsilon);
-        topLevelElement->setFlags(topLevelElement->getFlags() | (GalerkinElementFlags::INTERACTIONS_CREATED_MASK));
+        topLevelElementRef->setFlags(topLevelElementRef->getFlags() | (GalerkinElementFlags::INTERACTIONS_CREATED_MASK));
     }
 }
 
@@ -43,10 +45,12 @@ Converts the accumulated received radiance into exitant radiance, making the
 hierarchical representation consistent and marks the radiance of the solution as changed
 */
 void
-GatheringSimpleStrategy::patchUpdateRadiance(const int patch, GalerkinState *galerkinState, double epsilon) {
-    GalerkinElement *topLevelElement = galerkinState->topLevelElement(patch);
-    GalerkinBasis::pushPullRadiance(topLevelElement, galerkinState, epsilon);
-    galerkinState->setRadianceChanged(TRUE);
+GatheringSimpleStrategy::patchUpdateRadiance(const int patch, GalerkinState *galerkinStateRef, double epsilon) {
+    /// BORROW: result of `GalerkinState::topLevelElement`; valid in this function; never deleted
+    /// here.
+    GalerkinElement *topLevelElementRef = galerkinStateRef->topLevelElement(patch);
+    GalerkinBasis::pushPullRadiance(topLevelElementRef, galerkinStateRef, epsilon);
+    galerkinStateRef->setRadianceChanged(TRUE);
 }
 
 /**
@@ -58,48 +62,52 @@ Gauss-Seidel iterations
 void
 GatheringSimpleStrategy::patchGather(
     const int patch,
-    GalerkinState *galerkinState,
+    GalerkinState *galerkinStateRef,
     double epsilon)
 {
-    GalerkinElement *topLevelElement = galerkinState->topLevelElement(patch);
+    /// BORROW: result of `GalerkinState::topLevelElement`; valid in this function; never deleted
+    /// here.
+    GalerkinElement *topLevelElementRef = galerkinStateRef->topLevelElement(patch);
 
     // Don't gather to patches without importance. This optimisation can not
     // be combined with lazy linking based on radiance
-    if ( galerkinState->importanceDriven &&
-         topLevelElement->getPotential() < galerkinState->getDirectPotentials()->getMaximumPotential() * epsilon ) {
+    if ( galerkinStateRef->getImportanceDriven() &&
+         topLevelElementRef->getPotential() < galerkinStateRef->getDirectPotentials()->getMaximumPotential() * epsilon ) {
         return;
     }
 
     // The form factors have been computed and stored with the source patch
     // already before when doing non-importance-driven Jacobi iterations with lazy
     // linking
-    if ( (galerkinState->galerkinIterationMethod == GAUSS_SEIDEL
-      || !galerkinState->lazyLinking || galerkinState->importanceDriven)
-        && !(topLevelElement->getFlags() & GalerkinElementFlags::INTERACTIONS_CREATED_MASK) ) {
+    if ( (galerkinStateRef->getGalerkinIterationMethod() == GAUSS_SEIDEL
+      || !galerkinStateRef->getLazyLinking() || galerkinStateRef->getImportanceDriven())
+        && !(topLevelElementRef->getFlags() & GalerkinElementFlags::INTERACTIONS_CREATED_MASK) ) {
         LinkingSimpleStrategy::createInitialLinks(
-            galerkinState,
+            galerkinStateRef,
             RECEIVER,
-            topLevelElement,
+            topLevelElementRef,
             epsilon);
-        topLevelElement->setFlags(topLevelElement->getFlags() | (GalerkinElementFlags::INTERACTIONS_CREATED_MASK));
+        topLevelElementRef->setFlags(topLevelElementRef->getFlags() | (GalerkinElementFlags::INTERACTIONS_CREATED_MASK));
     }
 
     // Refine the interactions and compute light transport at the leaves
-    HierarchicalRefinementStrategy::refineInteractions(topLevelElement, galerkinState, epsilon);
+    HierarchicalRefinementStrategy::refineInteractions(topLevelElementRef, galerkinStateRef, epsilon);
 
     // Immediately convert received radiance into radiance, make the representation
     // consistent and recompute the color of the patch when doing Gauss-Seidel.
     // The new radiance values are immediately used in subsequent steps of
     // the current iteration
-    if ( galerkinState->galerkinIterationMethod == GAUSS_SEIDEL ) {
-        GatheringSimpleStrategy::patchUpdateRadiance(patch, galerkinState, epsilon);
+    if ( galerkinStateRef->getGalerkinIterationMethod() == GAUSS_SEIDEL ) {
+        GatheringSimpleStrategy::patchUpdateRadiance(patch, galerkinStateRef, epsilon);
     }
 }
 
 void
-GatheringSimpleStrategy::patchUpdatePotential(const int patch, const GalerkinDirectPotentials *directPotentials, const GalerkinState *galerkinState) {
-    GalerkinElement *topLevelElement = galerkinState->topLevelElement(patch);
-    GatheringStrategy::pushPullPotential(topLevelElement, 0.0, directPotentials);
+GatheringSimpleStrategy::patchUpdatePotential(const int patch, const GalerkinDirectPotentials *directPotentialsRef, const GalerkinState *galerkinStateRef) {
+    /// BORROW: result of `GalerkinState::topLevelElement`; valid in this function; never deleted
+    /// here.
+    GalerkinElement *topLevelElementRef = galerkinStateRef->topLevelElement(patch);
+    GatheringStrategy::pushPullPotential(topLevelElementRef, 0.0, directPotentialsRef);
 }
 
 /**
@@ -107,45 +115,46 @@ Does one step of the radiance computations, returns true if the computations hav
 */
 BOOLEAN
 GatheringSimpleStrategy::doGatheringIteration(
-    GalerkinState *galerkinState,
+    GalerkinState *galerkinStateRef,
     BOOLEAN /*directPotentialsUpdated*/,
     double epsilon)
 {
 
-    const GalerkinFaceTable *faces = galerkinState->getFaces();
+    /// BORROW: result of `GalerkinState::getFaces`; valid in this function; never deleted here.
+    const GalerkinFaceTable *facesRef = galerkinStateRef->getFaces();
 
     // Not importance-driven Jacobi iterations with lazy linking
-    if ( galerkinState->galerkinIterationMethod != GAUSS_SEIDEL
-         && galerkinState->lazyLinking
-         && !galerkinState->importanceDriven ) {
-        for ( int i = 0; i < faces->getNumberOfOrderedFaces(); i++ ) {
+    if ( galerkinStateRef->getGalerkinIterationMethod() != GAUSS_SEIDEL
+         && galerkinStateRef->getLazyLinking()
+         && !galerkinStateRef->getImportanceDriven() ) {
+        for ( int i = 0; i < facesRef->getNumberOfOrderedFaces(); i++ ) {
             GatheringSimpleStrategy::patchLazyCreateInteractions(
-                faces->getFaceInOrder(i),
-                galerkinState,
+                facesRef->getFaceInOrder(i),
+                galerkinStateRef,
                 epsilon);
         }
     }
 
     // No visualisation with ambient term for gathering radiosity algorithms
-    galerkinState->ambientRadiance = ColorRgb(0.0, 0.0, 0.0);
+    galerkinStateRef->setAmbientRadiance(ColorRgb(0.0, 0.0, 0.0));
 
     // One iteration = gather to all patches
-    for ( int i = 0; i < faces->getNumberOfOrderedFaces(); i++ ) {
-        GatheringSimpleStrategy::patchGather(faces->getFaceInOrder(i), galerkinState, epsilon);
+    for ( int i = 0; i < facesRef->getNumberOfOrderedFaces(); i++ ) {
+        GatheringSimpleStrategy::patchGather(facesRef->getFaceInOrder(i), galerkinStateRef, epsilon);
     }
 
     // Update the radiosity after gathering to all patches with Jacobi, immediately
     // update with Gauss-Seidel so the new radiosity are already used for the
     // still-to-be-processed patches in the same iteration
-    if ( galerkinState->isJacobi() ) {
-        for ( int i = 0; i < faces->getNumberOfOrderedFaces(); i++ ) {
-            GatheringSimpleStrategy::patchUpdateRadiance(faces->getFaceInOrder(i), galerkinState, epsilon);
+    if ( galerkinStateRef->isJacobi() ) {
+        for ( int i = 0; i < facesRef->getNumberOfOrderedFaces(); i++ ) {
+            GatheringSimpleStrategy::patchUpdateRadiance(facesRef->getFaceInOrder(i), galerkinStateRef, epsilon);
         }
     }
 
-    if ( galerkinState->importanceDriven ) {
-        for ( int i = 0; i < faces->getNumberOfOrderedFaces(); i++ ) {
-            GatheringSimpleStrategy::patchUpdatePotential(faces->getFaceInOrder(i), galerkinState->getDirectPotentials(), galerkinState);
+    if ( galerkinStateRef->getImportanceDriven() ) {
+        for ( int i = 0; i < facesRef->getNumberOfOrderedFaces(); i++ ) {
+            GatheringSimpleStrategy::patchUpdatePotential(facesRef->getFaceInOrder(i), galerkinStateRef->getDirectPotentials(), galerkinStateRef);
         }
     }
 

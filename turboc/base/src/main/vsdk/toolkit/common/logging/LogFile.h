@@ -20,15 +20,22 @@ Without exceptions (Turbo C++ 3.0) a failed write is not seen by the log.
 */
 class LogFile {
   private:
-    OutputStream *stream;
-    /// True when the log made the stream (open with a file name) and deletes it
-    BOOLEAN ownsStream;
+    /// OWN: stream made by `open` with a file name, null when the stream is of the caller; deleted
+    /// in `close`.
+    OutputStream *ownedStream;
+    /// BORROW: stream in use: `ownedStream` or the one of the caller, null when the log is not
+    /// open; closed in `close`, never deleted through this pointer.
+    OutputStream *streamRef;
 
     LogFile(const LogFile &);
     LogFile &operator=(const LogFile &);
 
   public:
     LogFile();
+    /**
+    Closes the log. If it is the output of Logger, the reports go to the
+    standard error again.
+    */
     ~LogFile();
 
     /**
@@ -42,7 +49,9 @@ class LogFile {
     the log closes the stream when it is closed.
     @return FALSE for a NULL stream
     */
-    BOOLEAN open(OutputStream *outputStream);
+    /// BORROW: `outputStreamRef`: stream of the caller; must outlive its use by this log, which
+    /// closes it but never deletes it.
+    BOOLEAN open(OutputStream *outputStreamRef);
 
     BOOLEAN isOpen() const;
 

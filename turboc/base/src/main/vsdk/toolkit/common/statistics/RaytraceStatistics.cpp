@@ -119,21 +119,21 @@ void RaytraceStatistics::recordPrimitiveLevelTraversal(long int nodeVisits, long
     if ( primitiveTests != 0 ) primitiveLevelPrimitiveTests.addAndGet(primitiveTests);
 }
 
-void RaytraceStatistics::recordInstanceLevelTraversal(RaytraceCounters *counters,
+void RaytraceStatistics::recordInstanceLevelTraversal(RaytraceCounters *countersRef,
     long int nodeVisits, long int entryTests)
 {
-    if ( counters != 0 ) {
-        counters->recordInstanceLevelTraversal(nodeVisits, entryTests);
+    if ( countersRef != 0 ) {
+        countersRef->recordInstanceLevelTraversal(nodeVisits, entryTests);
     } else {
         recordInstanceLevelTraversal(nodeVisits, entryTests);
     }
 }
 
-void RaytraceStatistics::recordPrimitiveLevelTraversal(RaytraceCounters *counters,
+void RaytraceStatistics::recordPrimitiveLevelTraversal(RaytraceCounters *countersRef,
     long int nodeVisits, long int primitiveTests)
 {
-    if ( counters != 0 ) {
-        counters->recordPrimitiveLevelTraversal(nodeVisits, primitiveTests);
+    if ( countersRef != 0 ) {
+        countersRef->recordPrimitiveLevelTraversal(nodeVisits, primitiveTests);
     } else {
         recordPrimitiveLevelTraversal(nodeVisits, primitiveTests);
     }

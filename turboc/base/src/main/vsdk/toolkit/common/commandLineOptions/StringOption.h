@@ -16,10 +16,13 @@ class StringOption : public CommandLineOption {
     String value;
 
   protected:
-    BOOLEAN parseValues(const String *values, CommandLineDiagnostics &diagnostics);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    BOOLEAN parseValues(const String *valuesRef, CommandLineDiagnostics &diagnostics);
 
   public:
-    StringOption(const char *name, const char *valueName, const char *description, const char *defaultValue);
+    /// BORROW: `nameRef`, `valueNameRef`, `descriptionRef`, `defaultValueRef`: valid during the
+    /// call; never deleted here.
+    StringOption(const char *nameRef, const char *valueNameRef, const char *descriptionRef, const char *defaultValueRef);
 
     const String &getValue() const;
     BOOLEAN hasDefaultValue() const;

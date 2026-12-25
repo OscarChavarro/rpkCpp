@@ -11,15 +11,21 @@
 // just outside the query interval. Point tangencies do not create solid segments.
 // On failure both arrays are empty. Clear retains storage for query/worker reuse.
 class RaySolidClassification {
-public:
+private:
     ArrayList<RaySolidBoundary> boundaries;
     ArrayList<BOOLEAN> insideSegments;
 
+public:
     RaySolidClassification();
     ~RaySolidClassification();
     RaySolidClassification(const RaySolidClassification& other);
     RaySolidClassification& operator=(const RaySolidClassification& other);
     void clear();
+
+    const ArrayList<RaySolidBoundary> &getBoundaries() const { return boundaries; }
+    ArrayList<RaySolidBoundary> &getBoundaries() { return boundaries; }
+    const ArrayList<BOOLEAN> &getInsideSegments() const { return insideSegments; }
+    ArrayList<BOOLEAN> &getInsideSegments() { return insideSegments; }
 };
 
 #endif

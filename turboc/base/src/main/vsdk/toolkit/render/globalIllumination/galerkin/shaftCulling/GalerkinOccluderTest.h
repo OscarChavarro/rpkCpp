@@ -26,19 +26,21 @@ class GalerkinOccluderTest {
     GalerkinOccluderTest();
 
     /** The test of a bounding box before the faces or children inside it */
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call; never deleted here.
     static BOOLEAN boundsPreTest(
         const AxisAlignedBoundingBox &bounds,
-        const Ray *ray,
+        const Ray *rayRef,
         double minimumDistance,
-        const double *maximumDistance,
+        const double *maximumDistanceRef,
         double epsilon);
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call; never deleted here.
     static int nodeFirstHit(
         const GalerkinFaceTable &faces,
         const GalerkinGeometryTable &geometries,
         int node,
-        const Ray *ray,
+        const Ray *rayRef,
         double minimumDistance,
-        double *maximumDistance,
+        double *maximumDistanceRef,
         const GalerkinRayExclusions &exclusions,
         double epsilon);
 
@@ -48,41 +50,46 @@ class GalerkinOccluderTest {
     from the sides accepted; on a hit *maximumDistance becomes its distance.
     An excluded face is never hit.
     */
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call; never deleted here.
     static BOOLEAN faceHit(
         const GalerkinFaceTable &faces,
         int face,
-        const Ray *ray,
+        const Ray *rayRef,
         BOOLEAN acceptFront,
         BOOLEAN acceptBack,
         double minimumDistance,
-        double *maximumDistance,
+        double *maximumDistanceRef,
         const GalerkinRayExclusions &exclusions);
     /** The first face of the node faces (a primitive node) hit from the front, or -1 */
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call; never deleted here.
     static int nodeFacesFirstHit(
         const GalerkinFaceTable &faces,
         const GalerkinGeometryTable &geometries,
         int node,
-        const Ray *ray,
+        const Ray *rayRef,
         double minimumDistance,
-        double *maximumDistance,
+        double *maximumDistanceRef,
         const GalerkinRayExclusions &exclusions);
     /** The first face of a face set of the candidate list hit from the front, or -1 */
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call; never deleted here.
     static int faceSetFirstHit(
         const GalerkinFaceTable &faces,
         const GalerkinCandidateList &candidates,
         int entry,
-        const Ray *ray,
+        const Ray *rayRef,
         double minimumDistance,
-        double *maximumDistance,
+        double *maximumDistanceRef,
         const GalerkinRayExclusions &exclusions);
     /** The first face of the candidate list hit from the front, or -1 */
+    /// BORROW: `candidatesRef`, `rayRef`, `maximumDistanceRef`: valid during the call; never
+    /// deleted here.
     static int candidatesFirstHit(
         const GalerkinFaceTable &faces,
         const GalerkinGeometryTable &geometries,
-        const GalerkinCandidateList *candidates,
-        const Ray *ray,
+        const GalerkinCandidateList *candidatesRef,
+        const Ray *rayRef,
         double minimumDistance,
-        double *maximumDistance,
+        double *maximumDistanceRef,
         const GalerkinRayExclusions &exclusions,
         double epsilon);
     /**

@@ -7,13 +7,15 @@
 
 class PipeInputStream : public InputStream {
   private:
+    /// OWN: deleted in `close`, called by the destructor.
     Process *process;
 
     PipeInputStream(const PipeInputStream &);
     PipeInputStream &operator=(const PipeInputStream &);
 
   public:
-    explicit PipeInputStream(const char *command);
+    /// BORROW: `commandRef`: valid during the call; never deleted here.
+    explicit PipeInputStream(const char *commandRef);
     ~PipeInputStream();
 
     BOOLEAN
@@ -22,8 +24,9 @@ class PipeInputStream : public InputStream {
     int
     read();
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     int
-    read(unsigned char *buffer, int offset, int length);
+    read(unsigned char *bufferRef, int offset, int length);
 
     void
     close();
