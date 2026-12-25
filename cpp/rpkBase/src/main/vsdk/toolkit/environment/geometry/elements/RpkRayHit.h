@@ -110,15 +110,15 @@ reused for several samples on one patch evaluates each sample at its own
 */
 inline void
 RpkRayHit::setUv(const double inU, const double inV) {
-    uvParameters.x = inU;
-    uvParameters.y = inV;
+    uvParameters.setX(inU);
+    uvParameters.setY(inV);
     flags = (flags | RayHitFlag::UV)
         & ~(RayHitFlag::NORMAL | RayHitFlag::SHADING_FRAME);
 }
 
 inline void
 RpkRayHit::setUv(const Vector2Dd *inUv) {
-    setUv(inUv->x, inUv->y);
+    setUv(inUv->x(), inUv->y());
 }
 
 inline unsigned int

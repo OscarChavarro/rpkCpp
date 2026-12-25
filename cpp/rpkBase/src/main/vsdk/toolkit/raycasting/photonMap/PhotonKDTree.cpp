@@ -59,7 +59,7 @@ double PhotonKDTree::sqrDistance3D(const Vector3Dd &a, const Vector3Dd &b) {
 
 void PhotonKDTree::normalQueryRec(int index, NormalQuery &query) {
     const BalancedKDTreeNode<IrrPhoton> &node = irradiancePhotons->getBalancedNode(index);
-    const Vector3Dd &position = node.data->getKDPosition();
+    const Vector3Dd &position = node.getData()->getKDPosition();
     const int discriminator = node.discriminator();
     if ( index < irradiancePhotons->getFirstLeaf() ) {
         double distance;
@@ -80,9 +80,9 @@ void PhotonKDTree::normalQueryRec(int index, NormalQuery &query) {
         }
     }
     const double distance = sqrDistance3D(position, query.point);
-    if ( distance < query.maximumDistance && node.data->Normal().dotProduct(query.normal) > query.threshold ) {
+    if ( distance < query.maximumDistance && node.getData()->Normal().dotProduct(query.normal) > query.threshold ) {
         query.maximumDistance = distance;
-        query.photon = node.data;
+        query.photon = node.getData();
     }
 }
 

@@ -53,33 +53,33 @@ GalerkinOptions::GalerkinOptions(const ChoiceOption &radianceMethod, int galerki
 void
 GalerkinOptions::applyTo(GalerkinState &state) const {
     if ( iterationMethod.isGiven() ) {
-        state.galerkinIterationMethod = static_cast<GalerkinIterationMethod>(iterationMethod.getValue());
+        state.setGalerkinIterationMethod(static_cast<GalerkinIterationMethod>(iterationMethod.getValue()));
     }
     if ( shaftCulling.isGiven() ) {
-        state.shaftCullMode = static_cast<GalerkinShaftCullMode>(shaftCulling.getValue());
+        state.setShaftCullMode(static_cast<GalerkinShaftCullMode>(shaftCulling.getValue()));
     }
     if ( clusteringStrategy.isGiven() ) {
-        state.clusteringStrategy = static_cast<GalerkinClusteringStrategy>(clusteringStrategy.getValue());
+        state.setClusteringStrategy(static_cast<GalerkinClusteringStrategy>(clusteringStrategy.getValue()));
     }
     if ( hierarchical.isGiven() ) {
-        state.hierarchical = hierarchical.getValue();
+        state.setHierarchical(hierarchical.getValue());
     }
     if ( lazyLinking.isGiven() ) {
-        state.lazyLinking = lazyLinking.getValue();
+        state.setLazyLinking(lazyLinking.getValue());
     }
     if ( clustering.isGiven() ) {
-        state.clustered = clustering.getValue();
+        state.setClustered(clustering.getValue());
     }
     if ( importance.isGiven() ) {
-        state.importanceDriven = importance.getValue();
+        state.setImportanceDriven(importance.getValue());
     }
     if ( ambient.isGiven() ) {
-        state.useAmbientRadiance = ambient.getValue();
+        state.setUseAmbientRadiance(ambient.getValue());
     }
     if ( linkErrorThreshold.isGiven() ) {
-        state.relLinkErrorThreshold = linkErrorThreshold.getValue();
+        state.setRelLinkErrorThreshold(linkErrorThreshold.getValue());
     }
     if ( minimumElementArea.isGiven() ) {
-        state.relMinElemArea = minimumElementArea.getValue();
+        state.setRelMinElemArea(minimumElementArea.getValue());
     }
 }

@@ -36,8 +36,8 @@ Sampler::sampleTransfer(
     ray.setDirection(*dir);
 
     // Fill in depth
-    newNode->depth = thisNode->depth + 1;
-    newNode->rayType = PathRayType::STOPS;
+    newNode->setDepth(thisNode->getDepth() + 1);
+    newNode->setRayType(PathRayType::STOPS);
     const RpkRayHit *hit = RayTools::findRayIntersection(
         sceneQuery,
         sceneSceneQueryWorkspace,
@@ -51,14 +51,14 @@ Sampler::sampleTransfer(
         if ( sceneBackground != nullptr ) {
             // Fill in path node for background
             newNode->hit.init(sceneBackground->bkgPatch, nullptr, dir, nullptr);
-            newNode->inDirT = *dir;
-            newNode->inDirF = *dir;
-            newNode->pdfFromPrev = pdfDir;
-            newNode->geometricFactor = java::Math::abs(thisNode->hit.getNormal().dotProduct(newNode->inDirT));
+            newNode->setInDirT(*dir);
+            newNode->setInDirF(*dir);
+            newNode->setPdfFromPrev(pdfDir);
+            newNode->setGeometricFactor(java::Math::abs(thisNode->hit.getNormal().dotProduct(newNode->getInDirT())));
             newNode->inBsdf = thisNode->outBsdf;
             newNode->useBsdf = nullptr;
             newNode->outBsdf = nullptr;
-            newNode->rayType = PathRayType::ENVIRONMENT;
+            newNode->setRayType(PathRayType::ENVIRONMENT);
             unsigned int newFlags = newNode->hit.getFlags() | RayHitFlag::FRONT;
             newNode->hit.setFlags(newFlags);
 
@@ -76,11 +76,11 @@ Sampler::sampleTransfer(
         newNode->hit.setNormal(&normal);
     }
 
-    newNode->inDirT = ray.getDirection();
-    newNode->inDirF = newNode->inDirT.multiply(-1);
+    newNode->setInDirT(ray.getDirection());
+    newNode->setInDirF(newNode->getInDirT().multiply(-1));
 
     // Check for shading normal vs. geometric normal errors
-    if ( newNode->hit.getNormal().dotProduct(newNode->inDirF) < 0 ) {
+    if ( newNode->hit.getNormal().dotProduct(newNode->getInDirF()) < 0 ) {
         // Shading normal anomaly
         return false;
     }
@@ -89,8 +89,8 @@ Sampler::sampleTransfer(
     double dist2;
     Vector3Dd tmpVec;
 
-    double cosA = java::Math::abs(thisNode->hit.getNormal().dotProduct(newNode->inDirT));
-    double cosB = java::Math::abs(newNode->hit.getNormal().dotProduct(newNode->inDirT));
+    double cosA = java::Math::abs(thisNode->hit.getNormal().dotProduct(newNode->getInDirT()));
+    double cosB = java::Math::abs(newNode->hit.getNormal().dotProduct(newNode->getInDirT()));
     tmpVec = (newNode->hit.getPoint()).subtract(thisNode->hit.getPoint());
     dist2 = tmpVec.lengthSquared();
 
@@ -110,20 +110,20 @@ SurfaceSampler::DetermineRayType(
     SimpleRaytracingPathNode *newNode,
     const Vector3Dd *dir)
 {
-    double cosThisPatch = dir->dotProduct(thisNode->normal);
+    double cosThisPatch = dir->dotProduct(thisNode->getNormal());
 
     if ( cosThisPatch < 0 ) {
         // Refraction !
         if ( thisNode->hit.getFlags() & RayHitFlag::BACK ) {
-            thisNode->rayType = PathRayType::LEAVES;
+            thisNode->setRayType(PathRayType::LEAVES);
         } else {
-            thisNode->rayType = PathRayType::ENTERS;
+            thisNode->setRayType(PathRayType::ENTERS);
         }
 
         newNode->inBsdf = thisNode->outBsdf;
     } else {
         // Reflection
-        thisNode->rayType = PathRayType::REFLECTS;
+        thisNode->setRayType(PathRayType::REFLECTS);
         newNode->inBsdf = thisNode->inBsdf; // staying in same medium
     }
 }

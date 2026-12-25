@@ -603,7 +603,7 @@ StochasticRadiosityElement::monteCarloRadiosityElementComputeAverageReflectanceA
     }
     hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
     Vector3Dd position = hit.getPoint();
-    patch->uniformPoint(hit.getUvParameters().x, hit.getUvParameters().y, &position);
+    patch->uniformPoint(hit.getUvParameters().x(), hit.getUvParameters().y(), &position);
     hit.setPoint(&position);
     if ( patch->getMaterial() != nullptr ) {
         bool shadingPointOk = false;

@@ -26,8 +26,8 @@ EyeSampler::sample(
 
     // Just fill in newNode with camera data. Appropriate pdf fields are set to 1
 
-    newNode->depth = 0; // We expect this to be the first node in an eye path
-    newNode->rayType = PathRayType::STOPS;
+    newNode->setDepth(0); // We expect this to be the first node in an eye path
+    newNode->setRayType(PathRayType::STOPS);
 
     // Choose eye : N/A
     // Choose point on eye : N/A
@@ -45,22 +45,22 @@ EyeSampler::sample(
     hit->setFlags(newFlags);
     hit->setShadingFrame(&right, &down, &camera->getFront());
 
-    newNode->normal = newNode->hit.getNormal();
-    newNode->geometricFactor = 1.0;
+    newNode->setNormal(newNode->hit.getNormal());
+    newNode->setGeometricFactor(1.0);
 
     // outDir's not filled in
-    newNode->pdfFromPrev = 1.0; // Differential eye area cancels out with computing the flux
+    newNode->setPdfFromPrev(1.0); // Differential eye area cancels out with computing the flux
 
-    newNode->pdfFromNext = 0.0; // Eye cannot be hit accidentally, this pdf is never used
+    newNode->setPdfFromNext(0.0); // Eye cannot be hit accidentally, this pdf is never used
 
     newNode->useBsdf = nullptr;
     newNode->inBsdf = nullptr;
     newNode->outBsdf = nullptr;
 
     // Component propagation
-    newNode->accUsedComponents = ScatteringComponent::NONE; // Eye had no accumulated comps.
+    newNode->setAccUsedComponents(ScatteringComponent::NONE); // Eye had no accumulated comps.
 
-    newNode->accumulatedRussianRouletteFactors = 1.0; // No russian roulette
+    newNode->setAccumulatedRussianRouletteFactors(1.0); // No russian roulette
 
     return true;
 }

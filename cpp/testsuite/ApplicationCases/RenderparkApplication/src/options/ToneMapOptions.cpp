@@ -65,36 +65,36 @@ ToneMapOptions::getToneMapName() const {
 void
 ToneMapOptions::applyTo(ToneMappingContext &context, double epsilon) const {
     if ( brightness.isGiven() ) {
-        context.brightnessAdjust = brightness.getValue();
-        context.powBrightnessAdjust = java::Math::pow(2.0, context.brightnessAdjust);
+        context.setBrightnessAdjust(brightness.getValue());
+        context.setPowBrightnessAdjust(java::Math::pow(2.0, context.getBrightnessAdjust()));
     }
     if ( adaptation.isGiven() ) {
-        context.staticAdaptationMethod = static_cast<ToneMapAdaptationMethod>(adaptation.getValue());
+        context.setStaticAdaptationMethod(static_cast<ToneMapAdaptationMethod>(adaptation.getValue()));
     }
     if ( worldAdaptationLuminance.isGiven() ) {
-        context.realWorldAdaptionLuminance = worldAdaptationLuminance.getValue();
+        context.setRealWorldAdaptionLuminance(worldAdaptationLuminance.getValue());
     }
     if ( maximumDisplayLuminance.isGiven() ) {
-        context.maximumDisplayLuminance = maximumDisplayLuminance.getValue();
+        context.setMaximumDisplayLuminance(maximumDisplayLuminance.getValue());
     }
     if ( maximumDisplayContrast.isGiven() ) {
-        context.maximumDisplayContrast = maximumDisplayContrast.getValue();
+        context.setMaximumDisplayContrast(maximumDisplayContrast.getValue());
     }
     if ( gamma.isGiven() ) {
-        context.gamma = ColorRgb(gamma.getValue(), gamma.getValue(), gamma.getValue());
+        context.setGamma(ColorRgb(gamma.getValue(), gamma.getValue(), gamma.getValue()));
     }
     if ( gammaRgb.isGiven() ) {
-        context.gamma = gammaRgb.getValue();
+        context.setGamma(gammaRgb.getValue());
     }
     if ( red.isGiven() || green.isGiven() || blue.isGiven() || white.isGiven() ) {
         const Cie &c = context.getColorSpace();
         context.setColorSpace(Cie(
-            red.isGiven() ? red.getValue().x : c.getRedX(), red.isGiven() ? red.getValue().y : c.getRedY(),
-            green.isGiven() ? green.getValue().x : c.getGreenX(),
-            green.isGiven() ? green.getValue().y : c.getGreenY(),
-            blue.isGiven() ? blue.getValue().x : c.getBlueX(), blue.isGiven() ? blue.getValue().y : c.getBlueY(),
-            white.isGiven() ? white.getValue().x : c.getWhiteX(),
-            white.isGiven() ? white.getValue().y : c.getWhiteY()));
+            red.isGiven() ? red.getValue().x() : c.getRedX(), red.isGiven() ? red.getValue().y() : c.getRedY(),
+            green.isGiven() ? green.getValue().x() : c.getGreenX(),
+            green.isGiven() ? green.getValue().y() : c.getGreenY(),
+            blue.isGiven() ? blue.getValue().x() : c.getBlueX(), blue.isGiven() ? blue.getValue().y() : c.getBlueY(),
+            white.isGiven() ? white.getValue().x() : c.getWhiteX(),
+            white.isGiven() ? white.getValue().y() : c.getWhiteY()));
     }
-    ToneMap::recomputeGammaTables(context, context.gamma, epsilon);
+    ToneMap::recomputeGammaTables(context, context.getGamma(), epsilon);
 }

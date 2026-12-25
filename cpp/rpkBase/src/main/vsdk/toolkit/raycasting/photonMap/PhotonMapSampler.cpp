@@ -144,10 +144,10 @@ PhotonMapSampler::sample(
 
     if ( ok ) {
         // Adjust probabilityDensityFunction with s vs gd choice
-        newNode->pdfFromPrev *= pdfChoice;
+        newNode->setPdfFromPrev(newNode->getPdfFromPrev() * pdfChoice);
 
         // Component propagation
-        newNode->accUsedComponents = thisNode->accUsedComponents | thisNode->usedComponents;
+        newNode->setAccUsedComponents(thisNode->getAccUsedComponents() | thisNode->getUsedComponents());
     }
 
     return ok;
@@ -227,8 +227,8 @@ PhotonMapSampler::chooseFresnelDirection(
         if ( flags & ScatteringComponent::REFLECTION_SPECULAR ) {
             // Hack !?
             F = 1.0;
-            reflectedDir = ScatteringFrame::idealReflection(thisNode->inDirT, thisNode->normal);
-            cosI = thisNode->normal.dotProduct(thisNode->inDirF);
+            reflectedDir = ScatteringFrame::idealReflection(thisNode->getInDirT(), thisNode->getNormal());
+            cosI = thisNode->getNormal().dotProduct(thisNode->getInDirF());
             if ( cosI < 0 ) {
                 Logger::reportMessage("PhotonMapSampler", Logger::ERROR, "fresnelSample", "cosI < 0");
             }
@@ -237,21 +237,21 @@ PhotonMapSampler::chooseFresnelDirection(
         }
     } else {
         refractedDir = ScatteringFrame::idealRefraction(
-            thisNode->inDirT, thisNode->normal, nc_in, nc_out, &tir);
+            thisNode->getInDirT(), thisNode->getNormal(), nc_in, nc_out, &tir);
 
         if ( !tir ) {
-            reflectedDir = ScatteringFrame::idealReflection(thisNode->inDirT, thisNode->normal);
+            reflectedDir = ScatteringFrame::idealReflection(thisNode->getInDirT(), thisNode->getNormal());
         }
 
         // 4. Cosines and fresnel formulas are computed
-        cosI = thisNode->normal.dotProduct(thisNode->inDirF);
+        cosI = thisNode->getNormal().dotProduct(thisNode->getInDirF());
 
         if ( cosI < 0 ) {
             Logger::reportMessage("PhotonMapSampler", Logger::ERROR, "fresnelSample", "cosI < 0");
         }
 
         if ( !tir ) {
-            cost = -thisNode->normal.dotProduct(refractedDir);
+            cost = -thisNode->getNormal().dotProduct(refractedDir);
 
             if ( cost < 0 ) {
                 Logger::reportMessage("PhotonMapSampler", Logger::ERROR, "fresnelSample", "cost < 0");
@@ -349,7 +349,7 @@ PhotonMapSampler::fresnelSample(
 
     // Transfer
     if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
-        thisNode->rayType = PathRayType::STOPS;
+        thisNode->setRayType(PathRayType::STOPS);
         return false;
     }
 
@@ -357,10 +357,10 @@ PhotonMapSampler::fresnelSample(
     // given by ChooseFresnelDirection, but may be divided by a cosine
     // -- No bsdf components yet here !!
     if ( doCosInverse ) {
-        double cosB = java::Math::abs(newNode->hit.getNormal().dotProduct(newNode->inDirT));
-        thisNode->bsdfEval = scatteringColor.scaleInverse(cosB);
+        double cosB = java::Math::abs(newNode->hit.getNormal().dotProduct(newNode->getInDirT()));
+        thisNode->setBsdfEval(scatteringColor.scaleInverse(cosB));
     } else {
-        thisNode->bsdfEval = scatteringColor;
+        thisNode->setBsdfEval(scatteringColor);
     }
 
     // Fill in probability for previous node
@@ -369,10 +369,10 @@ PhotonMapSampler::fresnelSample(
     }
 
     // Component propagation
-    if ( thisNode->rayType == PathRayType::REFLECTS ) {
-        thisNode->usedComponents = ScatteringComponent::REFLECTION_SPECULAR;
+    if ( thisNode->getRayType() == PathRayType::REFLECTS ) {
+        thisNode->setUsedComponents(ScatteringComponent::REFLECTION_SPECULAR);
     } else {
-        thisNode->usedComponents = ScatteringComponent::TRANSMISSION_SPECULAR;
+        thisNode->setUsedComponents(ScatteringComponent::TRANSMISSION_SPECULAR);
     }
 
     return true; // Node filled in
@@ -399,7 +399,7 @@ PhotonMapSampler::gdSample(
         // We can just use standard bsdf sampling
         ok = BsdfSampler::sample(
             camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, epsilon, false, flags);
-        thisNode->usedComponents = flags;
+        thisNode->setUsedComponents(flags);
         return ok;
     }
 
@@ -431,7 +431,7 @@ PhotonMapSampler::gdSample(
     if ( dChosen ) {
         // Equation [ARVO1995b](6) in CoordinateSystem::setFromZAxis builds the
         // local tangent basis used by the spherical importance map.
-        coord.setFromZAxis(&thisNode->normal, epsilon);
+        coord.setFromZAxis(&thisNode->getNormal(), epsilon);
         glossy_exponent = 1;
         flags = ScatteringComponent::REFLECTION_DIFFUSE;
     } else {
@@ -460,8 +460,8 @@ PhotonMapSampler::gdSample(
 
     // Adjust probabilityDensityFunction
     if ( ok ) {
-        newNode->pdfFromPrev *= pdfChoice * photonMapPdf;
-        thisNode->usedComponents = flags;
+        newNode->setPdfFromPrev(newNode->getPdfFromPrev() * (pdfChoice * photonMapPdf));
+        thisNode->setUsedComponents(flags);
     }
 
     return ok;

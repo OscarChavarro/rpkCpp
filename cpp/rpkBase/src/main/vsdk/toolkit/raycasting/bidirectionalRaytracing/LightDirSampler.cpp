@@ -42,7 +42,7 @@ LightDirSampler::sample(
         }
         ColorRgb emittedRadiance(0.0, 0.0, 0.0);
         dir = thisNode->hit.getMaterial()->emissionSample(&lightShadingPoint, ScatteringComponent::DIFFUSE, x1, x2, &emittedRadiance, &pdfDir);
-        thisNode->bsdfEval = emittedRadiance;
+        thisNode->setBsdfEval(emittedRadiance);
     }
 
     if ( pdfDir < epsilon ) {
@@ -50,24 +50,24 @@ LightDirSampler::sample(
     } // Zero probabilityDensityFunction event, no valid sample
 
     // Determine ray type
-    thisNode->rayType = PathRayType::STARTS;
+    thisNode->setRayType(PathRayType::STARTS);
     newNode->inBsdf = thisNode->outBsdf; // Light can be placed in a medium
 
     // Transfer
     if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
-        thisNode->rayType = PathRayType::STOPS;
+        thisNode->setRayType(PathRayType::STOPS);
         return false;
     }
 
     // Diffuse lights only, put this correctly in 'bsdfEval'
     thisNode->bsdfComp.Clear();
-    thisNode->bsdfComp.Fill(thisNode->bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
+    thisNode->bsdfComp.Fill(thisNode->getBsdfEval(), ScatteringComponent::REFLECTION_DIFFUSE);
 
     // Component propagation
-    thisNode->usedComponents = ScatteringComponent::NONE; // the light...
-    newNode->accUsedComponents = thisNode->accUsedComponents | thisNode->usedComponents;
+    thisNode->setUsedComponents(ScatteringComponent::NONE); // the light...
+    newNode->setAccUsedComponents(thisNode->getAccUsedComponents() | thisNode->getUsedComponents());
 
-    newNode->accumulatedRussianRouletteFactors = thisNode->accumulatedRussianRouletteFactors;
+    newNode->setAccumulatedRussianRouletteFactors(thisNode->getAccumulatedRussianRouletteFactors());
 
     return true;
 }
@@ -116,7 +116,7 @@ LightDirSampler::evalPDF(
         return 0.0;
     }
 
-    cosA = -outDir.dotProduct(newNode->normal);
+    cosA = -outDir.dotProduct(newNode->getNormal());
 
     return PathVertex::areaDensity(pdfDir, cosA, dist2);
 }

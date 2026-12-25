@@ -230,27 +230,27 @@ PhotonMapRadianceMethod::photonMapDoComputePixelFluxEstimate(
     eyePrevNode = eyeEndNode->previous();
     lightPrevNode = lightEndNode->previous();
 
-    oldBsdfL = lightEndNode->bsdfEval;
+    oldBsdfL = lightEndNode->getBsdfEval();
     oldBsdfCompL = lightEndNode->bsdfComp;
 
-    oldBsdfE = eyeEndNode->bsdfEval;
+    oldBsdfE = eyeEndNode->getBsdfEval();
     oldBsdfCompE = eyeEndNode->bsdfComp;
 
-    oldPdfL = lightEndNode->pdfFromNext;
+    oldPdfL = lightEndNode->getPdfFromNext();
 
-    oldRRPdfL = lightEndNode->rrPdfFromNext;
+    oldRRPdfL = lightEndNode->getRrPdfFromNext();
 
     if ( lightPrevNode ) {
-        oldPdfLP = lightPrevNode->pdfFromNext;
-        oldRRPdfLP = lightPrevNode->rrPdfFromNext;
+        oldPdfLP = lightPrevNode->getPdfFromNext();
+        oldRRPdfLP = lightPrevNode->getRrPdfFromNext();
     }
 
-    oldPdfE = eyeEndNode->pdfFromNext;
-    oldRRPdfE = eyeEndNode->rrPdfFromNext;
+    oldPdfE = eyeEndNode->getPdfFromNext();
+    oldRRPdfE = eyeEndNode->getRrPdfFromNext();
 
     if ( eyePrevNode ) {
-        oldPdfEP = eyePrevNode->pdfFromNext;
-        oldRRPdfEP = eyePrevNode->rrPdfFromNext;
+        oldPdfEP = eyePrevNode->getPdfFromNext();
+        oldRRPdfEP = eyePrevNode->getRrPdfFromNext();
     }
 
     // Connect the sub-paths
@@ -271,26 +271,26 @@ PhotonMapRadianceMethod::photonMapDoComputePixelFluxEstimate(
     f = f.multiply(factor); // Flux estimate
 
     // Restore old values
-    lightEndNode->bsdfEval = oldBsdfL;
+    lightEndNode->setBsdfEval(oldBsdfL);
     lightEndNode->bsdfComp = oldBsdfCompL;
 
-    eyeEndNode->bsdfEval = oldBsdfE;
+    eyeEndNode->setBsdfEval(oldBsdfE);
     eyeEndNode->bsdfComp = oldBsdfCompE;
 
-    lightEndNode->pdfFromNext = oldPdfL;
-    lightEndNode->rrPdfFromNext = oldRRPdfL;
+    lightEndNode->setPdfFromNext(oldPdfL);
+    lightEndNode->setRrPdfFromNext(oldRRPdfL);
 
     if ( lightPrevNode ) {
-        lightPrevNode->pdfFromNext = oldPdfLP;
-        lightPrevNode->rrPdfFromNext = oldRRPdfLP;
+        lightPrevNode->setPdfFromNext(oldPdfLP);
+        lightPrevNode->setRrPdfFromNext(oldRRPdfLP);
     }
 
-    eyeEndNode->pdfFromNext = oldPdfE;
-    eyeEndNode->rrPdfFromNext = oldRRPdfE;
+    eyeEndNode->setPdfFromNext(oldPdfE);
+    eyeEndNode->setRrPdfFromNext(oldRRPdfE);
 
     if ( eyePrevNode ) {
-        eyePrevNode->pdfFromNext = oldPdfEP;
-        eyePrevNode->rrPdfFromNext = oldRRPdfEP;
+        eyePrevNode->setPdfFromNext(oldPdfEP);
+        eyePrevNode->setRrPdfFromNext(oldRRPdfEP);
     }
 
     return f;
@@ -371,12 +371,12 @@ PhotonMapRadianceMethod::photonMapDoPhotonStore(
         const PhongMaterial *bsdf = node->hit.getPatch()->getMaterial();
 
         if ( !PhotonMap::zeroAlbedo(bsdf, &node->hit, ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY, epsilon) ) {
-            Photon photon(node->hit.getPoint(), power, node->inDirF);
+            Photon photon(node->hit.getPoint(), power, node->getInDirF());
 
             // Determine photon flags
             short flags = 0;
 
-            if ( node->depth == 1 ) {
+            if ( node->getDepth() == 1 ) {
                 // Direct light photon
                 flags |= DIRECT_LIGHT_PHOTON;
             }
@@ -431,7 +431,7 @@ PhotonMapRadianceMethod::photonMapHandlePath(
     lDone = false;
     while ( !lDone ) {
         // Adjust accPower
-        factor = static_cast<double>(currentNode->geometricFactor / currentNode->pdfFromPrev);
+        factor = static_cast<double>(currentNode->getGeometricFactor() / currentNode->getPdfFromPrev());
         powerR *= factor;
         powerG *= factor;
         powerB *= factor;
@@ -459,9 +459,9 @@ PhotonMapRadianceMethod::photonMapHandlePath(
         // Account for bsdf, node that for the first node, this accounts
         // for the emitted radiance.
         if ( !(currentNode->ends()) ) {
-            powerR *= currentNode->bsdfEval.getR();
-            powerG *= currentNode->bsdfEval.getG();
-            powerB *= currentNode->bsdfEval.getB();
+            powerR *= currentNode->getBsdfEval().getR();
+            powerG *= currentNode->getBsdfEval().getG();
+            powerB *= currentNode->getBsdfEval().getB();
 
             currentNode = currentNode->next();
             bp->lightSize++;
@@ -689,8 +689,9 @@ Returns the radiance emitted in the node related direction
 ColorRgb
 PhotonMapRadianceMethod::getNodeGRadiance(SimpleRaytracingPathNode *node, double epsilon) const {
     photonMapConfig.map->doBalancing(photonMapState.balanceKDTree);
+    Vector3Dd inDirF = node->getInDirF();
     return static_cast<ColorRgb>(photonMapConfig.map->reconstruct(
-        &node->hit, node->inDirF, node->useBsdf, node->inBsdf, node->outBsdf, epsilon));
+        &node->hit, inDirF, node->useBsdf, node->inBsdf, node->outBsdf, epsilon));
 }
 
 /**
@@ -699,8 +700,9 @@ Returns the radiance emitted in the node related direction
 ColorRgb
 PhotonMapRadianceMethod::getNodeCRadiance(SimpleRaytracingPathNode *node, double epsilon) const {
     photonMapConfig.causticMap->doBalancing(photonMapState.balanceKDTree);
+    Vector3Dd inDirF = node->getInDirF();
     return static_cast<ColorRgb>(photonMapConfig.causticMap->reconstruct(
-        &node->hit, node->inDirF, node->useBsdf, node->inBsdf, node->outBsdf, epsilon));
+        &node->hit, inDirF, node->useBsdf, node->inBsdf, node->outBsdf, epsilon));
 }
 
 ColorRgb

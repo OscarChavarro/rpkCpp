@@ -171,7 +171,7 @@ RpkApplication::applyOptions(
         default: {
             // The solver chooses its gathering strategy from --galerkin-clustering when initialized
             GalerkinState *galerkinState = static_cast<GalerkinRadianceMethod *>(selectedRadianceMethod)->getSolver().getState();
-            galerkinState->numberOfThreads = general.getThreads();
+            galerkinState->setNumberOfThreads(general.getThreads());
             commandLine->getGalerkinOptions().applyTo(*galerkinState);
             break;
         }

@@ -62,7 +62,7 @@ SpecularSampler::sample(
         reflect = true;
         pdfDir *= avgReflectance / avgScattering;
 
-        dir = ScatteringFrame::idealReflection(thisNode->inDirT, thisNode->normal);
+        dir = ScatteringFrame::idealReflection(thisNode->getInDirT(), thisNode->getNormal());
     } else {
         // REFRACT
         bool dummyBoolean;
@@ -75,8 +75,8 @@ SpecularSampler::sample(
         const double outIndex = thisNode->outBsdf == nullptr ? 1.0 : thisNode->outBsdf->getRefractionIndex();
 
         dir = ScatteringFrame::idealRefraction(
-            thisNode->inDirT,
-            thisNode->normal,
+            thisNode->getInDirT(),
+            thisNode->getNormal(),
             inIndex,
             outIndex,
             &dummyBoolean);
@@ -99,21 +99,21 @@ SpecularSampler::sample(
             &dir,
             pdfDir,
             epsilon) ) {
-        thisNode->rayType = PathRayType::STOPS;
+        thisNode->setRayType(PathRayType::STOPS);
         return false;
     }
 
     // Fill in bsdf evaluation. This is just reflectance or transmittance
     // No components yet here !!
     if ( reflect ) {
-        thisNode->bsdfEval = reflectance;
+        thisNode->setBsdfEval(reflectance);
     } else {
-        thisNode->bsdfEval = transmittance;
+        thisNode->setBsdfEval(transmittance);
     }
 
     // Fill in probability for previous node, normally not yet used
     if ( computeFromNextPdf && prevNode ) {
-        double cosI = thisNode->normal.dotProduct(thisNode->inDirF);
+        double cosI = thisNode->getNormal().dotProduct(thisNode->getInDirF());
         double pdfDirI;
         double pdfRR;
 
@@ -123,8 +123,8 @@ SpecularSampler::sample(
         pdfRR = avgScattering;
         pdfDirI = pdfDir;
 
-        prevNode->rrPdfFromNext = pdfRR;
-        prevNode->pdfFromNext = thisNode->previousAreaDensity(pdfDirI, cosI);
+        prevNode->setRrPdfFromNext(pdfRR);
+        prevNode->setPdfFromNext(thisNode->previousAreaDensity(pdfDirI, cosI));
     }
 
     return true; // Node filled in

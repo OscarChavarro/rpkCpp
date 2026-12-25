@@ -63,8 +63,8 @@ RpkRayHit::init(
     shadingFrame.setXAxis(localNormal);
     shadingFrame.setYAxis(localNormal);
     shadingFrame.setZAxis(localNormal);
-    uvParameters.x = 0.0;
-    uvParameters.y = 0.0;
+    uvParameters.setX(0.0);
+    uvParameters.setY(0.0);
     return hitInitialised();
 }
 
@@ -80,7 +80,10 @@ RpkRayHit::computeUv(Vector2Dd *inUv) {
     }
 
     if ((flags & RayHitFlag::PATCH) && (flags & RayHitFlag::POINT) ) {
-        patch->uv(&point, &uvParameters.x, &uvParameters.y);
+        double u = uvParameters.x();
+        double v = uvParameters.y();
+        patch->uv(&point, &u, &v);
+        uvParameters = Vector2Dd(u, v);
         *inUv = uvParameters;
         flags |= RayHitFlag::UV;
         return true;
@@ -149,7 +152,7 @@ RpkRayHit::pointShadingFrame(Vector3Dd *inX, Vector3Dd *inY, Vector3Dd *inZ, dou
         return false;
     }
 
-    patch->interpolatedFrameAtUv(uvParameters.x, uvParameters.y, inX, inY, inZ, epsilon);
+    patch->interpolatedFrameAtUv(uvParameters.x(), uvParameters.y(), inX, inY, inZ, epsilon);
     return true;
 }
 

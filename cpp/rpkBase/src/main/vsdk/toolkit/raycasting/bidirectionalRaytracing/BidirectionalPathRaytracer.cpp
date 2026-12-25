@@ -329,7 +329,7 @@ BidirectionalPathRaytracer::handlePathX0(
     // The emitting material where the eye path ends, null without material or emission
     const PhongMaterial *endingMaterial = path->eyeEndNode->hit.getMaterial();
     const PhongMaterial *endingEdf = endingMaterial != nullptr && endingMaterial->hasEmission() ? endingMaterial : nullptr;
-    const bool endingInEnvironment = path->eyeEndNode->rayType == PathRayType::ENVIRONMENT;
+    const bool endingInEnvironment = path->eyeEndNode->getRayType() == PathRayType::ENVIRONMENT;
     const bool hasEnvironmentBackground = endingInEnvironment && sceneBackground != nullptr;
     ColorRgb oldBsdfEval(0.0, 0.0, 0.0);
     ColorRgb f(0.0, 0.0, 0.0);
@@ -359,14 +359,14 @@ BidirectionalPathRaytracer::handlePathX0(
 
         eyePrevNode = eyeEndNode->previous(); // Always != nullptr
 
-        oldBsdfEval = eyeEndNode->bsdfEval;
+        oldBsdfEval = eyeEndNode->getBsdfEval();
         oldBsdfComp = eyeEndNode->bsdfComp;
-        oldPDFLightEval = eyeEndNode->pdfFromNext;
+        oldPDFLightEval = eyeEndNode->getPdfFromNext();
 
-        oldPDFDirEval = eyePrevNode->pdfFromNext;
+        oldPDFDirEval = eyePrevNode->getPdfFromNext();
 
-        oldRRPDFLightEval = eyeEndNode->rrPdfFromNext;
-        oldRRPDFDirEval = eyePrevNode->rrPdfFromNext;
+        oldRRPDFLightEval = eyeEndNode->getRrPdfFromNext();
+        oldRRPDFDirEval = eyePrevNode->getRrPdfFromNext();
 
         oldPdfLNE = path->pdfLNE;
 
@@ -376,35 +376,34 @@ BidirectionalPathRaytracer::handlePathX0(
         if ( endingEdf != nullptr ) {
             // Landed on a light : fill in values for BPT
             if ( endingEdf == nullptr ) {
-                eyeEndNode->bsdfEval = ColorRgb(0.0, 0.0, 0.0);
+                eyeEndNode->setBsdfEval(ColorRgb(0.0, 0.0, 0.0));
             } else {
                 bool shadingPointOk = false;
                 SurfaceShadingPoint endShadingPoint = eyeEndNode->hit.shadingPoint(&shadingPointOk, epsilon);
                 if ( !shadingPointOk ) {
-                    eyeEndNode->bsdfEval = ColorRgb(0.0, 0.0, 0.0);
+                    eyeEndNode->setBsdfEval(ColorRgb(0.0, 0.0, 0.0));
                 } else {
-                eyeEndNode->bsdfEval = endingEdf->emissionEvaluate(&endShadingPoint, eyeEndNode->inDirF, ScatteringComponent::ALL, nullptr);
+                eyeEndNode->setBsdfEval(endingEdf->emissionEvaluate(&endShadingPoint, eyeEndNode->getInDirF(), ScatteringComponent::ALL, nullptr));
                 }
             }
-            eyeEndNode->bsdfComp.Fill(eyeEndNode->bsdfEval,
+            eyeEndNode->bsdfComp.Fill(eyeEndNode->getBsdfEval(),
                                         ScatteringComponent::REFLECTION_DIFFUSE);
 
             if ( config->lightConfig.maxDepth > 0 ) {
-                eyeEndNode->pdfFromNext = config->lightConfig.pointSampler->evalPDF(camera, nullptr, eyeEndNode, epsilon);
-                eyeEndNode->rrPdfFromNext = 1.0; // Light point: no Russian R.
+                eyeEndNode->setPdfFromNext(config->lightConfig.pointSampler->evalPDF(camera, nullptr, eyeEndNode, epsilon));
+                eyeEndNode->setRrPdfFromNext(1.0); // Light point: no Russian R.
             } else {
                 // Impossible to generate light point with a light sub path
-                eyeEndNode->pdfFromNext = 0.0;
-                eyeEndNode->rrPdfFromNext = 0.0;
+                eyeEndNode->setPdfFromNext(0.0);
+                eyeEndNode->setRrPdfFromNext(0.0);
             }
 
             if ( config->lightConfig.maxDepth > 1 ) {
-                eyePrevNode->pdfFromNext =
-                        config->lightConfig.dirSampler->evalPDF(camera, eyeEndNode, eyePrevNode, epsilon);
-                eyePrevNode->rrPdfFromNext = 1.0;
+                eyePrevNode->setPdfFromNext(config->lightConfig.dirSampler->evalPDF(camera, eyeEndNode, eyePrevNode, epsilon));
+                eyePrevNode->setRrPdfFromNext(1.0);
             } else {
-                eyePrevNode->pdfFromNext = 0.0;
-                eyePrevNode->rrPdfFromNext = 0.0;
+                eyePrevNode->setPdfFromNext(0.0);
+                eyePrevNode->setRrPdfFromNext(0.0);
             }
 
             // Compute
@@ -412,25 +411,26 @@ BidirectionalPathRaytracer::handlePathX0(
                 && (path->eyeSize > 2) ) {
                 pdfLNE = config->eyeConfig.neSampler->evalPDF(camera, eyePrevNode, eyeEndNode, epsilon);
             } else {
-                pdfLNE = eyeEndNode->pdfFromNext; // same sampling as light path
+                pdfLNE = eyeEndNode->getPdfFromNext(); // same sampling as light path
             }
 
             path->pdfLNE = pdfLNE;
         } else if ( hasEnvironmentBackground ) {
-            eyeEndNode->bsdfEval = RpkBackground::backgroundRadiance(
+            Vector3Dd inDirF = eyeEndNode->getInDirF();
+            eyeEndNode->setBsdfEval(RpkBackground::backgroundRadiance(
                 sceneBackground,
                 nullptr,
-                &eyeEndNode->inDirF,
-                nullptr);
+                &inDirF,
+                nullptr));
             eyeEndNode->bsdfComp.Fill(
-                eyeEndNode->bsdfEval,
+                eyeEndNode->getBsdfEval(),
                 ScatteringComponent::REFLECTION_DIFFUSE);
 
-            eyeEndNode->pdfFromNext = 0.0;
-            eyeEndNode->rrPdfFromNext = 0.0;
+            eyeEndNode->setPdfFromNext(0.0);
+            eyeEndNode->setRrPdfFromNext(0.0);
 
-            eyePrevNode->pdfFromNext = 0.0;
-            eyePrevNode->rrPdfFromNext = 0.0;
+            eyePrevNode->setPdfFromNext(0.0);
+            eyePrevNode->setRrPdfFromNext(0.0);
 
             path->pdfLNE = 0.0;
         }
@@ -465,12 +465,12 @@ BidirectionalPathRaytracer::handlePathX0(
 
         // Restore the Brdf and PDF evaluations
         path->pdfLNE = oldPdfLNE;
-        eyeEndNode->bsdfEval = oldBsdfEval;
+        eyeEndNode->setBsdfEval(oldBsdfEval);
         eyeEndNode->bsdfComp = oldBsdfComp;
-        eyeEndNode->pdfFromNext = oldPDFLightEval;
-        eyePrevNode->pdfFromNext = oldPDFDirEval;
-        eyeEndNode->rrPdfFromNext = oldRRPDFLightEval;
-        eyePrevNode->rrPdfFromNext = oldRRPDFDirEval;
+        eyeEndNode->setPdfFromNext(oldPDFLightEval);
+        eyePrevNode->setPdfFromNext(oldPDFDirEval);
+        eyeEndNode->setRrPdfFromNext(oldRRPDFLightEval);
+        eyePrevNode->setRrPdfFromNext(oldRRPDFDirEval);
     }
 }
 
@@ -508,27 +508,27 @@ BidirectionalPathRaytracer::computeNeFluxEstimate(
     eyePrevNode = eyeEndNode->previous();
     lightPrevNode = lightEndNode->previous();
 
-    oldBsdfL = lightEndNode->bsdfEval;
+    oldBsdfL = lightEndNode->getBsdfEval();
     oldBsdfCompL = lightEndNode->bsdfComp;
 
-    oldBsdfE = eyeEndNode->bsdfEval;
+    oldBsdfE = eyeEndNode->getBsdfEval();
     oldBsdfCompE = eyeEndNode->bsdfComp;
 
-    oldPdfL = lightEndNode->pdfFromNext;
+    oldPdfL = lightEndNode->getPdfFromNext();
 
-    oldRRPdfL = lightEndNode->rrPdfFromNext;
+    oldRRPdfL = lightEndNode->getRrPdfFromNext();
 
     if ( lightPrevNode ) {
-        oldPdfLP = lightPrevNode->pdfFromNext;
-        oldRRPdfLP = lightPrevNode->rrPdfFromNext;
+        oldPdfLP = lightPrevNode->getPdfFromNext();
+        oldRRPdfLP = lightPrevNode->getRrPdfFromNext();
     }
 
-    oldPdfE = eyeEndNode->pdfFromNext;
-    oldRRPdfE = eyeEndNode->rrPdfFromNext;
+    oldPdfE = eyeEndNode->getPdfFromNext();
+    oldRRPdfE = eyeEndNode->getRrPdfFromNext();
 
     if ( eyePrevNode ) {
-        oldPdfEP = eyePrevNode->pdfFromNext;
-        oldRRPdfEP = eyePrevNode->rrPdfFromNext;
+        oldPdfEP = eyePrevNode->getPdfFromNext();
+        oldRRPdfEP = eyePrevNode->getRrPdfFromNext();
     }
 
     // Connect the sub-paths
@@ -554,26 +554,26 @@ BidirectionalPathRaytracer::computeNeFluxEstimate(
     }
 
     // Restore old values
-    lightEndNode->bsdfEval = oldBsdfL;
+    lightEndNode->setBsdfEval(oldBsdfL);
     lightEndNode->bsdfComp = oldBsdfCompL;
 
-    eyeEndNode->bsdfEval = oldBsdfE;
+    eyeEndNode->setBsdfEval(oldBsdfE);
     eyeEndNode->bsdfComp = oldBsdfCompE;
 
-    lightEndNode->pdfFromNext = oldPdfL;
-    lightEndNode->rrPdfFromNext = oldRRPdfL;
+    lightEndNode->setPdfFromNext(oldPdfL);
+    lightEndNode->setRrPdfFromNext(oldRRPdfL);
 
     if ( lightPrevNode ) {
-        lightPrevNode->pdfFromNext = oldPdfLP;
-        lightPrevNode->rrPdfFromNext = oldRRPdfLP;
+        lightPrevNode->setPdfFromNext(oldPdfLP);
+        lightPrevNode->setRrPdfFromNext(oldRRPdfLP);
     }
 
-    eyeEndNode->pdfFromNext = oldPdfE;
-    eyeEndNode->rrPdfFromNext = oldRRPdfE;
+    eyeEndNode->setPdfFromNext(oldPdfE);
+    eyeEndNode->setRrPdfFromNext(oldRRPdfE);
 
     if ( eyePrevNode ) {
-        eyePrevNode->pdfFromNext = oldPdfEP;
-        eyePrevNode->rrPdfFromNext = oldRRPdfEP;
+        eyePrevNode->setPdfFromNext(oldPdfEP);
+        eyePrevNode->setRrPdfFromNext(oldRRPdfEP);
     }
 
     return f;
@@ -621,8 +621,8 @@ BidirectionalPathRaytracer::handlePathXx(
 
         path->lightPath = &newLightNode;
 
-        newLightNode.pdfFromPrev = 0.0;
-        newLightNode.pdfFromNext = 0.0;
+        newLightNode.setPdfFromPrev(0.0);
+        newLightNode.setPdfFromNext(0.0);
 
         if ( !config->eyeConfig.neSampler->sample(
             camera,
@@ -643,8 +643,8 @@ BidirectionalPathRaytracer::handlePathXx(
 
         // Compute the normal sampling pdf for the new path/point
         oldPdfLNE = path->pdfLNE;
-        path->pdfLNE = newLightNode.pdfFromPrev;
-        newLightNode.pdfFromPrev = config->lightConfig.pointSampler->evalPDF(camera, nullptr, &newLightNode, epsilon);
+        path->pdfLNE = newLightNode.getPdfFromPrev();
+        newLightNode.setPdfFromPrev(config->lightConfig.pointSampler->evalPDF(camera, nullptr, &newLightNode, epsilon));
 
         path->lightEndNode = &newLightNode;
     }
@@ -690,7 +690,7 @@ BidirectionalPathRaytracer::handlePath1X(
 
     // We don't do light importance sampling for particle tracing paths
     oldPdfLNE = path->pdfLNE;
-    path->pdfLNE = config->lightPath->pdfFromPrev;
+    path->pdfLNE = config->lightPath->getPdfFromPrev();
 
     // First we need to determine if the lightEndNode can be seen from
     // the camera. At the same time the pixel hit is computed
@@ -762,7 +762,7 @@ BidirectionalPathRaytracer::bpCombinePaths(
             config->pdfLNE =
                     config->eyeConfig.neSampler->evalPDF(camera, lightPath->next(), lightPath, epsilon);
         } else {
-            config->pdfLNE = lightPath->pdfFromPrev;
+            config->pdfLNE = lightPath->getPdfFromPrev();
         }
     } else {
         config->pdfLNE = 0.0;
@@ -881,18 +881,18 @@ BidirectionalPathRaytracer::bpCalcPixel(
             // Generate an eye path
             stratifiedSampling2D.sample(&x1, &x2);
 
-            config->eyePath->rayType = PathRayType::STARTS;
+            config->eyePath->setRayType(PathRayType::STARTS);
 
             Vector2Dd tmpVec2D = config->screen->getPixelCenter(static_cast<int>(x1), static_cast<int>(x2));
-            config->xSample = tmpVec2D.x; // pix_x + (camera.getPixelWidth() * x1)
-            config->ySample = tmpVec2D.y; // pix_y + (camera.getPixelHeight() * x2)
+            config->xSample = tmpVec2D.x(); // pix_x + (camera.getPixelWidth() * x1)
+            config->ySample = tmpVec2D.y(); // pix_y + (camera.getPixelHeight() * x2)
 
             if ( config->eyeConfig.dirSampler->sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nullptr, config->eyePath, pixNode, x1, x2, Numeric::EPSILON) ) {
                 pixNode->assignBsdfAndNormal();
                 config->eyeConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, Numeric::EPSILON);
             }
         } else {
-            config->eyePath->rayType = PathRayType::STOPS;
+            config->eyePath->setRayType(PathRayType::STOPS);
         }
 
         // Generate a light path

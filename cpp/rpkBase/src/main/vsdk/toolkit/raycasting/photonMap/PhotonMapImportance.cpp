@@ -30,7 +30,7 @@ PhotonMapImportance::hasDiffuseOrGlossy(SimpleRaytracingPathNode *node, double e
 
 bool
 PhotonMapImportance::bounceDiffuseOrGlossy(const SimpleRaytracingPathNode *node) {
-    return node->usedComponents & (ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY);
+    return node->getUsedComponents() & (ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY);
 }
 
 bool
@@ -42,7 +42,7 @@ PhotonMapImportance::doImportanceStore(ImportanceMap *map, SimpleRaytracingPathN
         // Compute footprint
         double footprintF = 1.0;
 
-        Importon importon(node->hit.getPoint(), importanceF, potentialF, footprintF, node->inDirF);
+        Importon importon(node->hit.getPoint(), importanceF, potentialF, footprintF, node->getInDirF());
 
         return map->addPhoton(importon, node->hit.getNormal(), 0);
     } else {
@@ -76,7 +76,7 @@ PhotonMapImportance::tracePotentialPath(
     double importanceB = 1.0;
 
     // Adjust importance for eye ray
-    double factor = static_cast<double>(path->geometricFactor / path->pdfFromPrev);
+    double factor = static_cast<double>(path->getGeometricFactor() / path->getPdfFromPrev());
     importanceR *= factor;
     importanceG *= factor;
     importanceB *= factor;
@@ -111,17 +111,17 @@ PhotonMapImportance::tracePotentialPath(
 
         // Determine scatter type
         bool didDG = PhotonMapImportance::bounceDiffuseOrGlossy(prev);
-        bool tooClose = (node->geometricFactor > photonMapState.gThreshold);
+        bool tooClose = (node->getGeometricFactor() > photonMapState.gThreshold);
 
         if ( didDG && !tooClose ) {
             indirectImportance = true;
         }
 
         // Adjust importance
-        importanceR *= prev->bsdfEval.getR();
-        importanceG *= prev->bsdfEval.getG();
-        importanceB *= prev->bsdfEval.getB();
-        factor = static_cast<double>(node->geometricFactor / node->pdfFromPrev);
+        importanceR *= prev->getBsdfEval().getR();
+        importanceG *= prev->getBsdfEval().getG();
+        importanceB *= prev->getBsdfEval().getB();
+        factor = static_cast<double>(node->getGeometricFactor() / node->getPdfFromPrev());
         importanceR *= factor;
         importanceG *= factor;
         importanceB *= factor;

@@ -128,7 +128,7 @@ Adaptation::estimateSceneAdaptation(
     sceneRadiometry = &radiometry;
     const int numberOfPatches = scenePatches != nullptr ? static_cast<int>(scenePatches->size()) : 0;
 
-    switch ( toneMapOptions.staticAdaptationMethod ) {
+    switch ( toneMapOptions.getStaticAdaptationMethod() ) {
         case ToneMapAdaptationMethod::TMA_NONE:
             break;
         case ToneMapAdaptationMethod::TMA_AVERAGE: {
@@ -145,7 +145,7 @@ Adaptation::estimateSceneAdaptation(
             // as the original RenderPark code, averages natural logarithms and
             // adds 0.84 to the natural logarithm: L_wa comes out e^0.84 (2.3)
             // times the geometric mean, not 10^0.84 (6.9) times as in [TUMB1993]
-            toneMapOptions.realWorldAdaptionLuminance = java::Math::exp(static_cast<double>(logAreaLum) / radiometry.getTotalArea() + 0.84);
+            toneMapOptions.setRealWorldAdaptionLuminance(java::Math::exp(static_cast<double>(logAreaLum) / radiometry.getTotalArea() + 0.84));
             break;
         }
         case ToneMapAdaptationMethod::TMA_MEDIAN: {
@@ -162,13 +162,13 @@ Adaptation::estimateSceneAdaptation(
             for ( int i = 0; scenePatches != nullptr && i < scenePatches->size(); i++ ) {
                 Adaptation::patchFillLumArea(scenePatches->get(i), toneMapOptions.getColorSpace(), epsilon);
             }
-            toneMapOptions.realWorldAdaptionLuminance = Adaptation::meanAreaWeightedLuminance(la, numberOfPatches, radiometry.getTotalArea());
+            toneMapOptions.setRealWorldAdaptionLuminance(Adaptation::meanAreaWeightedLuminance(la, numberOfPatches, radiometry.getTotalArea()));
 
             delete[] la;
             break;
         }
         default:
-            Logger::reportMessage("Adaptation", Logger::ERROR, "sceneBuilderComputeStats", java::String::format("unknown static adaptation method %d", toneMapOptions.staticAdaptationMethod));
+            Logger::reportMessage("Adaptation", Logger::ERROR, "sceneBuilderComputeStats", java::String::format("unknown static adaptation method %d", toneMapOptions.getStaticAdaptationMethod()));
     }
 }
 

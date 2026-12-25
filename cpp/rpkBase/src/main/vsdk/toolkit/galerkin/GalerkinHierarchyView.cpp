@@ -105,9 +105,9 @@ GalerkinHierarchyView::getDisplayRadiance(const int element) const {
     }
 
     const GalerkinElement *topLevelElement = topLevelElementOf(galerkin);
-    if ( galerkinState->useAmbientRadiance && topLevelElement != nullptr ) {
+    if ( galerkinState->getUseAmbientRadiance() && topLevelElement != nullptr ) {
         const ColorRgb &rho = topLevelElement->getRd();
-        const ColorRgb &ambient = galerkinState->ambientRadiance;
+        const ColorRgb &ambient = galerkinState->getAmbientRadiance();
         radiance = ColorRgb(rho.getR() * ambient.getR() + radiance.getR(),
                             rho.getG() * ambient.getG() + radiance.getG(),
                             rho.getB() * ambient.getB() + radiance.getB());
@@ -121,9 +121,9 @@ GalerkinHierarchyView::getDisplayRadianceAt(const int element, const double u, c
     ColorRgb radiance = GalerkinBasis::radianceAtPoint(galerkin, galerkin->getRadiance(), u, v);
 
     const GalerkinElement *topLevelElement = topLevelElementOf(galerkin);
-    if ( galerkinState->useAmbientRadiance && topLevelElement != nullptr ) {
+    if ( galerkinState->getUseAmbientRadiance() && topLevelElement != nullptr ) {
         const ColorRgb &reflectivity = topLevelElement->getRd();
-        const ColorRgb &ambientRadiance = galerkinState->ambientRadiance;
+        const ColorRgb &ambientRadiance = galerkinState->getAmbientRadiance();
         const ColorRgb ambient(reflectivity.getR() * ambientRadiance.getR(),
                                reflectivity.getG() * ambientRadiance.getG(),
                                reflectivity.getB() * ambientRadiance.getB());

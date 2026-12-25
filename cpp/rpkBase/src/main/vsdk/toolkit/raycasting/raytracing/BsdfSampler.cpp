@@ -38,7 +38,7 @@ BsdfSampler::sample(
             thisShadingPoint,
             thisNode->inBsdf,
             thisNode->outBsdf,
-            thisNode->inDirF,
+            thisNode->getInDirF(),
             doRR != 0,
             flags,
             x1,
@@ -51,7 +51,7 @@ BsdfSampler::sample(
         return false;
     }
 
-    newNode->accumulatedRussianRouletteFactors = thisNode->accumulatedRussianRouletteFactors;
+    newNode->setAccumulatedRussianRouletteFactors(thisNode->getAccumulatedRussianRouletteFactors());
     if ( doRR ) {
         ColorRgb albedo(0.0, 0.0, 0.0);
         if ( thisNode->useBsdf != nullptr ) {
@@ -61,7 +61,7 @@ BsdfSampler::sample(
                 albedo = thisNode->useBsdf->scatteredPower(flags, nullptr);
             }
         }
-        newNode->accumulatedRussianRouletteFactors *= albedo.average();
+        newNode->setAccumulatedRussianRouletteFactors(newNode->getAccumulatedRussianRouletteFactors() * albedo.average());
     }
 
     // Reflection Type, changes thisNode->rayType and newNode->inBsdf
@@ -69,29 +69,29 @@ BsdfSampler::sample(
 
     // Transfer
     if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
-        thisNode->rayType = PathRayType::STOPS;
+        thisNode->setRayType(PathRayType::STOPS);
         return false;
     }
 
     // Fill in bsdf of current node
-    thisNode->bsdfEval = DoBsdfEval(
+    thisNode->setBsdfEval(DoBsdfEval(
         thisNode->useBsdf,
         &thisNode->hit,
         thisNode->inBsdf,
         thisNode->outBsdf,
-        &thisNode->inDirF,
-        &newNode->inDirT,
+        &thisNode->getInDirF(),
+        &newNode->getInDirT(),
         flags,
         &thisNode->bsdfComp,
-        epsilon);
+        epsilon));
 
     // Accumulate scattering components
-    thisNode->usedComponents = flags;
-    newNode->accUsedComponents = thisNode->accUsedComponents | thisNode->usedComponents;
+    thisNode->setUsedComponents(flags);
+    newNode->setAccUsedComponents(thisNode->getAccUsedComponents() | thisNode->getUsedComponents());
 
     // Fill in probability for previous node
     if ( computeFromNextPdf && prevNode ) {
-        double cosI = thisNode->normal.dotProduct(thisNode->inDirF);
+        double cosI = thisNode->getNormal().dotProduct(thisNode->getInDirF());
         double pdfDirI = 0.0;
         double pdfRR = 0.0;
 
@@ -104,11 +104,11 @@ BsdfSampler::sample(
             // prevpdf : new->this->prev pdf evaluation
             // normal direction is handled by the evalpdf routine
             // Are the flags usable in both directions?
-            thisNode->useBsdf->scatteringDensity(thisShadingPoint, thisNode->outBsdf, thisNode->inBsdf, newNode->inDirT, thisNode->inDirF, flags, &pdfDirI, &pdfRR);
+            thisNode->useBsdf->scatteringDensity(thisShadingPoint, thisNode->outBsdf, thisNode->inBsdf, newNode->getInDirT(), thisNode->getInDirF(), flags, &pdfDirI, &pdfRR);
         }
 
-        prevNode->rrPdfFromNext = pdfRR;
-        prevNode->pdfFromNext = thisNode->previousAreaDensity(pdfDirI, cosI);
+        prevNode->setRrPdfFromNext(pdfRR);
+        prevNode->setPdfFromNext(thisNode->previousAreaDensity(pdfDirI, cosI));
     }
 
     return true; // Node filled in
@@ -156,13 +156,13 @@ BsdfSampler::evalPDF(
             *pdfRR = 0.0;
             return 0.0;
         }
-        thisNode->useBsdf->scatteringDensity(thisShadingPoint, thisNode->inBsdf, thisNode->outBsdf, thisNode->inDirF, outDir, flags, &pdfDir, pdfRR);
+        thisNode->useBsdf->scatteringDensity(thisShadingPoint, thisNode->inBsdf, thisNode->outBsdf, thisNode->getInDirF(), outDir, flags, &pdfDir, pdfRR);
     }
 
     // To area measure
     double cosA;
 
-    cosA = -outDir.dotProduct(newNode->normal);
+    cosA = -outDir.dotProduct(newNode->getNormal());
 
     *pdf = PathVertex::areaDensity(pdfDir, cosA, dist2);
 
@@ -207,11 +207,11 @@ BsdfSampler::EvalPDFPrev(
             *pdfRR = 0.0;
             return 0.0;
         }
-        thisNode->useBsdf->scatteringDensity(thisShadingPoint, thisNode->outBsdf, thisNode->inBsdf, outDir, thisNode->inDirF, flags, &pdfDir, pdfRR);
+        thisNode->useBsdf->scatteringDensity(thisShadingPoint, thisNode->outBsdf, thisNode->inBsdf, outDir, thisNode->getInDirF(), flags, &pdfDir, pdfRR);
     }
 
     // To area measure
-    cosB = thisNode->inDirF.dotProduct(thisNode->normal);
+    cosB = thisNode->getInDirF().dotProduct(thisNode->getNormal());
 
     *pdf = thisNode->previousAreaDensity(pdfDir, cosB);
 
