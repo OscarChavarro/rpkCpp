@@ -18,6 +18,7 @@
     #include "options/RayMattingOptions.h"
     #include "options/StochasticJacobiOptions.h"
     #include "options/StochasticRaytracingOptions.h"
+    #include "options/VulkanOptions.h"
 #endif
 
 #ifdef OPEN_GL_ENABLED
@@ -50,6 +51,7 @@ class RpkCommandLine {
     RayMattingOptions rayMattingOptions;
     StochasticRaytracingOptions stochasticRaytracingOptions;
     BidirectionalPathTracingOptions bidirectionalPathTracingOptions;
+    VulkanOptions vulkanOptions;
 #endif
 #ifdef OPEN_GL_ENABLED
     WindowSystemOptions windowOptions;
@@ -91,6 +93,7 @@ class RpkCommandLine {
     const RayMattingOptions &getRayMattingOptions() const;
     const StochasticRaytracingOptions &getStochasticRaytracingOptions() const;
     const BidirectionalPathTracingOptions &getBidirectionalPathTracingOptions() const;
+    const VulkanOptions &getVulkanOptions() const;
 #endif
 #ifdef OPEN_GL_ENABLED
     const WindowSystemOptions &getWindowOptions() const;

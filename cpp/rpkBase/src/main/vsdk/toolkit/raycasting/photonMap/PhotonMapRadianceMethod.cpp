@@ -705,6 +705,11 @@ PhotonMapRadianceMethod::getNodeCRadiance(SimpleRaytracingPathNode *node, double
         &node->hit, inDirF, node->useBsdf, node->inBsdf, node->outBsdf, epsilon));
 }
 
+PhotonMap *
+PhotonMapRadianceMethod::getGlobalMap() const {
+    return photonMapConfig.map;
+}
+
 ColorRgb
 PhotonMapRadianceMethod::getRadiance(
     const CameraRaySampler *camera,

@@ -17,6 +17,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracer.h"
 #include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 #include "vsdk/toolkit/render/sampling/MultipleImportanceSampling.h"
+#include "vsdk/toolkit/raycasting/common/RayTracingTime.h"
 
 char StochasticRaytracer::name[38] = "Stochastic Raytracing & Final Gathers";
 
@@ -192,6 +193,8 @@ StochasticRaytracer::execute(
             "or coherent or correlated sampling; tracing serially");
     }
 
+    RayTracingTime tracingTime;
+    tracingTime.begin();
     if ( parallelRequested && parallelSupported ) {
         traceRandomWalkInParallel(scene, radianceMethod, smoothShading, config);
     } else if ( !rayTracingState.progressiveTracing ) {
@@ -213,6 +216,8 @@ StochasticRaytracer::execute(
                 &callbackData,
                 *toneMapOptions);
     }
+    tracingTime.end();
+    tracingTime.print(getName());
 
     config.screen->render();
 

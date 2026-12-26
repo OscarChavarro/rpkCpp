@@ -32,7 +32,24 @@ class PhotonKDTree final {
                                  double threshold, double maxR2);
     template<typename Visitor>
     void iterateIrradiance(Visitor &visitor);
+
+    /// BORROW: result: attribute `photons`, null in an irradiance tree; valid while this tree
+    /// lives; never deleted by the caller.
+    const KDTree<Photon> *getPhotons() const;
+    /// BORROW: result: attribute `irradiancePhotons`, null in a plain tree; valid while this tree
+    /// lives; never deleted by the caller.
+    const KDTree<IrrPhoton> *getIrradiancePhotons() const;
 };
+
+inline const KDTree<Photon> *
+PhotonKDTree::getPhotons() const {
+    return photons;
+}
+
+inline const KDTree<IrrPhoton> *
+PhotonKDTree::getIrradiancePhotons() const {
+    return irradiancePhotons;
+}
 
 template<typename Visitor>
 inline void

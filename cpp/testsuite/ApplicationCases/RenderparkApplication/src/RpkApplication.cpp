@@ -37,6 +37,7 @@
 #ifdef RAYTRACING_ENABLED
     #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
     #include "Raytrace.h"
+    #include "device/DeviceRaytracing.h"
 #endif
 
 RpkApplication::RpkApplication(double epsilon):
@@ -217,14 +218,19 @@ RpkApplication::executeRendering(
     mainCreateOffscreenCanvasWindow();
 
     #ifdef RAYTRACING_ENABLED
-        rayTracer = Raytrace::rayTraceCreate(
-            scene,
-            &toneMapOptions,
-            commandLine->getGeneralOptions().getRaytracerName(),
-            rayMatterState,
-            bidirectionalPathState,
-            stochasticRayTracingState,
-            lightList);
+        if ( rayTracer == nullptr ) {
+            rayTracer = Raytrace::rayTraceCreate(
+                scene,
+                &toneMapOptions,
+                commandLine->getGeneralOptions().getRaytracerName(),
+                rayMatterState,
+                bidirectionalPathState,
+                stochasticRayTracingState,
+                lightList);
+        } else {
+            // The ray tracer of the GPU, created before the scene (--vulkan)
+            rayTracer->initialize(scene->lightSourcePatchList);
+        }
     #endif
 
     Batch::batchExecuteRadianceSimulation(
@@ -281,6 +287,21 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
 #endif
         );
     const GeneralOptions &general = commandLine->getGeneralOptions();
+#ifdef RAYTRACING_ENABLED
+    // The GPU first: without it the program ends before the long computations
+    if ( commandLine->getVulkanOptions().isVulkanEnabled() ) {
+        rayTracer = DeviceRaytracing::create(
+            general.getRaytracerName(), commandLine->getVulkanOptions().isDoublePrecision(),
+            commandLine->getVulkanOptions().isHardwareRays(), selectedRadianceMethod,
+            rayMatterState,
+            stochasticRayTracingState,
+            bidirectionalPathState,
+            &toneMapOptions);
+        if ( rayTracer == nullptr ) {
+            return 1;
+        }
+    }
+#endif
     const char *renderToneMapName = commandLine->getToneMapOptions().getToneMapName();
 
     // 3. Load scene elements from MGF file

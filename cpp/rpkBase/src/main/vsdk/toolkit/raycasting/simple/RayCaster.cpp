@@ -9,6 +9,7 @@ a software frame buffer directly.
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/scene/builder/SoftIdsWrapper.h"
 #include "vsdk/toolkit/raycasting/simple/RayCaster.h"
+#include "vsdk/toolkit/raycasting/common/RayTracingTime.h"
 
 const char *const RayCaster::NAME = "Ray Casting";
 RayCaster *RayCaster::rayCaster = nullptr;
@@ -58,7 +59,12 @@ RayCaster::execute(
     }
     const CameraRaySampler raySampler(*scene->camera);
     rayCaster = new RayCaster(nullptr, &raySampler, toneMapOptions);
+    // The visibility of the pixels (the identifier buffer) and their radiance
+    RayTracingTime tracingTime;
+    tracingTime.begin();
     rayCaster->render(scene, radianceMethod, toneMapOptions, smoothShading, backfaceCulling, epsilon);
+    tracingTime.end();
+    tracingTime.print(getName());
     if ( rayCaster != nullptr && ip != nullptr ) {
         rayCaster->save(ip);
     }

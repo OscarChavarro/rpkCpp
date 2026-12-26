@@ -133,6 +133,17 @@ class PhotonMap {
     double
     sample(Vector3Dd position, double *r, double *s, const CoordinateSystem *coord, int flag, double epsilon, double n = 1);
 
+    // The map as reconstruct reads it, also for the GPU (cpp/rpkVulkan)
+
+    /** Balances the kd-tree and precomputes the irradiance, as the first reconstruct does */
+    void prepareReconstruction();
+    /// BORROW: result: attribute `kdtree`; valid while this map lives; never deleted by the caller.
+    const PhotonKDTree *getKdtree() const;
+    bool isIrradiancePrecomputationEnabled() const;
+    /** The number of photons of a radiance estimate */
+    int getReconstructionPhotons() const;
+    long getTotalPaths() const;
+
     // Utility functions
 
     void printStats(java::PrintStream *stream) const;
@@ -189,6 +200,34 @@ PhotonMap::checkNBalance() {
     if ((!balanced) && (balancingEnabled || irradiancePrecomputationEnabled) ) {
         Balance();
     }
+}
+
+inline void
+PhotonMap::prepareReconstruction() {
+    checkNBalance();
+    if ( irradiancePrecomputationEnabled && !irradianceComputed ) {
+        precomputeIrradiance();
+    }
+}
+
+inline const PhotonKDTree *
+PhotonMap::getKdtree() const {
+    return kdtree;
+}
+
+inline bool
+PhotonMap::isIrradiancePrecomputationEnabled() const {
+    return irradiancePrecomputationEnabled;
+}
+
+inline int
+PhotonMap::getReconstructionPhotons() const {
+    return *estimateNrp;
+}
+
+inline long
+PhotonMap::getTotalPaths() const {
+    return totalPaths;
 }
 
 inline void

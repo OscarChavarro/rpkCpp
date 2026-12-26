@@ -1,0 +1,64 @@
+#version 460
+// variant: double DOUBLE_PRECISION
+// variant: rtx HARDWARE_RAYS
+// variant: rtx.double HARDWARE_RAYS DOUBLE_PRECISION
+#ifdef HARDWARE_RAYS
+#extension GL_EXT_ray_query : require
+#endif
+
+// Ray matting (RayMatter of rpkBase): the fraction of the samples of each
+// pixel whose ray hits a front face. The samples are the ones of the CPU:
+// the pixels draw their numbers from one erand48 sequence, in rows from the
+// top, two per sample.
+
+#include "renderPark/faceHierarchy.glsl"
+#include "renderPark/cameraRays.glsl"
+#include "renderPark/rand48.glsl"
+#include "renderPark/pixelFilters.glsl"
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+// Number of hits of each pixel, with PIXEL_WRITTEN set
+layout(std430, set = GEOMETRY_SET, binding = 5) writeonly buffer PixelHitTable {
+    uint pixelHits[];
+};
+
+const uint PIXEL_WRITTEN = 0x80000000u;
+
+layout(push_constant) uniform RayMattingConstants {
+    ivec2 origin;      // First pixel of the rows of this submission
+    ivec2 size;        // Pixels of the rows of this submission
+    ivec2 imageSize;
+    int samplesPerPixel;
+    int pixelFilter;
+    uint seedLow;      // State of erand48 before the first pixel
+    uint seedMiddle;
+    uint seedHigh;
+} constants;
+
+void main()
+{
+    ivec2 local = ivec2(gl_GlobalInvocationID.xy);
+    if ( local.x >= constants.size.x || local.y >= constants.size.y ) {
+        return;
+    }
+    ivec2 pixel = constants.origin + local;
+    uint64_t pixelIndex = uint64_t(pixel.y) * uint64_t(constants.imageSize.x) + uint64_t(pixel.x);
+    uint64_t state = rand48Skip(
+        rand48State(constants.seedLow, constants.seedMiddle, constants.seedHigh),
+        pixelIndex * uint64_t(constants.samplesPerPixel) * 2UL);
+    rvec3 eye = cameraEye();
+    uint hits = 0u;
+    for ( int i = 0; i < constants.samplesPerPixel; i++ ) {
+        real dx = rand48Next(state);
+        real dy = rand48Next(state);
+        pixelFilterSample(constants.pixelFilter, dx, dy);
+        precise real x = real(pixel.x) + dx;
+        precise real y = real(pixel.y) + dy;
+        rvec3 direction = cameraDirection(x, y);
+        if ( faceHierarchyAnyHit(eye, direction, true, false, real(0.0), REAL_MAX) ) {
+            hits++;
+        }
+    }
+    pixelHits[uint(pixel.y) * uint(constants.imageSize.x) + uint(pixel.x)] = hits | PIXEL_WRITTEN;
+}

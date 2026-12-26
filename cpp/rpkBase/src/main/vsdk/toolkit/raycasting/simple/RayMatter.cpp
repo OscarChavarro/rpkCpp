@@ -15,6 +15,7 @@ Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
 #include "vsdk/toolkit/raycasting/common/NormalFilter.h"
 #include "vsdk/toolkit/raycasting/simple/RayMatter.h"
 #include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
+#include "vsdk/toolkit/raycasting/common/RayTracingTime.h"
 
 RayMatter *RayMatter::rayMatter = nullptr;
 constexpr char RayMatter::NAME[];
@@ -81,7 +82,11 @@ RayMatter::execute(
         &raySampler,
         rayMatterState,
         toneMapOptions);
+    RayTracingTime tracingTime;
+    tracingTime.begin();
     rayMatter->doMatting(&raySampler, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), epsilon);
+    tracingTime.end();
+    tracingTime.print(getName());
     if ( ip && rayMatter != nullptr ) {
         rayMatter->save(ip);
     }

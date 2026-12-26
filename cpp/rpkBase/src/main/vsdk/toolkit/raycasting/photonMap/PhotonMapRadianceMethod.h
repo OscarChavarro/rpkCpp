@@ -93,6 +93,14 @@ class PhotonMapRadianceMethod final : public RadianceMethod {
 
     ColorRgb getNodeGRadiance(SimpleRaytracingPathNode *node, double epsilon) const;
     ColorRgb getNodeCRadiance(SimpleRaytracingPathNode *node, double epsilon) const;
+
+    /**
+    The map that getRadiance reconstructs from, or null: also for the GPU
+    (cpp/rpkVulkan)
+    /// BORROW: result: owned by the photon map configuration; valid until the next solve; never
+    /// deleted by the caller.
+    */
+    PhotonMap *getGlobalMap() const;
 };
 
 #endif

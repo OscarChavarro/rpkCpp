@@ -1,0 +1,103 @@
+#version 460
+// variant: double DOUBLE_PRECISION
+// variant: rtx HARDWARE_RAYS
+// variant: rtx.double HARDWARE_RAYS DOUBLE_PRECISION
+#ifdef HARDWARE_RAYS
+#extension GL_EXT_ray_query : require
+#endif
+
+// Ray casting (RayCaster of rpkBase): the radiance of the solution of the
+// radiance method RADIANCE_METHOD at the nearest face through the center of
+// each pixel. The CPU finds that face
+// in a rasterized identifier buffer, so pixels on the edges of the faces may
+// differ; the point, its parameters and the radiance are those of the CPU.
+
+#include "renderPark/faceHierarchy.glsl"
+#include "renderPark/cameraRays.glsl"
+#include "renderPark/galerkinRadiance.glsl"
+#include "renderPark/stochasticRadiance.glsl"
+#include "renderPark/discontinuityRadiance.glsl"
+#include "renderPark/photonRadiance.glsl"
+
+// The radiance method of the tables (RADIANCE_* of shadingTables.glsl): the
+// pipeline has only its code
+layout(constant_id = 1) const int RADIANCE_METHOD = RADIANCE_GALERKIN;
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+// Red, green, blue and PIXEL_WRITTEN of each pixel
+layout(std430, set = GEOMETRY_SET, binding = 8) writeonly buffer PixelRadianceTable {
+    real pixelRadiances[];
+};
+
+const real PIXEL_WRITTEN = real(1.0);
+
+layout(push_constant) uniform RayCastingConstants {
+    ivec2 origin;      // First pixel of the rows of this submission
+    ivec2 size;        // Pixels of the rows of this submission
+    ivec2 imageSize;
+    int acceptBack;    // Not 0 without backface culling
+    int smoothShading; // Not 0 with Gouraud shading
+} constants;
+
+// RayCaster::clipUv
+void clipUv(int vertices, inout real u, inout real v, real epsilon)
+{
+    precise real top = real(1.0) - epsilon;
+    if ( u > top ) {
+        u = top;
+    }
+    if ( v > top ) {
+        v = top;
+    }
+    precise real sum = u + v;
+    if ( vertices == 3 && sum > top ) {
+        if ( u > v ) {
+            precise real clipped = real(1.0) - v - epsilon;
+            u = clipped;
+        } else {
+            precise real clipped = real(1.0) - u - epsilon;
+            v = clipped;
+        }
+    }
+    if ( u < epsilon ) {
+        u = epsilon;
+    }
+    if ( v < epsilon ) {
+        v = epsilon;
+    }
+}
+
+void main()
+{
+    ivec2 local = ivec2(gl_GlobalInvocationID.xy);
+    if ( local.x >= constants.size.x || local.y >= constants.size.y ) {
+        return;
+    }
+    ivec2 pixel = constants.origin + local;
+    // ScreenBuffer::getPixelVector(x, y): the center of the pixel
+    precise real x = real(pixel.x) + real(0.5);
+    precise real y = real(pixel.y) + real(0.5);
+    rvec3 direction = cameraDirection(x, y);
+    rvec3 radiance = rvec3(real(0.0));
+    FaceHit hit;
+    if ( faceHierarchyClosestHit(cameraEye(), direction, true, constants.acceptBack != 0, real(0.0), REAL_MAX, hit) ) {
+        real u = hit.u;
+        real v = hit.v;
+        clipUv(faceVertexCount(hit.face), u, v, numbers[CAMERA_EPSILON]);
+        if ( RADIANCE_METHOD == RADIANCE_GALERKIN ) {
+            radiance = galerkinRadianceAt(hit.face, u, v);
+        } else if ( RADIANCE_METHOD == RADIANCE_STOCHASTIC_RELAXATION ) {
+            radiance = stochasticRadianceAt(hit.face, u, v, constants.smoothShading != 0);
+        } else if ( RADIANCE_METHOD == RADIANCE_DISCONTINUITY_MESHING ) {
+            radiance = discontinuityRadianceAt(hit.face, u, v, constants.smoothShading != 0);
+        } else if ( RADIANCE_METHOD == RADIANCE_PHOTON_MAP ) {
+            radiance = photonRadianceAt(hit.face, u, v, -direction);
+        }
+    }
+    uint p = 4u * (uint(pixel.y) * uint(constants.imageSize.x) + uint(pixel.x));
+    pixelRadiances[p] = radiance.x;
+    pixelRadiances[p + 1u] = radiance.y;
+    pixelRadiances[p + 2u] = radiance.z;
+    pixelRadiances[p + 3u] = PIXEL_WRITTEN;
+}

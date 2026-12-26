@@ -22,6 +22,7 @@
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathRaytracer.h"
 #include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
+#include "vsdk/toolkit/raycasting/common/RayTracingTime.h"
 
 char BidirectionalPathRaytracer::name[27] = "Bidirectional Path Tracing";
 
@@ -153,6 +154,9 @@ BidirectionalPathRaytracer::execute(
         config.sparList->addFirst(ldSpar);
     }
 
+    // With subsequent images, their export is inside the interval
+    RayTracingTime tracingTime;
+    tracingTime.begin();
     if ( bidirectionalPathState.saveSubsequentImages ) {
         doBptAndSubsequentImages(&raySampler, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->background, &config);
     } else if ( config.baseConfig->doDensityEstimation ) {
@@ -176,6 +180,8 @@ BidirectionalPathRaytracer::execute(
                 &config,
                 *config.toneMapOptions);
     }
+    tracingTime.end();
+    tracingTime.print(getName());
 
     config.screen->render();
 

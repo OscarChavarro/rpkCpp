@@ -152,11 +152,10 @@ DiscontinuityMeshingRadianceMethod::getRadiance(
     bool smoothShading,
     double /*epsilon*/) const
 {
-    const int faceIndex = patch->getFaceIndex();
-    if ( faceIndex < 0 || faceIndex >= meshByFaceIndex.size() || meshByFaceIndex.get(faceIndex) == nullptr ) {
+    const PatchMesh *mesh = getPatchMesh(patch->getFaceIndex());
+    if ( mesh == nullptr ) {
         return ColorRgb(0.0, 0.0, 0.0);
     }
-    const PatchMesh *mesh = meshByFaceIndex.get(faceIndex);
     Vector3Dd point;
     patch->pointBarycentricMapping(u, v, &point);
     const Vector2Dd planePoint = mesh->getFrame().toPlane(point);
@@ -167,6 +166,14 @@ DiscontinuityMeshingRadianceMethod::getRadiance(
         return mesh->getLocalMesh()->radianceAt(planePoint);
     }
     return mesh->leafAt(planePoint)->getRadiance();
+}
+
+const PatchMesh *
+DiscontinuityMeshingRadianceMethod::getPatchMesh(const int faceIndex) const {
+    if ( faceIndex < 0 || faceIndex >= meshByFaceIndex.size() ) {
+        return nullptr;
+    }
+    return meshByFaceIndex.get(faceIndex);
 }
 
 /**

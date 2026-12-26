@@ -15,7 +15,7 @@
 #   SCENE: 01 cube, 02 corridor, 03 hospital, 04 office1, 05 office2,
 #          06 office3, 07 classroom, 08 soda
 #   env: CAP_GIB, AS_GIB, GUARD_GIB, LIMIT (seconds) override the defaults of
-#        the scene
+#        the scene; RAYTRACING the --raytracing-method (none by default)
 #   outputs: NAME.log, .err, .time, .status (and the images asked for) in
 #   output/dmRuns
 set -u
@@ -85,7 +85,7 @@ flock -n 9 || { echo "dmRun: another run is active"; exit 2; }
 
 "$ctl" status | grep -q 'recorder: running' || "$ctl" start >/dev/null || { echo "dmRun: no recorder"; exit 2; }
 
-export LD_LIBRARY_PATH="$cpp/build/vitral/lib:$cpp/rpkBase/build:$cpp/rpkOpenGL1/build"
+export LD_LIBRARY_PATH="$cpp/build/vitral/lib:$cpp/rpkBase/build:$cpp/rpkOpenGL1/build:$cpp/rpkVulkan/build"
 RPK_BIN="$cpp/testsuite/ApplicationCases/RenderparkApplication/build/rpk"
 out="$here/$name"
 cd "$here" || exit 2
@@ -94,7 +94,7 @@ cd "$here" || exit 2
     systemd-run --user --scope -q -p MemoryMax=${cap}G -p MemorySwapMax=0 -p TasksMax=512 \
     prlimit --as=$((as * 1024 * 1024 * 1024)) \
     timeout --signal=TERM --kill-after=10s "$limit" \
-    ${WRAP:-} "$RPK_BIN" "$scene" --raytracing-method none --radiance-method discontinuity-meshing \
+    ${WRAP:-} "$RPK_BIN" "$scene" --raytracing-method "${RAYTRACING:-none}" --radiance-method discontinuity-meshing \
         "${view[@]}" --save-last-only \
         --iterations "$iterations" --discontinuity-meshing-memory-limit "$guard" "$@" \
     >"$out.log" 2>"$out.err"

@@ -46,6 +46,13 @@ if(NOT WITH_RAYCASTING)
     list(FILTER RPK_SRC EXCLUDE REGEX "/Raytrace\\.cpp$")
 endif()
 
+# The ray tracers of --vulkan: rpkVulkan, when the superbuild has it
+if(TARGET rpkVulkan)
+    list(FILTER RPK_SRC EXCLUDE REGEX "/DeviceRaytracingAbsent\\.cpp$")
+else()
+    list(FILTER RPK_SRC EXCLUDE REGEX "/DeviceRaytracingVulkan\\.cpp$")
+endif()
+
 add_executable(rpk ${RPK_SRC})
 
 target_include_directories(rpk
@@ -85,6 +92,10 @@ if(NOT TARGET rpkBase)
 endif()
 
 target_link_libraries(rpk PRIVATE rpkBase vitral)
+
+if(TARGET rpkVulkan)
+    target_link_libraries(rpk PRIVATE rpkVulkan)
+endif()
 
 if(WITH_OPENGL)
     if(NOT TARGET rpkOpenGL1)

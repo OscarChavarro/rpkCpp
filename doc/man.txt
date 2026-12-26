@@ -526,6 +526,20 @@ bidirectional-path-tracing):
       Regular expression of the paths of the indirect radiance. Default:
       (LX)(G|S)(X)*(EX),(LX)(EX).
 
+Pixel-based methods on the GPU:
+  --vulkan
+      Run the raytracing method on a Vulkan 1.4 GPU, without a window.
+  --vulkan-precision PRECISION
+      Number type of the shaders of --vulkan. Default: single.
+        single  Shaders in single precision
+        double  Shaders in double precision, as the CPU computes
+  --vulkan-method METHOD
+      How the shaders of --vulkan find the faces that a ray hits. Default:
+      gpu-compute.
+        gpu-compute  Compute shaders over a software hierarchy
+        rtx          Hardware ray tracing: ray queries over an acceleration
+                     structure
+
 Window system options:
   -display NAME
       X display to connect to.

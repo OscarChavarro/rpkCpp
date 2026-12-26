@@ -51,7 +51,6 @@ class DiscontinuityMeshingRadianceMethod final : public RadianceMethod {
     void freeMeshes();
     static int materialIdOf(java::ArrayList<const PhongMaterial *> *materials, const PhongMaterial *material);
     void updateStats() const;
-    void ensureLocalPass() const;
     void writeSegments() const;
     void writeElements() const;
     static void writeLeaves(FILE *file, const PatchMesh *mesh, const TriangleElement *element);
@@ -82,6 +81,17 @@ class DiscontinuityMeshingRadianceMethod final : public RadianceMethod {
     RpkElement *createPatchData(Patch *patch) final;
     void destroyPatchData(Patch *patch) final;
     char *getStats() const final;
+
+    // The solution as getRadiance reads it, also for the GPU (cpp/rpkVulkan)
+
+    /**
+    The mesh of the patch with this face index, or null
+    /// BORROW: result: element of attribute `meshes`; valid until the next solve; never deleted
+    /// by the caller.
+    */
+    const PatchMesh *getPatchMesh(int faceIndex) const;
+    /** Builds the local meshes of the last iteration, once: smooth shading reads them */
+    void ensureLocalPass() const;
 };
 
 #endif

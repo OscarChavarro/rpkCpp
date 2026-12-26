@@ -10,16 +10,19 @@ endif()
 
 option(WITH_RAYTRACING "Enable raytracing modules" ON)
 option(WITH_OPENGL "Enable OpenGL modules" ON)
+option(WITH_VULKAN "Run the pixel-based methods on the GPU (--vulkan) when VITRAL has its Vulkan module" ON)
 
 get_filename_component(RPK_ROOT_DIR ${CMAKE_CURRENT_LIST_DIR} REALPATH)
 set(RPK_BASE_BINARY_DIR "${RPK_ROOT_DIR}/rpkBase/build" CACHE PATH "Binary directory for the rpkBase library build")
 set(RPK_OPENGL1_BINARY_DIR "${RPK_ROOT_DIR}/rpkOpenGL1/build" CACHE PATH "Binary directory for the rpkOpenGL1 library build")
+set(RPK_VULKAN_BINARY_DIR "${RPK_ROOT_DIR}/rpkVulkan/build" CACHE PATH "Binary directory for the rpkVulkan library build")
 set(RPK_RENDERPARK_BINARY_DIR "${RPK_ROOT_DIR}/testsuite/ApplicationCases/RenderparkApplication/build" CACHE PATH "Binary directory for the Renderpark application build")
 set(RPK_MGF_READER_TRACE_BINARY_DIR "${RPK_ROOT_DIR}/testsuite/MgfReaderTrace/build" CACHE PATH "Binary directory for the MGF reader trace build")
 
 # Layers: vitral (the VITRAL library) <- rpkBase/ (RenderPark's radiosity,
 # raytracing and scene classes) <- rpkOpenGL1/ (OpenGL 1 viewer, only
-# WITH_OPENGL) <- the RenderPark application.
+# WITH_OPENGL) and rpkVulkan/ (pixel-based methods on the GPU, only
+# WITH_VULKAN, over VITRAL's vitral_vulkan14) <- the RenderPark application.
 #
 # VITRAL is not copied into this repository: vitral_base is the one
 # libvitral_base.so of the shared build tree of the checkout of VITRAL given by
@@ -41,6 +44,29 @@ if(WITH_OPENGL)
     add_subdirectory(
         ${RPK_ROOT_DIR}/rpkOpenGL1
         ${RPK_OPENGL1_BINARY_DIR}
+    )
+endif()
+
+# rpkVulkan/ (the pixel-based methods on the GPU, doc/vulkan.md): only
+# with raytracing, when the shared tree of VITRAL has its Vulkan module and
+# the machine has the Vulkan SDK with glslc. Without it, --vulkan ends with an
+# error and everything else is the same.
+set(RPK_HAS_VULKAN OFF)
+if(WITH_VULKAN AND WITH_RAYTRACING
+        AND EXISTS "${VITRAL_SHARED_BUILD_DIR}/vitralExports/vitral_vulkan14.cmake")
+    find_package(Vulkan)
+    if(Vulkan_FOUND AND Vulkan_GLSLC_EXECUTABLE)
+        vitral_checkout(etc/vulkanShaders)
+        vitral_add_module(vulkan14)
+        include("${VITRAL_HOME}/cpp/cmake/vulkanShaders.cmake")
+        set(RPK_HAS_VULKAN ON)
+    endif()
+endif()
+message(STATUS "Pixel-based methods on the GPU (--vulkan): ${RPK_HAS_VULKAN}")
+if(RPK_HAS_VULKAN)
+    add_subdirectory(
+        ${RPK_ROOT_DIR}/rpkVulkan
+        ${RPK_VULKAN_BINARY_DIR}
     )
 endif()
 

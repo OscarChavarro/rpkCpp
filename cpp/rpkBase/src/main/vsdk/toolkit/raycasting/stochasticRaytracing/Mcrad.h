@@ -34,14 +34,16 @@ class Mcrad final {
     static void monteCarloRadiosityDetermineInitialNrRays(
         const java::ArrayList<Patch *> *scenePatches,
         const java::ArrayList<RpkGeometry *> *sceneGeometries);
-    static ColorRgb monteCarloRadiosityDiffuseReflectanceAtPoint(const Patch *patch, double u, double v, double epsilon);
-    static ColorRgb vertexReflectance(const RpkVertex *vertex);
     static ColorRgb monteCarloRadiosityInterpolatedReflectanceAtPoint(
         const StochasticRadiosityElement *leaf,
         double u,
         double v);
 
   public:
+    // The parts of monteCarloRadiosityGetRadiance that the GPU takes from the
+    // host (cpp/rpkVulkan)
+    static ColorRgb monteCarloRadiosityDiffuseReflectanceAtPoint(const Patch *patch, double u, double v, double epsilon);
+    static ColorRgb vertexReflectance(const RpkVertex *vertex);
     static double monteCarloRadiosityScalarReflectance(const Patch *patch, double epsilon);
     static void monteCarloRadiosityDefaults();
     static void monteCarloRadiosityUpdateCpuSecs();

@@ -55,11 +55,13 @@ class StochasticRadiosityElement final : public RpkElement {
     static void monteCarloRadiosityDestroyElement(StochasticRadiosityElement *elem);
     static void monteCarloRadiosityDestroySurfaceElement(StochasticRadiosityElement *elem);
     static bool regularChild(const StochasticRadiosityElement *child);
-    static ColorRgb vertexRadiance(const RpkVertex *vertex);
     static double vertexImportance(const RpkVertex *vertex);
     static ColorRgb vertexColor(RpkVertex *vertex);
 
   public:
+    // Gouraud radiance of a vertex, also taken by the GPU (cpp/rpkVulkan)
+    static ColorRgb vertexRadiance(const RpkVertex *vertex);
+
     Patch *patch;
     RpkGeometry *geometry;
     Niederreiter63::Index rayIndex; // Incremented each time a ray is shot from the element

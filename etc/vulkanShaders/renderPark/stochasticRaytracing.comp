@@ -1,0 +1,343 @@
+#version 460
+// variant: double DOUBLE_PRECISION
+// variant: rtx HARDWARE_RAYS
+// variant: rtx.double HARDWARE_RAYS DOUBLE_PRECISION
+#ifdef HARDWARE_RAYS
+#extension GL_EXT_ray_query : require
+#endif
+
+// The stochastic raytracer of rpkBase (StochasticRaytracer) as its parallel
+// final image computes each pixel: the sequence of the pixel
+// (SplitMix64Sequence, started at pixel ^ base seed) feeds the stratified
+// samples of the pixel, of the lights and of the scattering, in the order of
+// the CPU. Each sample is a path from the eye with next event estimation over
+// every light and BSDF sampling of the Phong materials, weighted with
+// multiple importance sampling (the power heuristic), as
+// stochasticRaytracerGetRadiance does with its defaults: no stored radiance,
+// one scattering block with all the components, one scattering sample. The
+// radiances of a path are summed from its last node back to the eye, in the
+// order of the recursion of the CPU.
+
+#include "renderPark/faceHierarchy.glsl"
+#include "renderPark/cameraRays.glsl"
+#include "renderPark/splitMix64.glsl"
+#include "renderPark/stochasticRaytracingTables.glsl"
+#include "renderPark/phongScattering.glsl"
+#include "renderPark/pathArithmetic.glsl"
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+// Red, green, blue and PIXEL_WRITTEN of each pixel
+layout(std430, set = GEOMETRY_SET, binding = 8) writeonly buffer PixelRadianceTable {
+    real pixelRadiances[];
+};
+
+const real PIXEL_WRITTEN = real(1.0);
+
+// The deepest path; the host refuses deeper ones
+const int PATH_DEPTH_CAPACITY = 16;
+
+layout(push_constant) uniform StochasticRaytracingConstants {
+    ivec2 origin;      // First pixel of the rows of this submission
+    ivec2 size;        // Pixels of the rows of this submission
+    ivec2 imageSize;
+} constants;
+
+// A node of a path (SimpleRaytracingPathNode) at a face
+struct PathNode {
+    int face;
+    int material;      // The record of its material, or -1
+    rvec3 point;
+    rvec3 normal;      // The shading normal
+    rvec3 inDirF;      // Unit direction towards the previous node
+    real pdfFromPrev;
+    real geometricFactor;
+};
+
+// What each node of the path adds to the radiance that leaves it towards the
+// previous node: 0 + direct light, the scattered light (incoming radiance
+// times scale times bsdf) when the scattering found a next node, plus the
+// weighted emission
+rvec3 nodeDirect[PATH_DEPTH_CAPACITY];
+rvec3 nodeBsdf[PATH_DEPTH_CAPACITY];
+rvec3 nodeEmitted[PATH_DEPTH_CAPACITY];
+real nodeScale[PATH_DEPTH_CAPACITY];
+bool nodeScatters[PATH_DEPTH_CAPACITY];
+bool nodeEmits[PATH_DEPTH_CAPACITY];
+
+// Sampler::sampleTransfer from `thisNode` along the unit direction `direction`
+// of density `pdfDir`, through RayTools::findRayIntersection (front faces);
+// the scene has no background
+bool sampleTransfer(PathNode thisNode, rvec3 direction, real pdfDir, out PathNode newNode)
+{
+    newNode.face = -1;
+    FaceHit hit;
+    if ( !faceHierarchyClosestHitExcluding(thisNode.point, direction, true, false, real(0.0), REAL_MAX,
+            leavingExclusions(thisNode.face), hit) ) {
+        return false;
+    }
+    newNode.face = hit.face;
+    newNode.material = pathFaceMaterial(hit.face);
+    newNode.point = hit.point;
+    newNode.normal = pathShadingNormal(hit.face, hit.u, hit.v);
+    newNode.inDirF = -direction;
+    if ( dot3(newNode.normal, newNode.inDirF) < real(0.0) ) {
+        return false;
+    }
+    precise real cosA = abs(dot3(thisNode.normal, direction));
+    precise real cosB = abs(dot3(newNode.normal, direction));
+    precise rvec3 between = newNode.point - thisNode.point;
+    real dist2 = lengthSquared3(between);
+    if ( dist2 < epsilon() ) {
+        return false;
+    }
+    // PathVertex::arrive
+    precise real geometricFactor = cosA * cosB / dist2;
+    precise real pdfFromPrev = pdfDir * cosB / dist2;
+    newNode.geometricFactor = geometricFactor;
+    newNode.pdfFromPrev = pdfFromPrev;
+    return true;
+}
+
+// StochasticRaytracer::srGetDirectRadiance at `node`: a stratified sample of
+// each light, its visibility (RayTools::pathNodesVisible), its connection
+// (SamplerConfig::pathNodeConnect) and its multiple importance weight
+rvec3 directRadiance(PathNode node)
+{
+    precise rvec3 result = rvec3(real(0.0));
+    int lightSamples = shadingIntegers[PATH_LIGHT_SAMPLES];
+    ivec2 divisions = ivec2(shadingIntegers[PATH_LIGHT_DIVISIONS], shadingIntegers[PATH_LIGHT_DIVISIONS + 1]);
+    int scatterSamples = shadingIntegers[PATH_SCATTER_SAMPLES];
+    int lights = shadingIntegers[PATH_LIGHTS];
+    for ( int l = 0; l < lights; l++ ) {
+        int light = shadingIntegers[shadingIntegers[PATH_LIGHT_LIST] + l];
+        int lightNumbers = pathFaceNumbers(light);
+        int lightMaterial = pathFaceMaterial(light);
+        for ( int i = 0; i < lightSamples; i++ ) {
+            rvec2 x = stratifiedSample(i, divisions);
+            // UniformLightSampler::sample: a uniform point, its normal from its parameters
+            rvec3 lightPoint = pathUniformFacePoint(light, x.x, x.y);
+            precise real lightPdfFromPrev = real(1.0) * shadingNumbers[lightNumbers + PATH_FACE_INVERSE_AREA];
+            real u = real(0.0);
+            real v = real(0.0);
+            faceParameters(light, lightPoint, u, v);
+            rvec3 lightNormal = pathShadingNormal(light, u, v);
+
+            // RayTools::pathNodesVisible
+            if ( node.face == light ) {
+                continue;
+            }
+            precise rvec3 toLight = lightPoint - node.point;
+            precise real dist2 = lengthSquared3(toLight);
+            precise real dist = sqrt(dist2);
+            rvec3 dirEL = multiplyByInverse(toLight, dist);
+            precise real cosRay1 = dot3(dirEL, node.normal);
+            // A node without material has no outgoing medium, as the light node
+            if ( !(cosRay1 > real(0.0)) && node.material >= 0 ) {
+                continue;
+            }
+            precise real shadowDistance = dist * (real(1.0) - epsilon());
+            if ( faceHierarchyAnyHitExcluding(node.point, dirEL, true, true, real(0.0), shadowDistance,
+                    ivec3(light, node.face, pathFaceInteger(node.face, PATH_FACE_TWIN))) ) {
+                continue;
+            }
+
+            // SamplerConfig::pathNodeConnect, CONNECT_EL: the densities of
+            // reaching the light by scattering (BsdfSampler::evalPDF), the bsdf
+            // of the node and the emission of the light towards it
+            precise real cosA = -dot3(dirEL, lightNormal);
+            real pdfFromNext = real(0.0);
+            real rrPdfFromNext = real(0.0);
+            rvec3 bsdf = rvec3(real(0.0));
+            if ( node.material >= 0 ) {
+                real pdfDir = phongScatteringDensity(node.material, node.normal, node.inDirF, dirEL, rrPdfFromNext);
+                precise real areaDensity = pdfDir * cosA / dist2;
+                pdfFromNext = areaDensity;
+                bsdf = phongScatteringEvaluate(node.material, node.normal, node.inDirF, dirEL);
+            } else {
+                precise real areaDensity = real(0.0) * cosA / dist2;
+                pdfFromNext = areaDensity;
+            }
+            rvec3 emitted = lightMaterial >= 0 ? phongEmissionEvaluate(lightMaterial, lightNormal, -dirEL)
+                : rvec3(real(0.0));
+            precise real geom = abs(cosA * dot3(node.normal, dirEL) / dist2);
+
+            // Multiple importance sampling: the light node has depth 0
+            precise real cl = power2(real(lightSamples) * lightPdfFromPrev);
+            precise real cr = power2(real(scatterSamples) * pdfFromNext);
+            if ( 0 >= shadingIntegers[PATH_MINIMUM_DEPTH] ) {
+                cr *= power2(rrPdfFromNext);
+            }
+            precise real weight = cl / (cl + cr);
+            precise real factor = weight * geom / (lightPdfFromPrev * real(lightSamples));
+            precise rvec3 radiance = rvec3(bsdf.x * factor, bsdf.y * factor, bsdf.z * factor);
+            radiance = rvec3(radiance.x * emitted.x, radiance.y * emitted.y, radiance.z * emitted.z);
+            result += radiance;
+        }
+    }
+    return result;
+}
+
+// BsdfSampler::sample at `node` (all the components): a direction of the
+// material, the transfer along it and the bsdf of the node towards the next
+bool scatter(PathNode node, int depth, out PathNode next, out rvec3 bsdf)
+{
+    bsdf = rvec3(real(0.0));
+    next.face = -1;
+    rvec2 x = stratifiedSample(0, ivec2(1, 1));
+    if ( node.material < 0 ) {
+        return false;
+    }
+    bool russianRoulette = depth >= shadingIntegers[PATH_MINIMUM_DEPTH];
+    real pdfDir;
+    rvec3 direction = phongScatteringSample(node.material, node.normal, node.inDirF, russianRoulette, x.x, x.y,
+        pdfDir);
+    if ( pdfDir <= epsilon() ) {
+        return false;
+    }
+    // SurfaceSampler::DetermineRayType: a refraction needs a transmitting
+    // material, which the tables do not have
+    if ( dot3(direction, node.normal) < real(0.0) ) {
+        return false;
+    }
+    if ( !sampleTransfer(node, direction, pdfDir, next) ) {
+        return false;
+    }
+    bsdf = phongScatteringEvaluate(node.material, node.normal, node.inDirF, direction);
+    return true;
+}
+
+// The weighted emission of a node reached by scattering
+// (stochasticRaytracerGetRadiance): no weight at the first node
+rvec3 emittedRadiance(PathNode node, int depth, int usedScatterSamples)
+{
+    real weight = real(1.0);
+    if ( depth > 1 ) {
+        precise real cl = power2(real(shadingIntegers[PATH_LIGHT_SAMPLES]) *
+            shadingNumbers[pathFaceNumbers(node.face) + PATH_FACE_LIGHT_DENSITY]);
+        precise real cr = power2(real(usedScatterSamples) * node.pdfFromPrev);
+        precise real misWeight = cr / (cr + cl);
+        weight = misWeight;
+    }
+    rvec3 color = phongEmissionEvaluate(node.material, node.normal, node.inDirF);
+    precise rvec3 emitted = rvec3(weight * color.x, weight * color.y, weight * color.z);
+    return emitted;
+}
+
+// stochasticRaytracerGetRadiance at the first node of a path, with its
+// recursion unrolled: the nodes are visited from the eye, then their
+// radiances are summed back
+rvec3 pathRadiance(PathNode first, int samplesPerPixel)
+{
+    int maximumDepth = shadingIntegers[PATH_MAXIMUM_DEPTH];
+    PathNode node = first;
+    int last = 1;
+    for ( int depth = 1; depth <= maximumDepth; depth++ ) {
+        int i = depth - 1;
+        last = depth;
+        nodeDirect[i] = rvec3(real(0.0));
+        nodeScatters[i] = false;
+        if ( shadingIntegers[PATH_LIGHT_SAMPLES] > 0 && depth + 1 < maximumDepth ) {
+            nodeDirect[i] = directRadiance(node);
+        }
+        PathNode next;
+        if ( depth + 1 < maximumDepth ) {
+            rvec3 bsdf;
+            nodeScatters[i] = scatter(node, depth, next, bsdf);
+            if ( nodeScatters[i] ) {
+                nodeBsdf[i] = bsdf;
+                precise real factor = next.geometricFactor / (next.pdfFromPrev * real(1.0));
+                nodeScale[i] = factor;
+            }
+        }
+        nodeEmits[i] = node.material >= 0 && shadingNumbers[node.material + PHONG_EMISSION] != real(0.0);
+        if ( nodeEmits[i] ) {
+            nodeEmitted[i] = emittedRadiance(node, depth, depth == 1 ? samplesPerPixel : 1);
+        }
+        if ( !nodeScatters[i] ) {
+            break;
+        }
+        node = next;
+    }
+    precise rvec3 radiance = rvec3(real(0.0));
+    for ( int depth = last; depth >= 1; depth-- ) {
+        int i = depth - 1;
+        precise rvec3 scattered = rvec3(real(0.0));
+        if ( nodeScatters[i] ) {
+            precise rvec3 scaled = rvec3(radiance.x * nodeScale[i], radiance.y * nodeScale[i],
+                radiance.z * nodeScale[i]);
+            scattered = rvec3(scaled.x * nodeBsdf[i].x, scaled.y * nodeBsdf[i].y, scaled.z * nodeBsdf[i].z) +
+                rvec3(real(0.0));
+        }
+        precise rvec3 result = rvec3(real(0.0)) + nodeDirect[i];
+        result += scattered;
+        if ( nodeEmits[i] ) {
+            result += nodeEmitted[i];
+        }
+        radiance = result;
+    }
+    return radiance;
+}
+
+void main()
+{
+    ivec2 local = ivec2(gl_GlobalInvocationID.xy);
+    if ( local.x >= constants.size.x || local.y >= constants.size.y ) {
+        return;
+    }
+    ivec2 pixel = constants.origin + local;
+    int pixelIndex = pixel.y * constants.imageSize.x + pixel.x;
+    splitMixStart(uint(pixelIndex) ^ uint(shadingIntegers[PATH_BASE_SEED]));
+
+    // EyeSampler: the eye, with the camera front as its normal
+    PathNode eye;
+    eye.face = -1;
+    eye.material = -1;
+    eye.point = cameraEye();
+    eye.normal = readNumbers3(CAMERA_FRONT);
+    eye.inDirF = rvec3(real(0.0));
+    eye.pdfFromPrev = real(1.0);
+    eye.geometricFactor = real(1.0);
+    precise real pixelArea = shadingNumbers[PATH_PIXEL_WIDTH] * shadingNumbers[PATH_PIXEL_HEIGHT];
+
+    int samplesPerPixel = shadingIntegers[PATH_SAMPLES_PER_PIXEL];
+    ivec2 divisions = ivec2(shadingIntegers[PATH_PIXEL_DIVISIONS], shadingIntegers[PATH_PIXEL_DIVISIONS + 1]);
+    precise real red = real(0.0);
+    precise real green = real(0.0);
+    precise real blue = real(0.0);
+    for ( int s = 0; s < samplesPerPixel; s++ ) {
+        rvec2 x = stratifiedSample(s, divisions);
+        // PixelSampler::sample
+        precise rvec3 raw = cameraRawDirection(real(pixel.x) + x.x, real(pixel.y) + x.y);
+        precise real distPixel2 = lengthSquared3(raw);
+        precise real distPixel = sqrt(distPixel2);
+        rvec3 direction = multiplyByInverse(raw, distPixel);
+        precise real cosPixel = abs(dot3(eye.normal, direction));
+        precise real pdfDir = (real(1.0) / pixelArea) * (distPixel2 / cosPixel);
+        PathNode first;
+        if ( !sampleTransfer(eye, direction, pdfDir, first) ) {
+            continue;
+        }
+        rvec3 color = pathRadiance(first, samplesPerPixel);
+        precise real scale = first.geometricFactor / first.pdfFromPrev;
+        red = color.x * scale + red;
+        green = color.y * scale + green;
+        blue = color.z * scale + blue;
+    }
+
+    // ScreenBuffer::computeFluxToRadFactor
+    precise rvec3 center = cameraRawDirection(real(pixel.x) + real(0.5), real(pixel.y) + real(0.5));
+    precise real centerDist2 = lengthSquared3(center);
+    rvec3 centerDirection = multiplyByInverse(center, sqrt(centerDist2));
+    precise real factor = real(1.0) / pixelArea;
+    factor *= centerDist2;
+    precise real cosine = dot3(centerDirection, readNumbers3(CAMERA_FRONT));
+    factor /= cosine * cosine;
+    factor = factor / real(samplesPerPixel);
+
+    uint p = 4u * (uint(pixel.y) * uint(constants.imageSize.x) + uint(pixel.x));
+    pixelRadiances[p] = red * factor;
+    pixelRadiances[p + 1u] = green * factor;
+    pixelRadiances[p + 2u] = blue * factor;
+    pixelRadiances[p + 3u] = PIXEL_WRITTEN;
+}
