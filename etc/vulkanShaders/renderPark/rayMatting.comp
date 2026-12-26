@@ -11,9 +11,9 @@
 // the pixels draw their numbers from one erand48 sequence, in rows from the
 // top, two per sample.
 
-#include "renderPark/faceHierarchy.glsl"
-#include "renderPark/cameraRays.glsl"
-#include "renderPark/rand48.glsl"
+#include "renderPark/sceneTables.glsl"
+#include "geometry/planarFaceHierarchy.glsl"
+#include "numericalAnalysis/rand48.glsl"
 #include "renderPark/pixelFilters.glsl"
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;

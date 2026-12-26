@@ -4,8 +4,8 @@
 #include "vsdk/toolkit/render/vulkan14/pipeline/VulkanComputePipeline.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanGeometryTables.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanSceneBuffers.h"
-#include "vsdk/toolkit/render/vulkan14/session/VulkanSession.h"
-#include "vsdk/toolkit/render/rpkVulkan/RpkVulkanFaceAccelerationStructure.h"
+#include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanPlanarFaceAccelerationStructure.h"
+#include "vsdk/toolkit/render/vulkan14/session/VulkanComputeDevice.h"
 #include "vsdk/toolkit/render/rpkVulkan/RpkVulkanSceneTables.h"
 
 /**
@@ -17,17 +17,12 @@ precision and method, and the copy of the scene tables of the last image
 class RpkVulkanDevice final {
   private:
     static const char *const SHADER_DIRECTORY;
-    static const char *const SINGLE_PRECISION_SUFFIX;
-    static const char *const DOUBLE_PRECISION_SUFFIX;
-    static const char *const HARDWARE_RAYS_SUFFIX;
-    // RPK_ACCELERATION_STRUCTURE_BINDING of faceRayQueries.glsl
+    // PLANAR_FACE_STRUCTURE_BINDING of sceneTables.glsl
     static const uint32_t ACCELERATION_STRUCTURE_BINDING = 15;
 
-    VulkanSession session;
+    VulkanComputeDevice device;
     VulkanSceneBuffers sceneBuffers;
-    RpkVulkanFaceAccelerationStructure faceAccelerationStructure;
-    bool doublePrecision;
-    bool hardwareRays;
+    VulkanPlanarFaceAccelerationStructure faceAccelerationStructure;
     bool sceneUploaded;
 
   public:

@@ -2,7 +2,7 @@
 #define RPK_SHADING_TABLES_GLSL
 
 #include "renderPark/sceneTables.glsl"
-#include "renderPark/galerkinBasis.glsl"
+#include "globalIllumination/galerkinBasis.glsl"
 
 // The tables of the radiance method of an image, in the bindings that follow
 // the scene (VulkanTableBuffers of VITRAL: numbers, integers, words). Each

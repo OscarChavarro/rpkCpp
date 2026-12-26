@@ -4,7 +4,7 @@
 Adapted from VITRAL's turboc/scripts/validateDos83.py, with the include check
 that its README asks for. ROOT is the mapped turboc/ folder (its ../ETC is
 checked too when present). The DOS payload is every file under ROOT but the
-host only ones, which map_to_83.py leaves with their long names: scripts/,
+host only ones, which map_to_83.py leaves with their long names: scripts/, cmake/,
 mappings.csv, output/ and the build folders (build, build_*). It checks:
 
   - every part of every path of the payload is an 8.3 DOS name
@@ -16,11 +16,12 @@ mappings.csv, output/ and the build folders (build, build_*). It checks:
   - every quoted #include of the sources (.cpp, .h, .txx, .c) names an
     existing file, found as Turbo C++ on DOS does (in any case): from the
     folder of the includer, and then from the include folders of the build
-    (base/src/main and base/src for base/; rpkBase/src/main and base/src/main
-    for rpkBase/; <program>/src, rpkBase/src/main and base/src/main for each
-    program of testsuite/), mapped with mappings.csv; a few conditional
-    includes of headers that are not in the port (ABSENT_BY_DESIGN) are
-    counted apart
+    (rpkBase/src/main for rpkBase/; <program>/src and rpkBase/src/main for
+    each program of testsuite/), mapped with mappings.csv, or else a header of
+    VITRAL, from its base/src/main: with the DOS names of the table of the
+    VITRAL checkout (--vitral, $VITRAL_HOME or ~/VITRAL/vitral), as the mapped
+    VITRAL is another tree; a few conditional includes of headers that are not
+    in the port (ABSENT_BY_DESIGN) are counted apart
 
 With --long it checks instead the includes of a tree with the long names
 (the same rules, case sensitive), as a baseline for the mapped one.
@@ -32,25 +33,21 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # no scripts/__pycache__ in the port
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from map_to_83 import NAMES_DIR, NAMES_HEADER, SOURCE_EXTS, build_node_map, load_mappings  # noqa: E402
+from map_to_83 import (NAMES_HEADER, SOURCE_EXTS, VITRAL_MAIN, build_node_map,  # noqa: E402
+                       default_vitral_checkout, load_mappings, load_vitral_main_rows, names_folder)
 
 NAME_83 = re.compile(r"[A-Za-z0-9_$~-]{1,8}(\.[A-Za-z0-9_$~-]{1,3})?")
 QUOTED_INCLUDE = re.compile(rb'^[ \t]*#[ \t]*include[ \t]*"([^"\r\n]+)"', re.M)
 DOS_ROOT = "C:\\RPKCPP\\TURBOC"
 DOS_PATH_LIMIT = 63
-HOST_ONLY = {"scripts", "mappings.csv", "output"}
+HOST_ONLY = {"scripts", "cmake", "mappings.csv", "output"}
 # Include folders of each part of the port (long names), most specific first
-BASE_ROOTS = ["base/src/main", "base/src"]
-RPK_BASE_ROOTS = ["rpkBase/src/main", "base/src/main"]
+RPK_BASE_ROOTS = ["rpkBase/src/main"]
 # Includes, under preprocessor conditions that the RenderPark DOS build does
 # not set, of headers that are not in the port: the OpenGL renderer (not in
-# the Turbo C++ port) and the protected 286 and real mode backends of VITRAL's
-# DOS build (VITRAL's turboc/dos and svgalib, outside the VITRAL subset)
+# the Turbo C++ port)
 ABSENT_BY_DESIGN = {
     "vsdk/toolkit/render/opengl/RenderOpenGL.h",
-    "svgalib/Protected286ModeRgbImage.h",
-    "vsdk/toolkit/media/XmsRgbImage.h",
-    "vitralLibC/format.h",
 }
 
 
@@ -78,8 +75,6 @@ def payload(root: Path):
 
 def include_roots(rel_long: str):
     """Include folders (long names) of the build for a source of the port"""
-    if rel_long.startswith("base/"):
-        return BASE_ROOTS
     if rel_long.startswith("rpkBase/"):
         return RPK_BASE_ROOTS
     if rel_long.startswith("testsuite/") and "/src/" in rel_long:
@@ -115,8 +110,9 @@ class Resolver:
         return cur if cur.is_file() else None
 
 
-def check_includes(root: Path, sources, roots_of, ignore_case: bool):
-    """(number of quoted includes, unresolved ones) of the sources"""
+def check_includes(root: Path, sources, roots_of, vitral_headers, ignore_case: bool):
+    """(number of quoted includes, unresolved ones) of the sources.
+    vitral_headers: paths of the headers of VITRAL from its include folder"""
     resolver = Resolver(root, ignore_case)
     count = 0
     unresolved = []
@@ -129,6 +125,8 @@ def check_includes(root: Path, sources, roots_of, ignore_case: bool):
             count += 1
             if any(resolver.find(base, spelling) for base in bases):
                 continue
+            if (spelling.upper() if ignore_case else spelling) in vitral_headers:
+                continue
             if spelling in ABSENT_BY_DESIGN:
                 absent += 1
             else:
@@ -136,7 +134,7 @@ def check_includes(root: Path, sources, roots_of, ignore_case: bool):
     return count, unresolved, absent
 
 
-def validate_mapped(root: Path, mappings):
+def validate_mapped(root: Path, mappings, vitral_rows):
     errors = []
     nodes = build_node_map(mappings)
     entries = payload(root)
@@ -162,15 +160,18 @@ def validate_mapped(root: Path, mappings):
                 errors.append(f"Directory exceeds DOS path limit: {target} ({len(target)} characters)")
     files = {rel for rel, is_dir in entries if not is_dir}
     expected = {dst for src, dst in mappings if not dst.startswith("../") or etc.is_dir()}
-    generated = {nodes[NAMES_DIR] + "/" + NAMES_HEADER}
+    generated = {names_folder(nodes) + "/" + NAMES_HEADER}
     errors += ["Row target missing: " + rel for rel in sorted(expected - files)]
     errors += ["Generated file missing: " + rel for rel in sorted(generated - files)]
     errors += ["File without a row: " + rel for rel in sorted(files - expected - generated)]
     inverse = {dst: src for src, dst in nodes.items()}
     sources = [(rel, inverse.get(rel, inverse.get(rel.rsplit("/", 1)[0], "") + "/" + rel.rsplit("/", 1)[-1]))
                for rel in sorted(files) if Path(rel).suffix.lower() in SOURCE_EXTS]
+    vitral_main = build_node_map(vitral_rows)[VITRAL_MAIN]
+    vitral_headers = {dst[len(vitral_main) + 1:].upper() for _src, dst in vitral_rows}
     count, unresolved, absent = check_includes(root, sources,
-                                               lambda rel_long: [nodes[r] for r in include_roots(rel_long)], True)
+                                               lambda rel_long: [nodes[r] for r in include_roots(rel_long)],
+                                               vitral_headers, True)
     errors += ["Unresolved include: " + u for u in unresolved]
     folders = sum(1 for _rel, is_dir in entries if is_dir)
     return errors, (f"Validated {len(files)} DOS files in {folders} folders, {len(sources)} sources with "
@@ -178,17 +179,16 @@ def validate_mapped(root: Path, mappings):
                     f"longest folder: {longest} characters")
 
 
-def validate_long(root: Path):
+def validate_long(root: Path, vitral_rows):
     sources = []
     for rel, is_dir in payload(root):
         if not is_dir and Path(rel).suffix.lower() in SOURCE_EXTS:
             sources.append((rel, rel))
-    count, unresolved, absent = check_includes(root, sources, include_roots, False)
-    # The table of 8.3 names that map_to_83.py generates
-    generated = [u for u in unresolved if u.endswith(f'/{NAMES_HEADER}"')]
-    errors = ["Unresolved include: " + u for u in unresolved if u not in generated]
+    vitral_headers = {src[len(VITRAL_MAIN) + 1:] for src, _dst in vitral_rows}
+    count, unresolved, absent = check_includes(root, sources, include_roots, vitral_headers, False)
+    errors = ["Unresolved include: " + u for u in unresolved]
     return errors, (f"Checked {len(sources)} sources with {count} quoted includes ({len(errors)} unresolved, "
-                    f"{absent} absent by design, {len(generated)} of generated files)")
+                    f"{absent} absent by design)")
 
 
 def main():
@@ -197,12 +197,14 @@ def main():
     parser.add_argument("root", type=Path, help="turboc folder of the mapped tree")
     parser.add_argument("--csv", type=Path, help="mappings.csv (default: ROOT/mappings.csv)")
     parser.add_argument("--long", action="store_true", help="Check the includes of a tree with long names")
+    parser.add_argument("--vitral", type=Path, help="VITRAL checkout (default: $VITRAL_HOME, or ~/VITRAL/vitral)")
     args = parser.parse_args()
     root = args.root.resolve()
+    vitral_rows = load_vitral_main_rows(args.vitral or default_vitral_checkout())
     if args.long:
-        errors, summary = validate_long(root)
+        errors, summary = validate_long(root, vitral_rows)
     else:
-        errors, summary = validate_mapped(root, load_mappings(args.csv or root / "mappings.csv"))
+        errors, summary = validate_mapped(root, load_mappings(args.csv or root / "mappings.csv"), vitral_rows)
     for error in errors:
         print(error)
     print(summary)

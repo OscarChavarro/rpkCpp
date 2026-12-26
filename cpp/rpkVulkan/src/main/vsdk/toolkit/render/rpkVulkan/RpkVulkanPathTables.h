@@ -22,15 +22,13 @@ The device has scenes without background, textures or transmission:
 */
 class RpkVulkanPathTables final {
   private:
-    // The layout constants of stochasticRaytracingTables.glsl and
-    // phongScattering.glsl
+    // The layout constants of stochasticRaytracingTables.glsl
     static const int SHARED_HEADER_INTEGERS = 14;
     static const int LIGHTS = 10;
     static const int LIGHT_LIST = 11;
     static const int FACE_INTEGERS = 12;
     static const int MATERIAL_NUMBERS = 13;
     static const int FACE_VERTICES = 4;
-    static const int PHONG_NUMBERS = 15;
 
     java::ArrayList<double> numbers;
     java::ArrayList<int32_t> integers;
@@ -39,21 +37,12 @@ class RpkVulkanPathTables final {
     double totalFlux;
     java::String problem;
 
-    static double averageOf(const ColorRgb &color);
     void addVector(const Vector3Dd &vector);
-    void addColor(const ColorRgb &color);
     int materialIndex(const PhongMaterial *materialRef);
-    void addMaterial(const PhongMaterial &material);
     double lightPointDensity(const Patch &patch, bool lightsByFlux) const;
 
   public:
     RpkVulkanPathTables();
-
-    /**
-    StratifiedSampling2D::getNumberOfDivisions of VITRAL (private there): the
-    strata of `samples` samples, divisions1 along x
-    */
-    static void getNumberOfDivisions(int samples, int *divisions1Ref, int *divisions2Ref);
 
     /**
     LightList::LightList: the weight of a light, its average diffuse emittance

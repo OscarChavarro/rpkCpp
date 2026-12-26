@@ -1,46 +1,13 @@
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/geometry/element/PlanarFaceTable.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex.h"
+#include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanCameraRayPacker.h"
+#include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanPlanarFacePacker.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
 #include "vsdk/toolkit/render/rpkVulkan/RpkVulkanSceneTables.h"
 
 RpkVulkanSceneTables::RpkVulkanSceneTables(): tables(), faceBounds(), numberOfFaces(0), problem()
 {
-}
-
-/**
-The numbers of CameraRaySampler::generateDirection: the device repeats its
-operations
-*/
-void
-RpkVulkanSceneTables::addCamera(const Camera &camera, const double epsilon) {
-    tables.addVector(camera.getPosition());
-    tables.addVector(camera.getFront());
-    tables.addVector(camera.getRightWithScale());
-    tables.addVector(camera.getUpWithScale());
-    tables.addNumber(camera.getFrontWithScale().length());
-    tables.addNumber(camera.getViewportXSize());
-    tables.addNumber(camera.getViewportYSize());
-    tables.addNumber(epsilon);
-}
-
-/**
-As PlanarFaceTable::addFace
-*/
-void
-RpkVulkanSceneTables::addFace(const PlanarFace &face) {
-    tables.addVector(face.getNormal());
-    tables.addNumber(face.getPlaneConstant());
-    const int numberOfVertices = face.getNumberOfVertices();
-    for ( int i = 0; i < FACE_VERTICES; i++ ) {
-        double a = 0.0;
-        double b = 0.0;
-        if ( i < numberOfVertices ) {
-            face.projectedPosition(i, &a, &b);
-        }
-        tables.addNumber(a);
-        tables.addNumber(b);
-    }
-    tables.addInteger((numberOfVertices == 3 ? TRIANGLE_YZ : QUADRILATERAL_YZ) + face.getDominantAxis());
 }
 
 bool
@@ -57,14 +24,17 @@ RpkVulkanSceneTables::addFaces(const Scene &scene) {
     const BinnedSahHierarchy &hierarchy =
         static_cast<const BinnedSahSpatialIndex *>(preparedScene.getIndex())->getHierarchy();
     numberOfFaces = preparedScene.getNumberOfPrimitives();
+    PlanarFaceTable faces;
     for ( int i = 0; i < numberOfFaces; i++ ) {
         const int primitive = preparedScene.getPrimitiveAt(i);
-        addFace(scene.getFace(primitive)->getFace());
+        faces.addFace(scene.getFace(primitive)->getFace());
         const double *bounds = preparedScene.getBounds(primitive);
         for ( int k = 0; k < 6; k++ ) {
             faceBounds.add(bounds[k]);
         }
     }
+    faces.close();
+    VulkanPlanarFacePacker::pack(faces, tables);
     // The first entry of a leaf is its first face in the table
     tables.addHierarchy(hierarchy, 0);
     return true;
@@ -76,19 +46,8 @@ RpkVulkanSceneTables::build(const Scene &scene, const double epsilon) {
     faceBounds.clear();
     numberOfFaces = 0;
     problem = "";
-    addCamera(*scene.camera, epsilon);
-    if ( tables.getNumbers().size() != CAMERA_NUMBERS ) {
-        problem = "the camera block does not match sceneTables.glsl";
-        return false;
-    }
-    if ( !addFaces(scene) ) {
-        return false;
-    }
-    if ( tables.getNumbers().size() != CAMERA_NUMBERS + (long int)FACE_STRIDE * numberOfFaces ) {
-        problem = "the face rows do not match sceneTables.glsl";
-        return false;
-    }
-    return true;
+    VulkanCameraRayPacker::pack(*scene.camera, epsilon, tables);
+    return addFaces(scene);
 }
 
 const VulkanGeometryTables &

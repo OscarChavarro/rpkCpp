@@ -249,5 +249,5 @@ RpkVulkanPhotonTables::getIntegers() const {
 
 java::String
 RpkVulkanPhotonTables::describe() const {
-    return java::String::format("%d photons, %d materials", numberOfPhotons, materials.size());
+    return java::String::format("%d photons, %ld materials", numberOfPhotons, materials.size());
 }

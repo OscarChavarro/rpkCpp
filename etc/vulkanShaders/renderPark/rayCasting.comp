@@ -12,8 +12,8 @@
 // in a rasterized identifier buffer, so pixels on the edges of the faces may
 // differ; the point, its parameters and the radiance are those of the CPU.
 
-#include "renderPark/faceHierarchy.glsl"
-#include "renderPark/cameraRays.glsl"
+#include "renderPark/sceneTables.glsl"
+#include "geometry/planarFaceHierarchy.glsl"
 #include "renderPark/galerkinRadiance.glsl"
 #include "renderPark/stochasticRadiance.glsl"
 #include "renderPark/discontinuityRadiance.glsl"

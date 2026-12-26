@@ -9,26 +9,16 @@
 /**
 The scene of RenderPark as the tables of VITRAL's geometryTables.glsl, laid
 out as etc/vulkanShaders/renderPark/sceneTables.glsl says: the camera, the
-planar faces in the order of the leaves of the hierarchy of SceneQuery (each
-as the row of VITRAL's PlanarFaceTable) and that hierarchy.
+planar faces in the order of the leaves of the hierarchy of SceneQuery (as a
+PlanarFaceTable of VITRAL) and that hierarchy.
 */
 class RpkVulkanSceneTables final {
   private:
-    // CAMERA_NUMBERS, FACE_STRIDE and FACE_PLANE_VALUES of sceneTables.glsl
-    static const int CAMERA_NUMBERS = 16;
-    static const int FACE_STRIDE = 12;
-    static const int FACE_VERTICES = 4;
-    // Kinds of PlanarFaceTable: TRIANGLE_YZ and QUADRILATERAL_YZ
-    static const int TRIANGLE_YZ = 0;
-    static const int QUADRILATERAL_YZ = 3;
-
     VulkanGeometryTables tables;
     java::ArrayList<double> faceBounds;
     int numberOfFaces;
     java::String problem;
 
-    void addCamera(const Camera &camera, double epsilon);
-    void addFace(const PlanarFace &face);
     bool addFaces(const Scene &scene);
 
   public:

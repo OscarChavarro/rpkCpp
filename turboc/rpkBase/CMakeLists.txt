@@ -3,8 +3,8 @@ project(rpkBase-turboc LANGUAGES C CXX)
 
 # RenderPark's own classes over VITRAL: the radiosity methods (galerkin,
 # stochastic relaxation, random walk), the raytracers and raycasters, the scene
-# model, MGF reading, tone mapping and their support. They keep the vsdk/...
-# include paths they had inside base/; only the VITRAL copy stays in base/.
+# model, MGF reading, tone mapping and their support. Their
+# include paths start with vsdk/..., as the ones of VITRAL.
 
 # IEEE 754 floating point everywhere: no fast-math (no reassociation, no
 # finite-math or reciprocal shortcuts) and no fused multiply-add contraction,

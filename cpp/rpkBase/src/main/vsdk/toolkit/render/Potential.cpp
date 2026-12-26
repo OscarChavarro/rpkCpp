@@ -78,7 +78,7 @@ Potential::updateDirectPotential(const Scene *scene, bool backfaceCulling, doubl
     }
 
     if ( lostPixels > 0 ) {
-        Logger::reportMessage("Potential", Logger::WARNING, "", java::String::format("%d lost pixels", lostPixels));
+        Logger::reportMessage("Potential", Logger::WARNING, "", java::String::format("%ld lost pixels", lostPixels));
     }
 
     DirectPotentialTable * const directPotentials = scene->getDirectPotentials();

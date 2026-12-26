@@ -9,24 +9,23 @@ the files that git tracks (and the new ones it does not ignore) of turboc/ and
   missing     files of the payload without a row.  Host only, and so without
               rows: scripts/ (shell and Python host scripts, the mapping tools
               among them, which must keep their names to undo a mapping),
+              cmake/ (the CMake build of the host),
               mappings.csv (the table itself) and any __pycache__ folder
   stale       rows of files that are not in the port (or in ../etc) any more
   not 8.3     target paths with a part that is not an 8.3 DOS name
   collision   two files or folders with one target path, in any case
   object      two sources with one object name among the sources linked into
               one program (the DOS build puts the objects in one folder): the
-              libraries base/src/main and rpkBase/src/main, and each program of
-              testsuite/ (<program>/src) with them
+              library rpkBase/src/main, and each program of testsuite/
+              (<program>/src) with it. The objects of the VITRAL library are
+              in its own folder
   path        target folders longer than the DOS limit of 63 characters under
               C:\\RPKCPP\\TURBOC (and C:\\RPKCPP\\ETC for ../etc)
-  vitral      rows of base/ (the VITRAL subset) that are not the row of the
-              same file in VITRAL's turboc/scripts/mappings_83.csv, so that
-              base/ and its includes map as in VITRAL (checked when the VITRAL
-              checkout is found: --vitral, $VITRAL_CHECKOUT or ~/VITRAL/vitral)
 
-With --add, it appends a row for each missing file: files of base/ get their
-VITRAL row; folders keep the names that the table gives them, a folder of
-rpkBase/src/main takes the name of the same folder of base/src/main in VITRAL,
+With --add, it appends a row for each missing file: folders keep the names
+that the table gives them, a folder of rpkBase/src/main takes the name of the
+same folder of base/src/main in VITRAL (turboc/scripts/mappings_83.csv of the
+VITRAL checkout, when it is found: --vitral, $VITRAL_HOME or ~/VITRAL/vitral),
 and other new folders and files get an abbreviation of the words of their
 names, with a digit replacing the last character when the name is taken.
 Check the new rows: a better abbreviation is welcome.
@@ -40,16 +39,15 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # no scripts/__pycache__ in the port
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from map_to_83 import build_node_map, default_vitral_checkout, load_mappings  # noqa: E402
+from map_to_83 import VITRAL_MAPPINGS, build_node_map, default_vitral_checkout, load_mappings  # noqa: E402
 
 NAME_83 = re.compile(r"[A-Za-z0-9_$~-]{1,8}(\.[A-Za-z0-9_$~-]{1,3})?")
 WORD = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+")
 DOS_ROOT = "C:\\RPKCPP\\TURBOC\\"
 DOS_PATH_LIMIT = 63
-HOST_ONLY_FOLDERS = ("scripts/",)
+HOST_ONLY_FOLDERS = ("scripts/", "cmake/")
 HOST_ONLY_FILES = {"mappings.csv"}
-LIBRARIES = ("base/src/main/", "rpkBase/src/main/")
-VITRAL_MAPPINGS = "turboc/scripts/mappings_83.csv"
+LIBRARIES = ("rpkBase/src/main/",)
 MIRRORED = "rpkBase/"
 OBJECT_EXTS = (".cpp", ".c")
 
@@ -151,14 +149,6 @@ def propose(missing, mappings, vitral_rows):
     rows = []
     for rel in missing:
         parts = rel.split("/")
-        if rel.startswith("base/") and vitral_rows and rel in vitral_rows:
-            target = vitral_rows[rel]
-            parent = target.rsplit("/", 1)[0]
-            for depth in range(1, len(parts) + 1):
-                nodes.setdefault("/".join(parts[:depth]), "/".join(target.split("/")[:depth]))
-            used.setdefault(parent, set()).add(target.rsplit("/", 1)[-1].upper())
-            rows.append((rel, target, parts[-1], target.rsplit("/", 1)[-1]))
-            continue
         target = []
         for depth in range(1, len(parts)):
             folder = "/".join(parts[:depth])
@@ -206,7 +196,7 @@ def dos_folder(dst: str) -> str:
     return DOS_ROOT + folder.replace("/", "\\") if folder else DOS_ROOT.rstrip("\\")
 
 
-def check(port_root: Path, mappings, vitral_rows):
+def check(port_root: Path, mappings):
     findings = []
     files = port_files(port_root)
     mapped = {src for src, _dst in mappings}
@@ -237,8 +227,6 @@ def check(port_root: Path, mappings, vitral_rows):
         if len(folder) > DOS_PATH_LIMIT and folder not in long_folders:
             long_folders.add(folder)
             findings.append(f"path: {folder} ({len(folder)} characters)")
-        if vitral_rows is not None and src.startswith("base/") and vitral_rows.get(src) != dst:
-            findings.append(f"vitral: {src} -> {dst} (VITRAL: {vitral_rows.get(src)})")
     return missing, findings
 
 
@@ -248,17 +236,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--csv", default=str(port_root / "mappings.csv"), help="Path to mappings.csv")
-    parser.add_argument("--vitral", help="VITRAL checkout (default: $VITRAL_CHECKOUT, or ~/VITRAL/vitral)")
+    parser.add_argument("--vitral", help="VITRAL checkout (default: $VITRAL_HOME, or ~/VITRAL/vitral)")
     parser.add_argument("--add", action="store_true", help="Append a row for each missing file")
     args = parser.parse_args()
     csv_path = Path(args.csv).resolve()
     vitral = Path(args.vitral) if args.vitral else default_vitral_checkout()
     vitral_rows = load_vitral_rows(vitral)
-    if vitral_rows is None:
-        print(f"[note] no {VITRAL_MAPPINGS} in {vitral}: the rows of base/ are not compared with VITRAL's")
+    if vitral_rows is None and args.add:
+        print(f"[note] no {VITRAL_MAPPINGS} in {vitral}: new folders do not take VITRAL's names")
     mappings = load_mappings(csv_path)
     build_node_map(mappings)  # Consistent folders, same depth
-    missing, findings = check(port_root, mappings, vitral_rows)
+    missing, findings = check(port_root, mappings)
     if args.add and missing:
         rows = propose(missing, mappings, vitral_rows)
         with csv_path.open("a", newline="", encoding="utf-8") as f:
@@ -267,7 +255,7 @@ def main():
             print(f"added: {rel} -> {dst}")
         mappings = load_mappings(csv_path)
         build_node_map(mappings)
-        missing, findings = check(port_root, mappings, vitral_rows)
+        missing, findings = check(port_root, mappings)
     for finding in findings:
         print(finding)
     print(f"{len(mappings)} rows, {len(findings)} findings")

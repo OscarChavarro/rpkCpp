@@ -1,4 +1,5 @@
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.h"
 #include "vsdk/toolkit/render/rpkVulkan/RpkVulkanStochasticRaytracingTables.h"
 
 RpkVulkanStochasticRaytracingTables::RpkVulkanStochasticRaytracingTables():
@@ -49,12 +50,12 @@ RpkVulkanStochasticRaytracingTables::build(const Scene &scene, const StochasticR
     int divisions1;
     int divisions2;
     tables.setHeaderInteger(0, state.samplesPerPixel);
-    RpkVulkanPathTables::getNumberOfDivisions(state.samplesPerPixel, &divisions1, &divisions2);
+    StratifiedSampling2D::getNumberOfDivisions(state.samplesPerPixel, &divisions1, &divisions2);
     tables.setHeaderInteger(1, divisions1);
     tables.setHeaderInteger(2, divisions2);
     const int lightSamples = state.nextEvent ? state.nextEventSamples : 0;
     tables.setHeaderInteger(3, lightSamples);
-    RpkVulkanPathTables::getNumberOfDivisions(lightSamples, &divisions1, &divisions2);
+    StratifiedSampling2D::getNumberOfDivisions(lightSamples, &divisions1, &divisions2);
     tables.setHeaderInteger(4, divisions1);
     tables.setHeaderInteger(5, divisions2);
     tables.setHeaderInteger(6, state.scatterSamples);

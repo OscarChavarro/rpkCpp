@@ -33,13 +33,13 @@ SamplerConfig::init(bool inUseQmc, int inQmcDepth) {
 void
 SamplerConfig::getRand(int depth, double *x1, double *x2) const {
     if ( !useQMC || depth >= qmcDepth ) {
-        *x1 = drand48();
-        *x2 = drand48();
+        *x1 = Rand48::drand48();
+        *x2 = Rand48::drand48();
     } else {
         // Niederreiter
         if ( depth == 0 || depth == 2 ) {
-            *x1 = drand48();
-            *x2 = drand48();
+            *x1 = Rand48::drand48();
+            *x2 = Rand48::drand48();
         } else if ( depth == 1 ) {
             const Niederreiter31 niederreiter;
             Niederreiter31::Point nrs;
@@ -48,8 +48,8 @@ SamplerConfig::getRand(int depth, double *x1, double *x2) const {
             *x2 = niederreiter.toUnitInterval(nrs[1]);
         } else {
             System::out.printf("Hmmmm MD %i D%i\n", qmcDepth, depth);
-            *x1 = drand48();
-            *x2 = drand48();
+            *x1 = Rand48::drand48();
+            *x2 = Rand48::drand48();
         }
     }
 }

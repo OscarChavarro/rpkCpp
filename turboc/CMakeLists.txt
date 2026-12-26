@@ -12,23 +12,29 @@ option(RAYTRACING_ENABLED "Enable raytracing modules" ON)
 option(FORCE_32BIT_UNIX_APPLE "Build 32-bit binaries on Linux/macOS (-m32)" ON)
 
 get_filename_component(RPK_ROOT_DIR ${CMAKE_CURRENT_LIST_DIR} REALPATH)
-set(RPK_VITRAL_BINARY_DIR "${RPK_ROOT_DIR}/base/build" CACHE PATH "Binary directory for the vitral-turboc library build (base/, the VITRAL copy)")
-# Before the library split, RPK_BASE_BINARY_DIR referred to base/build.  Drop
-# that obsolete cache entry so existing build directories pick up the new path.
-if(DEFINED RPK_BASE_BINARY_DIR AND RPK_BASE_BINARY_DIR STREQUAL RPK_VITRAL_BINARY_DIR)
-    unset(RPK_BASE_BINARY_DIR CACHE)
+# A build folder configured when base/ held a copy of VITRAL keeps its old path
+if("${RPK_VITRAL_BINARY_DIR}" MATCHES "/base/build$")
+    unset(RPK_VITRAL_BINARY_DIR CACHE)
 endif()
+set(RPK_VITRAL_BINARY_DIR "${RPK_ROOT_DIR}/build/vitral" CACHE PATH "Binary directory for the build of the base library of VITRAL")
 set(RPK_BASE_BINARY_DIR "${RPK_ROOT_DIR}/rpkBase/build" CACHE PATH "Binary directory for the rpkBase-turboc library build")
 set(RPK_RENDERPARK_BINARY_DIR "${RPK_ROOT_DIR}/testsuite/ApplicationCases/RenderparkApplication/build" CACHE PATH "Binary directory for the Renderpark application build")
 set(RPK_MGF_READER_TRACE_BINARY_DIR "${RPK_ROOT_DIR}/testsuite/MgfReaderTrace/build" CACHE PATH "Binary directory for the MGF reader trace build")
 
-# Layers: base/ (vitral-turboc, the byte-identical VITRAL subset) <- rpkBase/
-# (RenderPark's radiosity, raytracing and scene classes) <- the RenderPark
-# application. This port has no OpenGL viewer, so there is no rpkOpenGL1/.
-add_subdirectory(
-    ${RPK_ROOT_DIR}/base
-    ${RPK_VITRAL_BINARY_DIR}
-)
+# Layers: vitral-turboc (the base library of VITRAL's Turbo C++ port) <-
+# rpkBase/ (RenderPark's radiosity, raytracing and scene classes) <- the
+# RenderPark application. This port has no OpenGL viewer, so there is no
+# rpkOpenGL1/.
+#
+# VITRAL is not copied into this repository: its library is built from the
+# checkout of VITRAL given by VITRAL_HOME (by default ~/VITRAL/vitral), cloned
+# from GitHub when it is missing (cmake/Vitral.cmake). The targets of this
+# project link it as vitral-turboc.
+list(APPEND CMAKE_MODULE_PATH "${RPK_ROOT_DIR}/cmake")
+include(Vitral)
+vitral_checkout(turboc)
+vitral_add_turboc_base(${RPK_VITRAL_BINARY_DIR})
+add_library(vitral-turboc ALIAS vitral_base)
 
 add_subdirectory(
     ${RPK_ROOT_DIR}/rpkBase
@@ -56,7 +62,8 @@ if(Python3_Interpreter_FOUND)
         set(RPK_CLASS_AUDIT_RAYTRACING off)
     endif()
     add_custom_target(classAudit ALL
-        COMMAND ${Python3_EXECUTABLE} ${RPK_ROOT_DIR}/scripts/classAudit.py --raytracing ${RPK_CLASS_AUDIT_RAYTRACING}
+        COMMAND ${CMAKE_COMMAND} -E env VITRAL_HOME=${VITRAL_HOME}
+                ${Python3_EXECUTABLE} ${RPK_ROOT_DIR}/scripts/classAudit.py --raytracing ${RPK_CLASS_AUDIT_RAYTRACING}
         COMMENT "Duplicate-class audit of the link closure"
         VERBATIM)
 else()

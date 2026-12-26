@@ -54,7 +54,7 @@ The C++, Java and TypeScript ports build over [VITRAL](https://github.com/OscarC
 copied into this repository. Each build takes it from the checkout given by the environment variable
 `VITRAL_HOME` (by default `~/VITRAL/vitral`; CMake also takes `-DVITRAL_HOME=<folder>` and Gradle
 `-PvitralHome=<folder>`). When that folder does not exist, the build clones VITRAL there with `git`, as a partial
-clone of the folders it needs (`cpp/base`, `java`, or `typescript/base`, `fs` and `webgl`), and adds the missing
+clone of the folders it needs (`cpp/base`, `java`, `turboc`, or `typescript/base`, `fs` and `webgl`), and adds the missing
 folders to a checkout it made that way later. There is no pinned version of VITRAL: a clean build (after
 `scripts/clean.sh`) brings the checkout to the latest commit of VITRAL's `main` with `git fetch` and a
 fast-forward merge. A checkout that is not on `main` (one left on a given commit on purpose), that has changes in
@@ -62,7 +62,8 @@ its tracked files or commits that are not in origin's `main` is used as it is, a
 fetch fails. `VITRAL_UPDATE=OFF` (CMake `-DVITRAL_UPDATE=OFF`, Gradle `-PvitralUpdate=false`) turns the update
 off; the build output names the VITRAL commit it uses. The TypeScript build
 (`typescript/scripts/compile.sh`) builds VITRAL's packages in the checkout and links `typescript/vitral` to its
-`typescript` folder. The Turbo C++ port (`turboc/`) keeps its own copy of VITRAL.
+`typescript` folder. The Turbo C++ port (`turboc/`) compiles VITRAL's
+`turboc/base` from the checkout into its own build folder, as 32-bit code.
 
 ## Build program
 

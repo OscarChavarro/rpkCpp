@@ -1,9 +1,11 @@
 #ifndef RPK_STOCHASTIC_RAYTRACING_TABLES_GLSL
 #define RPK_STOCHASTIC_RAYTRACING_TABLES_GLSL
 
-#include "renderPark/planarFaces.glsl"
+#include "renderPark/sceneTables.glsl"
 #include "renderPark/shadingTables.glsl"
-#include "renderPark/phongScattering.glsl"
+// The materials are in the shading tables
+#define PHONG_NUMBER(i) shadingNumbers[i]
+#include "material/phongScattering.glsl"
 
 // The tables of the stochastic raytracer of rpkBase on the device
 // (RpkVulkanStochasticRaytracingTables of cpp/rpkVulkan):
@@ -78,11 +80,7 @@ rvec3 pathShadingNormal(int face, real u, real v)
         return readNumbers3Shading(first + PATH_FACE_NORMAL);
     }
     precise rvec3 interpolated = vertexInterpolation(faceVertexCount(face), first + PATH_FACE_VERTEX_NORMAL, u, v);
-    precise real length = sqrt(interpolated.x * interpolated.x + interpolated.y * interpolated.y +
-        interpolated.z * interpolated.z);
-    real epsilon = shadingNumbers[PATH_EPSILON];
-    precise real factor = length < -epsilon || length > epsilon ? real(1.0) / length : real(1.0);
-    return rvec3(factor * interpolated.x, factor * interpolated.y, factor * interpolated.z);
+    return normalized3(interpolated, shadingNumbers[PATH_EPSILON]);
 }
 
 // PlanarFace::solveQuadraticUnitInterval: the root of A x^2 + B x + C in

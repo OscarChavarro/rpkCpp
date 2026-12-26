@@ -1,10 +1,9 @@
-#include <cmath>
-#include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/environment/geometry/elements/PatchRadiometry.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanPhongMaterialPacker.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
 #include "vsdk/toolkit/render/rpkVulkan/RpkVulkanPathTables.h"
 
@@ -13,30 +12,9 @@ RpkVulkanPathTables::RpkVulkanPathTables():
 {
 }
 
-void
-RpkVulkanPathTables::getNumberOfDivisions(const int samples, int *divisions1Ref, int *divisions2Ref) {
-    if ( samples <= 0 ) {
-        *divisions1Ref = 0;
-        *divisions2Ref = 0;
-        return;
-    }
-    *divisions1Ref = static_cast<int>(java::Math::ceil(java::Math::sqrt(static_cast<double>(samples))));
-    *divisions2Ref = samples / (*divisions1Ref);
-    while ( (*divisions1Ref) * (*divisions2Ref) != samples && (*divisions1Ref) > 1 ) {
-        (*divisions1Ref)--;
-        *divisions2Ref = samples / (*divisions1Ref);
-    }
-}
-
 double
 RpkVulkanPathTables::lightFlux(const Patch &light) {
     return PatchRadiometry::averageEmittance(&light, ScatteringComponent::DIFFUSE).average() * light.getArea();
-}
-
-/** The averageOf of PhongMaterial and PhongLobe */
-double
-RpkVulkanPathTables::averageOf(const ColorRgb &color) {
-    return (color.getR() + color.getG() + color.getB()) / 3.0;
 }
 
 void
@@ -44,13 +22,6 @@ RpkVulkanPathTables::addVector(const Vector3Dd &vector) {
     numbers.add(vector.x());
     numbers.add(vector.y());
     numbers.add(vector.z());
-}
-
-void
-RpkVulkanPathTables::addColor(const ColorRgb &color) {
-    numbers.add(color.getR());
-    numbers.add(color.getG());
-    numbers.add(color.getB());
 }
 
 /** The index of a material in the material list, or -1 without one */
@@ -66,39 +37,6 @@ RpkVulkanPathTables::materialIndex(const PhongMaterial *materialRef) {
     }
     materials.add(materialRef);
     return (int)materials.size() - 1;
-}
-
-/** A material in the order of PHONG_* of phongScattering.glsl */
-void
-RpkVulkanPathTables::addMaterial(const PhongMaterial &material) {
-    /// BORROW: lobes of `material`; valid in this function; never deleted here.
-    const PhongLobe *emissionRef = material.getEmission();
-    const PhongLobe *reflectionRef = material.getReflection();
-    numbers.add(material.hasEmission() ? 1.0 : 0.0);
-    // PhongMaterial::emissionEvaluate
-    const double toRadiance = 1.00 / static_cast<double>(M_PI);
-    if ( emissionRef != nullptr ) {
-        numbers.add(0.0 + toRadiance * emissionRef->getDiffuse().getR());
-        numbers.add(0.0 + toRadiance * emissionRef->getDiffuse().getG());
-        numbers.add(0.0 + toRadiance * emissionRef->getDiffuse().getB());
-    } else {
-        addColor(ColorRgb(0.0, 0.0, 0.0));
-    }
-    if ( reflectionRef == nullptr ) {
-        for ( int i = 0; i < PHONG_NUMBERS - 4; i++ ) {
-            numbers.add(0.0);
-        }
-        return;
-    }
-    numbers.add(1.0);
-    addColor(reflectionRef->getDiffuse());
-    numbers.add(averageOf(reflectionRef->getDiffuse()));
-    addColor(reflectionRef->getNonDiffuse());
-    numbers.add(averageOf(reflectionRef->getNonDiffuse()));
-    numbers.add(reflectionRef->getExponent());
-    // PhongMaterial::samplingProbabilities
-    numbers.add(averageOf(reflectionRef->integrated(
-        ScatteringComponent::reflectionComponents(ScatteringComponent::SCATTERING_ALL))));
 }
 
 /**
@@ -127,7 +65,7 @@ RpkVulkanPathTables::isSupportedScene(const Scene &scene, const char *methodName
     for ( int i = 0; i < scene.getNumberOfFaces(); i++ ) {
         /// BORROW: material of a face; valid in this function; never deleted here.
         const PhongMaterial *materialRef = scene.getFace(i)->getMaterial();
-        if ( materialRef != nullptr && (materialRef->getTransmission() != nullptr || materialRef->getTexture() != nullptr) ) {
+        if ( materialRef != nullptr && !VulkanPhongMaterialPacker::isSupported(*materialRef) ) {
             problem = java::String::format(
                 "%s on the device needs materials without transmission or texture", methodName);
             return false;
@@ -214,7 +152,7 @@ RpkVulkanPathTables::build(const Scene &scene, const int headerIntegers, const b
 
     integers.set(MATERIAL_NUMBERS, (int32_t)numbers.size());
     for ( int i = 0; i < materials.size(); i++ ) {
-        addMaterial(*materials.get(i));
+        VulkanPhongMaterialPacker::pack(*materials.get(i), numbers);
     }
 }
 

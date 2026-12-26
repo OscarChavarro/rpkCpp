@@ -1,7 +1,7 @@
 #ifndef RPK_STOCHASTIC_RADIANCE_GLSL
 #define RPK_STOCHASTIC_RADIANCE_GLSL
 
-#include "renderPark/planarFaces.glsl"
+#include "renderPark/sceneTables.glsl"
 #include "renderPark/shadingTables.glsl"
 
 // The radiance of a stochastic relaxation solution (stochastic Jacobi and

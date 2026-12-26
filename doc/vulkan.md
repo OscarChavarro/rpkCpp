@@ -54,9 +54,8 @@ tracers.
 cpp/rpkVulkan/                     library rpkVulkan, built only when VITRAL has
   CMakeLists.txt                   vulkan14 and the machine the Vulkan SDK
   src/main/vsdk/toolkit/render/rpkVulkan/
-    RpkVulkanDevice                session, shader files, precision and method
+    RpkVulkanDevice                VITRAL's VulkanComputeDevice and the scene of the last image
     RpkVulkanSceneTables           faces + hierarchy + camera as flat tables
-    RpkVulkanFaceAccelerationStructure  one box per face for the hardware (rtx)
     RpkVulkanRayMattingPass        one image of rayMatting.comp
     RpkVulkanRayMatter             RayTracer of ray matting on the device
     RpkVulkanRadianceTables        a solution as the shading tables of a shader
@@ -77,21 +76,12 @@ cpp/rpkVulkan/                     library rpkVulkan, built only when VITRAL has
 etc/vulkanShaders/renderPark/      compiled to SPIR-V at build time (no SPIR-V
                                    is kept); they include VITRAL's etc/vulkanShaders
   sceneTables.glsl                 layout of the tables
-  planarFaces.glsl                 PlanarFaceTable::faceHit
-  faceHierarchy.glsl               any hit and closest hit, with excluded faces
-  faceRayQueries.glsl              the same queries with the hardware (rtx)
-  cameraRays.glsl
-  rand48.glsl
   pixelFilters.glsl
-  galerkinBasis.glsl               written by cpp/rpkVulkan/scripts/galerkinBasis.py
   shadingTables.glsl               bindings, regular leaf, basis, Gouraud
   galerkinRadiance.glsl
   stochasticRadiance.glsl
   discontinuityRadiance.glsl
   photonRadiance.glsl
-  scatteringArithmetic.glsl        VITRAL's scatteringArithmetic, ideal directions
-  phongScattering.glsl             PhongMaterial: sample, density, evaluate, emission
-  splitMix64.glsl                  SplitMix64Sequence, StratifiedSampling2D
   stochasticRaytracingTables.glsl  the tables of the path tracers
   pathArithmetic.glsl              Vector3Dd arithmetic of the path tracers
   bidirectionalPathTracingTables.glsl
@@ -106,6 +96,11 @@ cpp/testsuite/ApplicationCases/RenderparkApplication/src/
   device/DeviceRaytracingAbsent.cpp   without it: --vulkan ends with an error
 ```
 
+The planar faces, their hierarchy and ray queries, the camera rays, the random
+sequences, the scattering of the Phong material and the Galerkin bases are
+modules of VITRAL (its `doc/vulkan.md`, *Modules for other integrators*), with
+their packers and tests.
+
 Each stage has four variants (`// variant:` lines, VITRAL's
 `cmake/vulkanShaders.cmake`): `<stage>.spv`, `.double.spv` (`DOUBLE_PRECISION`),
 `.rtx.spv` and `.rtx.double.spv` (`HARDWARE_RAYS`).
@@ -118,16 +113,22 @@ Each stage has four variants (`// variant:` lines, VITRAL's
 | D2 | `--vulkan` runs the pixel-based method on the device; `--vulkan-precision` picks the number type of the shaders, `--vulkan-method` how they find faces. |
 | D3 | No fallback to the CPU: what the device does not have ends with a message that names it. |
 | D4 | The image of the device goes through the same `ScreenBuffer` as the CPU one: same tone mapping, same writers, same file names. The device computes radiances (or matte values); the host adds them to the buffer. |
-| D5 | The face test is a GLSL copy of `PlanarFaceTable::rangeHit` and `PlanarFaceParametrization` with the same operations in the same order (`precise`, no contraction). It is local to rpk because rpk faces are not a VITRAL `Geometry`. |
+| D5 | The face test is a GLSL copy of `PlanarFaceTable::rangeHit` and `PlanarFaceParametrization` with the same operations in the same order (`precise`, no contraction). It is VITRAL's `geometry/planarFaces.glsl`, a module of `PlanarFaceTable` and not of a `Geometry`. |
 | D6 | The hierarchy of the device is a `BinnedSahHierarchy` over the padded face boxes of `SceneQuery::prepare`; the faces go to the device in its primitive order, so a leaf is a range of the face table. |
 | D7 | Random numbers that the CPU draws from one `erand48` sequence (ray matting) are drawn on the device from the same sequence: each pixel jumps ahead to its first draw. |
 | D8 | Gates compare with the golden images of the CPU (`cpp/etc/goldenImagesForTests`) or with the CPU image of the same options. Double precision aims at the CPU image; single precision is measured (AE, pixels over 1 %, PSNR). |
 | D9 | The radiance methods of ray casting share one shader, `rayCasting.comp`; the specialization constant `RADIANCE_METHOD` keeps only the code of one method in each pipeline. What the host keeps out of the hot loop (values at vertices, material albedos, the shape of a kd-tree) is computed on the host with the C++ of rpkBase and VITRAL and uploaded. |
 | D10 | Stochastic raytracing computes each pixel as the parallel final pass of the CPU does (`StochasticRaytracer::traceRandomWalkInParallel`): the counter-based `SplitMix64Sequence` of the pixel, 64 bit words as `uvec2`. Against a serial CPU image (one `drand48` stream) it agrees in distribution only. |
 | D11 | Bidirectional path tracing draws from the `SplitMix64Sequence` of each pixel and is compared by the means of the images and the convergence of their difference with the samples. The contributions of the paths with one eye node land on any pixel: without atomic floating point in VITRAL's session, each sample writes them to a splat table of a band of rows and the host adds them in pixel and sample order, so the image is deterministic. |
-| D12 | `--vulkan-method rtx` keeps the compute shaders and replaces `faceHierarchy.glsl` with `faceRayQueries.glsl` (`GL_EXT_ray_query`): the acceleration structure holds one box per face (the padded box of `SceneQuery`, grown by 1e-5 of the size of the scene because the hardware walks a single precision copy of the ray), and each box it proposes is tested with `faceHit` in the precision of the shader. The faces are not given to the hardware as triangles: a quadrilateral split in two and the hit rule of the hardware would change the hits, and the parameters of the hit. So `rtx` also has a double precision variant, and gives the images of `gpu-compute`. On a tie at the same distance the face later in the table wins (the hierarchy takes the one it visits last); the images of the cases below show no such difference. VITRAL got `VulkanSession::isRayQueryEnabled` and a `VulkanComputePipeline::cmdBind` with an acceleration structure. |
+| D12 | `--vulkan-method rtx` keeps the compute shaders and replaces VITRAL's `planarFaceHierarchy.glsl` with `planarFaceRayQueries.glsl` (`GL_EXT_ray_query`): the acceleration structure holds one box per face (the padded box of `SceneQuery`, grown by 1e-5 of the size of the scene because the hardware walks a single precision copy of the ray), and each box it proposes is tested with `faceHit` in the precision of the shader. The faces are not given to the hardware as triangles: a quadrilateral split in two and the hit rule of the hardware would change the hits, and the parameters of the hit. So `rtx` also has a double precision variant, and gives the images of `gpu-compute`. On a tie at the same distance the face later in the table wins (the hierarchy takes the one it visits last); the images of the cases below show no such difference. VITRAL got `VulkanSession::isRayQueryEnabled` and a `VulkanComputePipeline::cmdBind` with an acceleration structure. |
 
 ## Verification
+
+`cpp/scripts/testVulkan.py` is the gate: 11 cases in the two precisions and
+with the two methods, against the CPU, within the limits of
+`cpp/scripts/vulkanLimits.txt` (metrics of VITRAL's
+`scripts/imageSimilarity.py`). Before a change that must not alter any image,
+`--capture`; after it, `--frozen`.
 
 The C++ corpus (`cpp/scripts/runAllParallel.sh`) does not run `--vulkan`.
 The cases of `floor_gloss.mgf` (cameras and options of `cpp/scripts/1x_*.sh`)
@@ -167,8 +168,11 @@ and of the cube and the corridor were compared as follows (2026-12-25 to
 - The image of the device is the same in every run.
 
 The tables of the solution are filled by the C++ of rpkBase and VITRAL, which
-got read getters for it; `cpp/rpkVulkan/scripts/galerkinBasis.py --check`
-fails when the GLSL bases drift from VITRAL's.
+got read getters for it.
+
+The compiled shaders are kept in `$XDG_CACHE_HOME/rpkCpp` (`~/.cache/rpkCpp`
+by default), so the seconds of the driver are paid once; the folder can be
+deleted at any time.
 
 ## Performance
 

@@ -1,4 +1,5 @@
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.h"
 #include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/render/rpkVulkan/RpkVulkanBidirectionalPathTracingTables.h"
 
@@ -78,7 +79,7 @@ RpkVulkanBidirectionalPathTracingTables::build(const Scene &scene, const Bidirec
     int divisions1;
     int divisions2;
     tables.setHeaderInteger(0, config.samplesPerPixel);
-    RpkVulkanPathTables::getNumberOfDivisions(config.samplesPerPixel, &divisions1, &divisions2);
+    StratifiedSampling2D::getNumberOfDivisions(config.samplesPerPixel, &divisions1, &divisions2);
     tables.setHeaderInteger(1, divisions1);
     tables.setHeaderInteger(2, divisions2);
     tables.setHeaderInteger(7, config.minimumPathDepth);

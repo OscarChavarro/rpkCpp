@@ -39,6 +39,8 @@ cmake*
 !**/CMakeLists.txt
 !/cpp/cmake/
 !/cpp/cmake/Vitral.cmake
+!/turboc/cmake/
+!/turboc/cmake/Vitral.cmake
 
 # IntelliJ/Clion
 .idea

@@ -1,9 +1,9 @@
 #ifndef RPK_PHOTON_RADIANCE_GLSL
 #define RPK_PHOTON_RADIANCE_GLSL
 
-#include "renderPark/planarFaces.glsl"
+#include "renderPark/sceneTables.glsl"
 #include "renderPark/shadingTables.glsl"
-#include "renderPark/scatteringArithmetic.glsl"
+#include "material/scatteringArithmetic.glsl"
 
 // The radiance of a photon map solution at a point of a face: the global
 // radiance of PhotonMapRadianceMethod::getRadiance of rpkBase
@@ -357,7 +357,7 @@ int photonEstimateQuery(rvec3 point, int wanted, real radius)
 // The glossy term of a lobe around an ideal direction: cos^Ns (Ns + 2) / 2 pi
 rvec3 lobeGlossyTerm(int lobe, rvec3 ideal, rvec3 outgoing)
 {
-    precise real cosAlpha = scatteringDot(ideal, outgoing);
+    precise real cosAlpha = dot3(ideal, outgoing);
     if ( cosAlpha <= real(0.0) ) {
         return rvec3(real(0.0));
     }
@@ -371,7 +371,7 @@ rvec3 lobeGlossyTerm(int lobe, rvec3 ideal, rvec3 outgoing)
 rvec3 lobeReflection(int lobe, rvec3 incoming, rvec3 outgoing, rvec3 normal)
 {
     precise rvec3 value = rvec3(real(0.0));
-    if ( scatteringDot(outgoing, normal) < real(0.0) ) {
+    if ( dot3(outgoing, normal) < real(0.0) ) {
         return value;
     }
     if ( shadingNumbers[lobe + LOBE_DIFFUSE_AVERAGE] > real(0.0) ) {
@@ -387,7 +387,7 @@ rvec3 lobeReflection(int lobe, rvec3 incoming, rvec3 outgoing, rvec3 normal)
 rvec3 lobeTransmission(int lobe, real inIndex, real outIndex, rvec3 incoming, rvec3 outgoing, rvec3 normal)
 {
     precise rvec3 value = rvec3(real(0.0));
-    if ( shadingNumbers[lobe + LOBE_DIFFUSE_AVERAGE] > real(0.0) && scatteringDot(normal, outgoing) < real(0.0) ) {
+    if ( shadingNumbers[lobe + LOBE_DIFFUSE_AVERAGE] > real(0.0) && dot3(normal, outgoing) < real(0.0) ) {
         value += ONE_OVER_PI * readNumbers3Shading(lobe + LOBE_DIFFUSE);
     }
     if ( shadingNumbers[lobe + LOBE_SPECULAR] == real(0.0) && shadingNumbers[lobe + LOBE_NON_DIFFUSE_AVERAGE] > real(0.0) ) {
@@ -437,11 +437,7 @@ rvec3 photonRadianceAt(int face, real u, real v, rvec3 outDirection)
         real pointV = real(0.0);
         faceParameters(face, point, pointU, pointV);
         precise rvec3 interpolated = vertexInterpolation(vertices, faceNumbers + 12, pointU, pointV);
-        precise real length = sqrt(interpolated.x * interpolated.x + interpolated.y * interpolated.y +
-            interpolated.z * interpolated.z);
-        real epsilon = numbers[CAMERA_EPSILON];
-        precise real factor = length < -epsilon || length > epsilon ? real(1.0) / length : real(1.0);
-        normal = rvec3(factor * interpolated.x, factor * interpolated.y, factor * interpolated.z);
+        normal = normalized3(interpolated, numbers[CAMERA_EPSILON]);
     }
     real epsilon = numbers[CAMERA_EPSILON];
 

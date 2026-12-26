@@ -3,6 +3,26 @@
 This is a legacy C++ port aimed to build on Borland Turbo C 3.0 so
 project can build for DOS.
 
+## VITRAL and building
+
+VITRAL is not copied into this repository: the CMake build
+(`scripts/compile.sh`) compiles the base library of the Turbo C++ port
+(`turboc/base`) of a checkout of [VITRAL](https://github.com/OscarChavarro/vitral),
+`VITRAL_HOME` (`-DVITRAL_HOME=<folder>` or the environment variable; by default
+`~/VITRAL/vitral`), with its own `CMakeLists.txt`:
+
+- When that folder does not exist, it is cloned from GitHub (a partial clone,
+  only with `turboc/`). A clean build brings the checkout to the latest `main`,
+  unless it has local changes or commits, or is on another branch;
+  `-DVITRAL_UPDATE=OFF` leaves it as it is (`cmake/Vitral.cmake`).
+- The library is compiled into `build/vitral/` of this port, and nothing is
+  written in the checkout. This port does not link the library that VITRAL
+  builds for itself, which is a 64-bit one: here the programs are 32-bit by
+  default (`-DFORCE_32BIT_UNIX_APPLE=OFF` for 64-bit ones).
+- The `Makefile`, for systems without CMake, compiles the same sources from
+  `VITRAL_HOME` (`make VITRAL_HOME=<folder>`); there the checkout is cloned by
+  hand.
+
 ## File Renaming Workflow (Long Names vs 8.3)
 
 Development in this repository is done with long, descriptive file names.
@@ -12,24 +32,27 @@ run with those long names.
 For DOS/Turbo C builds, 8.3 names are required for every file and every
 folder (DOS cannot use the source tree directly: its folder depth and long
 names exceed the limits of the DOS file system and tools). The tools are
-adapted from VITRAL's Turbo C++ port (`turboc/scripts` of a VITRAL checkout):
+adapted from VITRAL's Turbo C++ port (`turboc/scripts` of a VITRAL checkout).
+They map this port only: the VITRAL library is mapped by VITRAL's own tools, in
+its own folder, and its table gives here the names of the headers of VITRAL
+that this port includes. They find the checkout in `--vitral`, `$VITRAL_HOME`
+or `~/VITRAL/vitral`:
 
 - `mappings.csv`: one row per file of the DOS payload, from its long path
   (`old_path`) to its full 8.3 path (`new_path_8_3`: every folder and the file
-  name, in upper case). The rows of `base/` (the VITRAL subset,
-  `scripts/vitralSubset.txt`) are exactly VITRAL's rows of
-  `turboc/scripts/mappings_83.csv`, so `base/` and its includes map as in
-  VITRAL. The folders of `rpkBase/src/main` take the names of the same
-  folders of `base/src/main` (`vsdk/toolkit` is `V/T`). The `../etc` rows map
-  the scenes, which `java/io/File::toPlatformName` finds on DOS through the
-  generated `NAMES83.H`.
+  name, in upper case). The folders of `rpkBase/src/main` take the names of the
+  same folders of VITRAL's `base/src/main` (`vsdk/toolkit` is `V/T`). The
+  `../etc` rows map the scenes, which VITRAL's `java/io/File::toPlatformName`
+  finds on DOS through the generated `NAMES83.H`.
 - `scripts/map_to_83.py`: renames in place from long names to 8.3 names
   (phases: class names over 32 characters, from VITRAL's
-  `class_renames_32.csv`; `#include` directives, including the ones of
-  `rpkBase/` and `testsuite/` that name headers of `base/`; CRLF line ends of
+  `class_renames_32.csv`; `#include` directives, including the ones that name
+  headers of VITRAL (`turboc/scripts/mappings_83.csv` there); CRLF line ends of
   the sources; files; folders; and the generated
-  `base/src/main/java/io/NAMES83.H`). Everything is planned and checked
-  before the first change.
+  `rpkBase/src/main/java/io/NAMES83.H`). Everything is planned and checked
+  before the first change. The DOS build of the VITRAL library for this port
+  needs `rpkBase/src/main` before VITRAL's own folder in its include path, so
+  that `File` takes the names of the scenes of this port.
 - `scripts/map_from_83.py`: restores the long names; on a tree mapped by
   `map_to_83.py` and not changed since, the result is byte for byte the tree
   before the mapping.
@@ -37,19 +60,19 @@ adapted from VITRAL's Turbo C++ port (`turboc/scripts` of a VITRAL checkout):
   port that git tracks (and the new ones it does not ignore) and of `../etc`:
   files without a row, rows of removed files, names that are not 8.3,
   collisions in any case, object name collisions among the sources linked into
-  one program (`base/src/main` and `rpkBase/src/main`, and each program of
-  `testsuite/` with them), folders over the DOS limit of 63 characters under
-  `C:\RPKCPP\TURBOC`, and rows of `base/` that differ from VITRAL's. With
-  `--add` it appends a proposed row for each missing file; check the names it
+  one program (`rpkBase/src/main`, and each program of `testsuite/` with it),
+  and folders over the DOS limit of 63 characters under `C:\RPKCPP\TURBOC`.
+  With `--add` it appends a proposed row for each missing file; check the names it
   makes.
 - `scripts/validateDos83.py <mapped turboc>`: checks a mapped tree: 8.3 names,
   collisions, the DOS path limit, exactly the files of the table plus
   `NAMES83.H`, and that every quoted `#include` resolves (in any case, as on
-  DOS) from the folder of the includer or the include folders of the build.
+  DOS) from the folder of the includer or the include folders of the build, or
+  names a header of VITRAL.
 
 Host only files have no rows and keep their long names when mapped:
 `scripts/` (shell and Python host scripts; the mapping tools among them, so
-`scripts/map_from_83.py` is there to undo a mapping), `mappings.csv` itself,
+`scripts/map_from_83.py` is there to undo a mapping), `cmake/`, `mappings.csv` itself,
 and the build and output folders. `map_to_83.py` does not make VITRAL's DOS
 build files (`BASE.MAK`, `BASE.BAT`, ...): this port has no DOS build batches
 yet.
@@ -75,7 +98,7 @@ python3 scripts/checkMappings83.py
 python3 scripts/map_to_83.py --dry-run
 
 # Apply 8.3 renaming for DOS build (class renames from a VITRAL checkout:
-# --vitral, else $VITRAL_CHECKOUT, else ~/VITRAL/vitral; needs clang)
+# --vitral, else $VITRAL_HOME, else ~/VITRAL/vitral; needs clang)
 python3 scripts/map_to_83.py --vitral ~/VITRAL/vitral
 python3 scripts/validateDos83.py .
 
@@ -119,7 +142,7 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
    - RenderPark classes whose names collide with VITRAL's without namespaces carry
      the cpp port's names: `RpkGeometry`, `RpkRayHit` and `RpkVertex`
 13. Spatial index support code of the cpp port in the C++98 subset
-   - It is VITRAL's turboc port's (`base/`): `SpatialQueryMode` is a plain enum nested
+   - It is VITRAL's turboc port's: `SpatialQueryMode` is a plain enum nested
      in a class (`SpatialQueryMode::ANY_HIT`, of type `SpatialQueryMode::Value`), and
      `GridSpatialIndex::queryWith` is `query` (no member templates)
    - `SceneQuery` is the adapter to VITRAL's `PreparedScene` and `SceneRayQuery`, as in
@@ -376,9 +399,8 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      `RayMattingOptions`, `StochasticRaytracingOptions`,
      `BidirectionalPathTracingOptions`, put together by `RpkCommandLine`;
      `RpkApplication::applyOptions` hands their values to the states
-   - The framework comes from VITRAL's turboc port with the shared subset
-     (`scripts/vitralSubset.txt`); its window system options
-     (`gui/WindowSystemOptions`) are not taken: this port has no window
+   - The framework is the one of VITRAL's turboc port; its window system options
+     (`gui/WindowSystemOptions`) are not used: this port has no window
    - Unlike the cpp port: no `--threads` and no `parallel-jacobi` (item 15), no
      `--visual-debugger` and no window options (`-display`, `-geometry`, `-title`,
      `-iconic`: no OpenGL viewer); they are unknown options (exit status 2).
@@ -390,8 +412,8 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      shooting strategies and the `clustering`, `configuration`, `formFactors`,
      `hierarchicalModel`, `linking`, `refinement` and `shaftCulling` packages)
      moved from `rpkBase` `galerkin/` into VITRAL's turboc port
-     (`render/globalIllumination/galerkin`) and comes with the shared subset
-     (`scripts/vitralSubset.txt`), with `PlanarFace`, which its face table holds
+     (`render/globalIllumination/galerkin`), with `PlanarFace`, which its face
+     table holds
    - `rpkBase` `galerkin/` keeps the cpp port's adapters: `GalerkinRadianceMethod`
      drives a `GalerkinSolver` of its own (no static state; `getSolver()`, as
      `Batch` and `RpkApplication` use it), `GalerkinSceneTables` turns the scene
@@ -432,9 +454,8 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
     `rpkBase` `galerkin/DiscontinuityMeshingRadianceMethod`, with the
     `--discontinuity-meshing-*` options of `app/options/DiscontinuityMeshingOptions`
     (the cpp names and defaults, VITRAL's command line framework). The solver
-    and the Weiler-Atherton clipper and polygon triangulators it needs come
-    with the shared subset (`scripts/vitralSubset.txt`); VITRAL's turboc
-    README ("Galerkin radiosity") lists its deviations
+    and the Weiler-Atherton clipper and polygon triangulators it needs are
+    VITRAL's; VITRAL's turboc README ("Galerkin radiosity") lists its deviations
    - Serial (item 15): the solver's worker pool runs its single worker in the
      calling thread, so the local pass needs no lock and the iteration of the
      local meshes is a plain field; there is no `--threads`, so
@@ -473,28 +494,16 @@ source trees into one program) stacks three targets:
 
 | Folder | Target | Contents |
 | --- | --- | --- |
-| `base/` | `libvitral-turboc.so` | Only the VITRAL files RenderPark takes, byte-identical to `turboc/base/src/main` of a VITRAL checkout (list in `scripts/vitralSubset.txt`) |
+| `turboc/base` of the VITRAL checkout | `libvitral_base.so` (target `vitral-turboc`) | VITRAL, built from the checkout given by `VITRAL_HOME` (see "VITRAL and building") |
 | `rpkBase/` | `librpkBase-turboc.so` | RenderPark's own classes: Galerkin, stochastic relaxation and random walk radiosity, raytracers and raycasters, scene model, the MGF scene builder `MgfRpkSceneBuilder` (the reader is VITRAL's, item 17), support classes (the tone mapping operators are VITRAL's, item 25) |
 | `testsuite/ApplicationCases/RenderparkApplication/` | `rpk` | The program: command line, options and the rendering driver |
 
-`rpkBase` keeps the `vsdk/toolkit/...` include paths its files had inside `base/`.
+The include paths of `rpkBase` start with `vsdk/toolkit/...`, as VITRAL's.
 This port has no OpenGL viewer, so there is no `rpkOpenGL1/` (the cpp port's third
 library).
 
-## VITRAL turboc shared subset
-
-`base/src/main` holds exactly the files listed in `scripts/vitralSubset.txt`
-(pin in that list), byte-identical to VITRAL's own turboc port
-(`turboc/base/src/main` of a VITRAL checkout):
-`scripts/vitralSubset.sh --check <VITRAL checkout>` compares them byte for byte
-and fails on any file of `base/src/main` that is not in the list, and `--refresh`
-copies them. A VITRAL file changes in VITRAL first and comes in with `--refresh`.
-The spatial index files (`environment/geometry/spatialIndex`) and
-`io/wrapper/FileUncompressWrapper.cpp`, which this port used to keep as its own
-translations, now come from VITRAL's turboc port like the rest.
-`scripts/vitralClosure.py <VITRAL checkout> [seeds]` lists the closure of VITRAL
-headers a slice needs and the class names it would collide with (in `base/` or
-`rpkBase/`), and `scripts/classAudit.py` (build target `classAudit`, known debt in
+A change that this port needs in a VITRAL file is made in VITRAL.
+`scripts/classAudit.py` (build target `classAudit`, known debt in
 `scripts/classAudit.allow`) fails the build on a class or include guard name
 defined twice in the link closure.
 

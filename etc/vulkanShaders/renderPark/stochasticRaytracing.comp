@@ -18,11 +18,10 @@
 // radiances of a path are summed from its last node back to the eye, in the
 // order of the recursion of the CPU.
 
-#include "renderPark/faceHierarchy.glsl"
-#include "renderPark/cameraRays.glsl"
-#include "renderPark/splitMix64.glsl"
+#include "renderPark/sceneTables.glsl"
+#include "geometry/planarFaceHierarchy.glsl"
+#include "numericalAnalysis/splitMix64.glsl"
 #include "renderPark/stochasticRaytracingTables.glsl"
-#include "renderPark/phongScattering.glsl"
 #include "renderPark/pathArithmetic.glsl"
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;

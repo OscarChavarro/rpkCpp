@@ -912,7 +912,7 @@ done so before. Returns the list of created sub-elements
         break;
       }
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "stochasticRadiosityElementColor", JavaString.format("Do not know what to display (StochasticRelaxation::activeState().show = %d)", StochasticRelaxation.activeState().show).toString());
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "stochasticRadiosityElementColor", JavaString.format("Do not know what to display (StochasticRelaxation::activeState().show = %d)", StochasticRelaxation.activeState().show as WhatToShow).toString());
         break;
     }
 
@@ -991,7 +991,7 @@ Same as above but for importance
         break;
       }
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "vertexColor", JavaString.format("Do not know what to display (StochasticRelaxation::activeState().show = %d)", StochasticRelaxation.activeState().show).toString());
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "vertexColor", JavaString.format("Do not know what to display (StochasticRelaxation::activeState().show = %d)", StochasticRelaxation.activeState().show as WhatToShow).toString());
         break;
     }
 

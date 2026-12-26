@@ -1,0 +1,28 @@
+# Limits of testVulkan.py, in the format of VITRAL's scripts/imageSimilarity.py:
+# case/precision. In double precision the device gives the image of the CPU
+# where it draws the same random numbers. In single precision isolated pixels
+# differ (silhouettes, shadow boundaries, thin triangles of discontinuity
+# meshing), with a PSNR of 61 or more. Methods with other random numbers only agree in their means.
+
+10/double ae<=0
+10/single over1<=0.05 psnr>=60
+11/double ae<=0
+11/single over1<=0.05 psnr>=60
+13/double ae<=0
+13/single over1<=0.05 psnr>=60
+cubeGalerkin/double ae<=0
+cubeGalerkin/single over1<=0.05 psnr>=60
+cubeJacobi/double ae<=0
+cubeJacobi/single over1<=0.05 psnr>=60
+cubeRandomWalk/double ae<=0
+cubeRandomWalk/single over1<=0.05 psnr>=60
+cubeMeshing/double ae<=0
+cubeMeshing/single over1<=0.05 psnr>=60
+cubePhotonMap/double ae<=0
+cubePhotonMap/single over1<=0.05 psnr>=60
+12/double means<=1.0  # one sample per pixel: the noise of the mean
+12/single means<=1.0  # one sample per pixel: the noise of the mean
+14/double means<=0.5  # other random numbers than the serial CPU
+14/single means<=0.5  # other random numbers than the serial CPU
+17/double means<=0.5  # other random numbers than the serial CPU
+17/single means<=0.5  # other random numbers than the serial CPU

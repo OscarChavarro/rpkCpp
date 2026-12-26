@@ -1,7 +1,7 @@
 #ifndef RPK_GALERKIN_RADIANCE_GLSL
 #define RPK_GALERKIN_RADIANCE_GLSL
 
-#include "renderPark/planarFaces.glsl"
+#include "renderPark/sceneTables.glsl"
 #include "renderPark/shadingTables.glsl"
 
 // The radiance of a Galerkin solution at a point of a face: VITRAL's
