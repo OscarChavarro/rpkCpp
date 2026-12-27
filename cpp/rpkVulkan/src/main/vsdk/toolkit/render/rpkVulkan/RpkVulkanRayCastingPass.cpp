@@ -1,3 +1,5 @@
+#include <cstring>
+
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanSceneBuffers.h"
@@ -61,18 +63,18 @@ RpkVulkanRayCastingPass::compute(
     const int height,
     const RpkVulkanRadianceTables &radianceTables,
     const bool backfaceCulling,
-    const bool smoothShading)
+    const bool smoothShading,
+    const double nearPlaneDistance)
 {
     tracingTime = RayTracingTime();
     radiances.clear();
     if ( width <= 0 || height <= 0 ) {
         return true;
     }
-    const java::ArrayList<uint32_t> noWords;
-    VkCommandBuffer cmd = device.getSession().getCommandPool().createCommandBuffer();
-    shadingBuffers.upload(
-        cmd, radianceTables.getNumbers(), radianceTables.getIntegers(), noWords, device.isDoublePrecision());
-    device.getSession().submitAndWait(cmd);
+    if ( !device.uploadTables(shadingBuffers, radianceTables.getNumbers(), radianceTables.getIntegers(),
+            radianceTables.getDeviceNumbers()) ) {
+        return false;
+    }
     // RADIANCE_METHOD of rayCasting.comp
     java::ArrayList<uint32_t> specialization;
     specialization.add((uint32_t)radianceTables.getRadianceMethod());
@@ -98,13 +100,15 @@ RpkVulkanRayCastingPass::compute(
     constants[IMAGE_SIZE_Y] = height;
     constants[ACCEPT_BACK] = backfaceCulling ? 0 : 1;
     constants[SMOOTH_SHADING] = smoothShading ? 1 : 0;
+    const float nearDistance = static_cast<float>(nearPlaneDistance);
+    memcpy(&constants[NEAR_PLANE_DISTANCE], &nearDistance, sizeof(nearDistance));
     tracingTime.begin();
     VulkanRowSubmitter::computeRows(device.getSession(), *this, 0, height);
     tracingTime.end();
 
     const void *valuesRef = radianceBuffer.map();
     if ( valuesRef == nullptr ) {
-        Logger::reportMessage("RpkVulkanRayCastingPass", Logger::ERROR, "", "--vulkan: the image cannot be read from the device");
+        Logger::reportMessage("RpkVulkanRayCastingPass", Logger::ERROR, "", "--gpu: the image cannot be read from the device");
         return false;
     }
     const long int missing = device.isDoublePrecision()
@@ -113,7 +117,7 @@ RpkVulkanRayCastingPass::compute(
     radianceBuffer.unmap();
     if ( missing > 0 ) {
         Logger::reportMessage("RpkVulkanRayCastingPass", Logger::ERROR, "",
-            java::String::format("--vulkan: the device did not compute %ld pixels", missing));
+            java::String::format("--gpu: the device did not compute %ld pixels", missing));
         return false;
     }
     return true;

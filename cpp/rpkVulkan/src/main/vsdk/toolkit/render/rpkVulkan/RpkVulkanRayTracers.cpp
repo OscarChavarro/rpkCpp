@@ -10,8 +10,7 @@
 RayTracer *
 RpkVulkanRayTracers::create(
     const char *rayTracerName,
-    const bool isDoublePrecision,
-    const bool isHardwareRays,
+    RpkVulkanDevice *device,
     const RadianceMethod *radianceMethod,
     RayMatterState &rayMatterState,
     StochasticRayTracingState &stochasticRayTracingState,
@@ -24,18 +23,13 @@ RpkVulkanRayTracers::create(
     const bool bidirectionalPathTracing = strcmp(rayTracerName, "BidirectionalPathTracing") == 0;
     if ( !rayMatting && !rayCasting && !stochasticRaytracing && !bidirectionalPathTracing ) {
         Logger::reportMessage("RpkVulkanRayTracers", Logger::ERROR, "",
-            java::String::format("--vulkan: the raytracing method %s does not run on the device yet", rayTracerName));
+            java::String::format("--gpu: the raytracing method %s does not run on the device yet", rayTracerName));
         return nullptr;
     }
     if ( rayCasting && !RpkVulkanRayCaster::isSupported(radianceMethod) ) {
         Logger::reportMessage("RpkVulkanRayTracers", Logger::ERROR, "",
-            java::String::format("--vulkan: ray casting on the device does not have the radiance method %s",
+            java::String::format("--gpu: ray casting on the device does not have the radiance method %s",
                 radianceMethod != nullptr ? radianceMethod->getRadianceMethodName() : "none"));
-        return nullptr;
-    }
-    RpkVulkanDevice *device = new RpkVulkanDevice();
-    if ( !device->open(isDoublePrecision, isHardwareRays) ) {
-        delete device;
         return nullptr;
     }
     if ( rayCasting ) {

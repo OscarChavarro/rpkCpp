@@ -4,6 +4,7 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/render/rpkVulkan/RpkVulkanRadianceTables.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/GalerkinSolver.h"
+#include "vsdk/toolkit/render/vulkan14/galerkin/VulkanLightTransport.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElement.h"
 #include "vsdk/toolkit/scene/Scene.h"
 
@@ -26,6 +27,9 @@ class RpkVulkanGalerkinTables final : public RpkVulkanRadianceTables {
     java::ArrayList<double> numbers;
     java::ArrayList<int32_t> integers;
     int numberOfElements;
+    long int firstDeviceNumber;
+    int deviceStride; // Of the radiance of an element of the device; 0 when the host has it
+    long int deviceNumbers;
 
     void addElementsBelow(int record, const GalerkinElement *elementRef);
 
@@ -35,8 +39,12 @@ class RpkVulkanGalerkinTables final : public RpkVulkanRadianceTables {
     /**
     @param scene the scene of the face table (RpkVulkanSceneTables)
     @param solver its Galerkin solution
+    @param transportRef the device that has its radiance, or null when it is in
+    the elements of the solver
     */
-    void build(const Scene &scene, const GalerkinSolver &solver);
+    /// BORROW: `transportRef`: valid during the call; never deleted here
+    void build(const Scene &scene, const GalerkinSolver &solver, const VulkanLightTransport *transportRef);
+    long int getDeviceNumbers() const final;
     int getRadianceMethod() const final;
     const java::ArrayList<double> &getNumbers() const final;
     const java::ArrayList<int32_t> &getIntegers() const final;

@@ -41,6 +41,12 @@ class GalerkinOptions : public CommandLineOptionGroup {
     Writes the options given into the state
     */
     void applyTo(GalerkinState &state) const;
+
+    /**
+    @return the option that the GPU does not have, such as
+    "--galerkin-shaft-culling always", or empty
+    */
+    java::String checkGpu() const;
 };
 
 #endif

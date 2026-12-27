@@ -188,6 +188,11 @@ not a global limit. Affinity needs `taskset` and `flock`; omit `--cpu-groups`
 to leave affinity unchanged. The actual CPU numbers depend on the machine.
 Positional image or script names after the options select corpus entries.
 
+In the C++ port, `scripts/runAllGpuVulkan.sh` runs the same scenes with their
+images computed on a Vulkan 1.4 GPU (`doc/vulkan.md`), into `cpp/output/gpu`.
+The Galerkin solutions that iterate with Jacobi are computed on the GPU too. It
+uses single precision; `--gpu-precision double` computes as the CPU.
+
 To check a change, run the test corpus and then the image gate (ImageMagick `compare`):
 
 ```bash

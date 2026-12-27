@@ -76,7 +76,7 @@ RpkVulkanRayMattingPass::compute(
 
     const uint32_t *values = static_cast<const uint32_t *>(hitBuffer.map());
     if ( values == nullptr ) {
-        Logger::reportMessage("RpkVulkanRayMattingPass", Logger::ERROR, "", "--vulkan: the image cannot be read from the device");
+        Logger::reportMessage("RpkVulkanRayMattingPass", Logger::ERROR, "", "--gpu: the image cannot be read from the device");
         return false;
     }
     long int missing = 0;
@@ -88,7 +88,7 @@ RpkVulkanRayMattingPass::compute(
     hitBuffer.unmap();
     if ( missing > 0 ) {
         Logger::reportMessage("RpkVulkanRayMattingPass", Logger::ERROR, "",
-            java::String::format("--vulkan: the device did not compute %ld pixels", missing));
+            java::String::format("--gpu: the device did not compute %ld pixels", missing));
         return false;
     }
     return true;

@@ -26,3 +26,15 @@ cubePhotonMap/single over1<=0.05 psnr>=60
 14/single means<=0.5  # other random numbers than the serial CPU
 17/double means<=0.5  # other random numbers than the serial CPU
 17/single means<=0.5  # other random numbers than the serial CPU
+# The links of the solve on the device: single precision changes a few
+# links, and with them the shade of the elements around
+11solve/double ae<=0
+11solve/single over1<=0.05 psnr>=60
+cubeSolve/double ae<=0
+cubeSolve/single over1<=0.05 psnr>=60
+officeSolve/double ae<=0
+officeSolve/single over1<=0.05 psnr>=60
+cubeSolveRead/double ae<=0
+cubeSolveRead/single over1<=0.05 psnr>=60
+cubeSolveKept/double ae<=0
+cubeSolveKept/single over1<=0.05 psnr>=60

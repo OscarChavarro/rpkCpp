@@ -54,7 +54,8 @@ target_link_libraries(rpkVulkan
 
 set_source_files_properties(
     ${CMAKE_CURRENT_SOURCE_DIR}/src/main/vsdk/toolkit/render/rpkVulkan/RpkVulkanDevice.cpp
-    PROPERTIES COMPILE_DEFINITIONS "RPK_VULKAN_SHADERS=\"${RPK_VULKAN_SHADERS}\"")
+    PROPERTIES COMPILE_DEFINITIONS
+        "RPK_VULKAN_SHADERS=\"${RPK_VULKAN_SHADERS}\";VITRAL_VULKAN_SHADERS=\"${VITRAL_HOME}/cpp/vulkan14/build/etc/spir-v\"")
 
 set_target_properties(rpkVulkan PROPERTIES
     OUTPUT_NAME rpkVulkan

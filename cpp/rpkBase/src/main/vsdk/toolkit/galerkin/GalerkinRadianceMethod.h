@@ -54,6 +54,7 @@ class GalerkinRadianceMethod final : public RadianceMethod {
     // The color of a face (and of its vertices) for the viewer, from the
     // radiance of the solution
     void recomputePatchColor(const Scene *scene, int patch) const;
+    void updateColors(const Scene *scene);
 
     static java::String formatToString(const char *format, va_list arguments);
     static void appendStatsText(char *buffer, int *offset, const char *format, ...);
@@ -74,6 +75,7 @@ class GalerkinRadianceMethod final : public RadianceMethod {
     RpkElement *createPatchData(Patch *patch) final;
     void destroyPatchData(Patch *patch) final;
     char *getStats() const final;
+    void readSolution(const Scene *scene, const char *consumer) final;
     const RadianceHierarchyView *getHierarchyView() const final;
 };
 

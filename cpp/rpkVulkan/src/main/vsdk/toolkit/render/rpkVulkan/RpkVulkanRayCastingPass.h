@@ -28,7 +28,8 @@ class RpkVulkanRayCastingPass final : private VulkanRowRecorder {
     static const int IMAGE_SIZE_Y = 5;
     static const int ACCEPT_BACK = 6;
     static const int SMOOTH_SHADING = 7;
-    static const int CONSTANT_COUNT = 8;
+    static const int NEAR_PLANE_DISTANCE = 8; // The bits of a float
+    static const int CONSTANT_COUNT = 9;
     // Numbers of each pixel: red, green, blue and PIXEL_WRITTEN (1)
     static const int PIXEL_NUMBERS = 4;
 
@@ -57,11 +58,12 @@ class RpkVulkanRayCastingPass final : private VulkanRowRecorder {
     @param radianceTables the solution of the radiance method
     @param backfaceCulling whether the back faces are invisible
     @param smoothShading the argument of RadianceMethod::getRadiance
+    @param nearPlaneDistance of the camera: what is before that plane is invisible
     @return false, with a message, when the device cannot compute the image
     */
     bool compute(
         int width, int height, const RpkVulkanRadianceTables &radianceTables, bool backfaceCulling,
-        bool smoothShading);
+        bool smoothShading, double nearPlaneDistance);
 
     /** Radiance of the pixel (x, y) of the last image; (0, 0) is the top left one */
     ColorRgb getRadiance(int x, int y) const;

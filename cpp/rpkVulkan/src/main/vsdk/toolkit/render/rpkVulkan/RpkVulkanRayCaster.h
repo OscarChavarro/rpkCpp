@@ -19,15 +19,16 @@ class RpkVulkanRayCaster final : public RayTracer {
     RpkVulkanDevice *device;
     // The image of the last execute, or null: RayTracer::execute is const
     mutable ScreenBuffer *lastImage;
+    mutable bool failed;
 
-    static RpkVulkanRadianceTables *
-    createRadianceTables(const Scene &scene, const RadianceMethod *radianceMethod, bool smoothShading, double epsilon);
+    RpkVulkanRadianceTables *
+    createRadianceTables(const Scene &scene, const RadianceMethod *radianceMethod, bool smoothShading, double epsilon) const;
 
   public:
     /** Whether the device evaluates the solutions of this radiance method */
     static bool isSupported(const RadianceMethod *radianceMethod);
 
-    /// OWN: `inDevice`: an open device, deleted with this ray tracer
+    /// BORROW: `inDevice`: an open device; outlives this ray tracer
     explicit RpkVulkanRayCaster(RpkVulkanDevice *inDevice);
     ~RpkVulkanRayCaster() final;
     RpkVulkanRayCaster(const RpkVulkanRayCaster &) = delete;
@@ -47,6 +48,8 @@ class RpkVulkanRayCaster final : public RayTracer {
         double epsilon) const final;
     bool saveImage(ImageOutputTarget *imageOutputTarget) const final;
     void terminate() const final;
+    bool hasFailed() const final;
+    bool usesDeviceSolution() const final;
 };
 
 #endif

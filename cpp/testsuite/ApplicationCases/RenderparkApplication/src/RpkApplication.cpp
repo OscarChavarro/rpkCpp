@@ -37,7 +37,7 @@
 #ifdef RAYTRACING_ENABLED
     #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
     #include "Raytrace.h"
-    #include "device/DeviceRaytracing.h"
+    #include "device/DeviceStages.h"
 #endif
 
 RpkApplication::RpkApplication(double epsilon):
@@ -47,6 +47,10 @@ RpkApplication::RpkApplication(double epsilon):
     selectedToneMap(nullptr),
     toneMapOptions(epsilon),
     rayTracer()
+#ifdef RAYTRACING_ENABLED
+    ,
+    deviceStages(nullptr)
+#endif
 {
     commandLine = new RpkCommandLine();
     scene = new Scene();
@@ -69,6 +73,9 @@ RpkApplication::~RpkApplication() {
         rayTracer->terminate();
         delete rayTracer;
     }
+#ifdef RAYTRACING_ENABLED
+    delete deviceStages;
+#endif
     delete commandLine;
 }
 
@@ -228,7 +235,7 @@ RpkApplication::executeRendering(
                 stochasticRayTracingState,
                 lightList);
         } else {
-            // The ray tracer of the GPU, created before the scene (--vulkan)
+            // The ray tracer of the GPU, created before the scene (--gpu)
             rayTracer->initialize(scene->lightSourcePatchList);
         }
     #endif
@@ -289,17 +296,31 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
     const GeneralOptions &general = commandLine->getGeneralOptions();
 #ifdef RAYTRACING_ENABLED
     // The GPU first: without it the program ends before the long computations
-    if ( commandLine->getVulkanOptions().isVulkanEnabled() ) {
-        rayTracer = DeviceRaytracing::create(
-            general.getRaytracerName(), commandLine->getVulkanOptions().isDoublePrecision(),
-            commandLine->getVulkanOptions().isHardwareRays(), selectedRadianceMethod,
-            rayMatterState,
-            stochasticRayTracingState,
-            bidirectionalPathState,
-            &toneMapOptions);
-        if ( rayTracer == nullptr ) {
+    const GpuOptions &gpu = commandLine->getGpuOptions();
+    const bool isRadianceOnGpu = gpu.isRadianceOnGpu(general.getRadianceMethod() == GeneralOptions::GALERKIN);
+    bool isSolutionKeptOnGpu = false;
+    if ( gpu.isGpuEnabled() ) {
+        deviceStages = DeviceStages::open(
+            gpu.isDoublePrecision(), gpu.isHardwareRays(), gpu.getDevice(), gpu.getMemoryLimit());
+        if ( deviceStages == nullptr ) {
             return 1;
         }
+        const bool hasRaytracing = general.getRaytracingMethod() != GeneralOptions::NO_RAYTRACING;
+        const bool isRaytracingOnGpu = gpu.isRaytracingOnGpu(hasRaytracing);
+        if ( isRaytracingOnGpu ) {
+            rayTracer = deviceStages->createRayTracer(
+                general.getRaytracerName(), selectedRadianceMethod, rayMatterState, stochasticRayTracingState,
+                bidirectionalPathState, &toneMapOptions);
+            if ( rayTracer == nullptr ) {
+                return 1;
+            }
+        }
+        // Ray casting is the raytracing method that reads the solution of the device
+        isSolutionKeptOnGpu = isRadianceOnGpu
+            && gpu.isSolutionKeptOnGpu(isRaytracingOnGpu && rayTracer->usesDeviceSolution());
+        java::System::out.printf("--gpu: radiance method on the %s, raytracing method %s\n",
+            !isRadianceOnGpu ? "CPU" : isSolutionKeptOnGpu ? "GPU (its solution stays there)" : "GPU (each iteration is copied to the CPU)",
+            isRaytracingOnGpu ? "on the GPU" : hasRaytracing ? "on the CPU" : "none");
     }
 #endif
     const char *renderToneMapName = commandLine->getToneMapOptions().getToneMapName();
@@ -310,6 +331,13 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
     selectToneMapByName(INITIAL_TONE_MAP_NAME);
     SceneBuilder::sceneBuilderCreateModel(commandLine->getSceneFile().c_str(), general.createBackground(), *mgfConfiguration, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);
     selectToneMapByName(renderToneMapName);
+
+#ifdef RAYTRACING_ENABLED
+    if ( isRadianceOnGpu && !deviceStages->attachRadianceMethod(
+            static_cast<GalerkinRadianceMethod *>(selectedRadianceMethod), *scene, isSolutionKeptOnGpu) ) {
+        return 1;
+    }
+#endif
 
     // 4. Run main radiosity simulation and export result
     executeRendering(
@@ -323,9 +351,16 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
 #endif
         );
 
+#ifdef RAYTRACING_ENABLED
+    if ( isRadianceOnGpu ) {
+        deviceStages->printRadianceStatistics();
+    }
+#endif
+
     // X. Interactive visual debug GUI tool
     #ifdef OPEN_GL_ENABLED
         if ( general.isVisualDebuggerEnabled() ) {
+            selectedRadianceMethod->readSolution(scene, "the visual debugger");
             GlutDebugState debugState;
             GlutDebugToolsModel debugToolsModel;
             debugToolsModel.scene = scene;
@@ -342,18 +377,22 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
 
     // 5. Free used memory
     freeMemory(mgfSceneBuilder, selectedRadianceMethod);
+    int status = 0;
 
 #ifdef RAYTRACING_ENABLED
     if ( rayTracer != nullptr ) {
+        status = rayTracer->hasFailed() ? 1 : 0;
         rayTracer->terminate();
         delete rayTracer;
         rayTracer = nullptr;
     }
+    delete deviceStages;
+    deviceStages = nullptr;
     if ( lightList != nullptr ) {
         delete lightList;
         lightList = nullptr;
     }
 #endif
 
-    return 0;
+    return status;
 }

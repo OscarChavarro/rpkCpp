@@ -264,6 +264,7 @@ Batch::batchExecuteRadianceSimulation(
             const bool saveModel = !batchOptions.isSaveLastOnly() || lastIteration;
 
             if ( saveImage && *batchOptions.getRadianceImageOutput() ) {
+                radianceMethod->readSolution(scene, "the radiance image");
                 const int n = static_cast<int>(strlen(batchOptions.getRadianceImageOutput())) + 1;
                 char * const fileName = new char[n];
                 std::snprintf(
@@ -283,6 +284,7 @@ Batch::batchExecuteRadianceSimulation(
             }
 
             if ( saveModel && *batchOptions.getRadianceModelOutput() ) {
+                radianceMethod->readSolution(scene, "the radiance model");
                 const int n = static_cast<int>(strlen(batchOptions.getRadianceModelOutput())) + 1;
                 char * const fileName = new char[n];
                 std::snprintf(
@@ -321,6 +323,9 @@ Batch::batchExecuteRadianceSimulation(
             java::System::out.printf("Doing %s ...\n", Batch::currentRayTracer->getName());
 
             startTime = java::System::nanoTime();
+            if ( radianceMethod != nullptr && !Batch::currentRayTracer->usesDeviceSolution() ) {
+                radianceMethod->readSolution(scene, "the raytracing method");
+            }
             Raytrace::rayTraceExecute(
                 nullptr,
                 nullptr,

@@ -21,6 +21,10 @@
     #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
 #endif
 
+#ifdef RAYTRACING_ENABLED
+class DeviceStages;
+#endif
+
 class RpkApplication {
   private:
     // MGF initial material context: faces read before any material is
@@ -40,6 +44,9 @@ class RpkApplication {
     RpkConfiguration *renderOptions;
     RayTracer *rayTracer;
     RpkCommandLine *commandLine;
+#ifdef RAYTRACING_ENABLED
+    DeviceStages *deviceStages; // Owned; null without --gpu
+#endif
 
     void selectToneMapByName(const char *name);
     static void mainInitApplication();

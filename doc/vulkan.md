@@ -2,29 +2,66 @@
 
 The pixel-based methods of RenderPark (`--raytracing-method ray-matting`,
 `ray-casting`, `stochastic-raytracing`, `bidirectional-path-tracing`) run on
-the GPU with `--vulkan`, offline: no window and no surface. The image goes to
-the same files as the image of the CPU. Only the C++ port has it: the library
+the GPU with `--gpu`, offline: no window and no surface. The image goes to
+the same files as the image of the CPU. The Galerkin radiance method is also
+solved on it, but for its hierarchy, which the host refines. Only the C++ port has it: the library
 `cpp/rpkVulkan` and the shaders of `etc/vulkanShaders/renderPark`, over
 VITRAL's `vitral_vulkan14` (VITRAL's `doc/vulkan.md`).
 
 ## Use
 
 ```text
-rpk scene.mgf --raytracing-method METHOD ... --vulkan
-    [--vulkan-precision single|double] [--vulkan-method gpu-compute|rtx]
+rpk scene.mgf ... --gpu [--gpu-stages all|radiance|raytracing]
+    [--gpu-precision single|double] [--gpu-method gpu-compute|rtx]
+    [--gpu-device INDEX|NAME] [--gpu-memory-limit MB]
+    [--gpu-solution-transfer auto|cpu|gpu]
 ```
 
-- `--vulkan-precision double` computes as the CPU does (the images of ray
+The names are the common ones of VITRAL (its `doc/gpuCommonOptions.md`). Until
+2026-12-27 they were `--vulkan`, `--vulkan-precision` and `--vulkan-method`,
+which now end with an error that gives the new name.
+
+- `--gpu-stages` says what `--gpu` moves: `raytracing`, the raytracing method;
+  `radiance`, `--radiance-method galerkin` (shadow rays, form factors, the
+  decision to refine and the light transport); `all` (the default), both. With
+  `all` the other radiance methods stay on the CPU, and the program says so;
+  with `radiance` they are an error.
+- The GPU has the Galerkin solve with `jacobi` and `parallel-jacobi` iterations,
+  clusters and the `isotropic` strategy. Gauss-Seidel and Southwell
+  iterations, no clusters, the other clustering strategies, shaft culling and
+  importance end with an error that names the option;
+  `--gpu-stages raytracing` solves them on the CPU. The threads of the host
+  still refine the hierarchy: use `--threads` with `parallel-jacobi`.
+- `--gpu-solution-transfer` says where the radiance of that solve is. With `cpu`
+  each iteration copies it to the CPU. With `gpu` it stays on the device, where
+  ray casting reads it. What needs it on the CPU (a radiance image, a VRML
+  model, the visual debugger, any other raytracing method) copies it once, and
+  the log says so: `The solution was copied from the GPU for the radiance
+  model: 0.0009 secs.` The results are the same. The default, `auto`, is `gpu`
+  for `ray-casting` on the GPU and `cpu` for the others. Without the solve on
+  the GPU the option is an error.
+- `--gpu-precision double` computes as the CPU does (the images of ray
   matting, ray casting and stochastic raytracing are the CPU ones);
   `single` (the default) is faster and differs on isolated pixels.
-- `--vulkan-method gpu-compute` (the default) walks the hierarchy of the faces
+- `--gpu-method gpu-compute` (the default) walks the hierarchy of the faces
   in the shader; `rtx` asks the ray tracing hardware for the faces along a
-  ray (ray queries, `VK_KHR_ray_query`). Both give the same images.
+  ray (ray queries, `VK_KHR_ray_query`). Both give the same images with one
+  solution. A Galerkin solve in single precision can decide a few links in
+  another way with each one, so its images can differ in isolated pixels.
 - The options exist in every build (`doc/man.txt` is the help of the default
   build). A build without the module, a device without Vulkan 1.4 (or without
   ray queries for `rtx`, or without double precision for `double`), or a
   method, scene or option that the device does not have ends with a message
-  that names it. Nothing falls back to the CPU.
+  that names it, and the program returns 1 (2 when the options alone are
+  wrong). Nothing falls back to the CPU. `cpp/scripts/testVulkan.py` checks
+  these messages without a device and with little memory.
+- `--gpu-memory-limit` refuses the scenes whose tables need more device
+  memory. Without it the limit is what the device has free. The check is
+  before each table is created, and its message has the bytes needed and
+  available. The tables of a Galerkin solve grow with its links, so this can
+  happen in any iteration. Each image prints the peak of the run, as
+  `GPU memory: peak 0.6 MB in tables, 128.0 MB committed, of 11000.0 MB.`:
+  the allocator of VITRAL takes blocks of 128 MB from the driver.
 
 Every ray tracer, of the CPU and of the device, prints the net time of its
 tracing in seconds, as `<name>: net ray tracing time 0.0498 secs.`
@@ -73,6 +110,7 @@ cpp/rpkVulkan/                     library rpkVulkan, built only when VITRAL has
     RpkVulkanBidirectionalPathTracingPass    one image of bidirectionalPathTracing.comp
     RpkVulkanBidirectionalPathTracer   RayTracer of bidirectional path tracing on the device
     RpkVulkanRayTracers            the methods that the device has
+    RpkVulkanLinkEvaluator         the Galerkin solve on the device, over VITRAL's classes
 etc/vulkanShaders/renderPark/      compiled to SPIR-V at build time (no SPIR-V
                                    is kept); they include VITRAL's etc/vulkanShaders
   sceneTables.glsl                 layout of the tables
@@ -90,10 +128,10 @@ etc/vulkanShaders/renderPark/      compiled to SPIR-V at build time (no SPIR-V
   stochasticRaytracing.comp
   bidirectionalPathTracing.comp
 cpp/testsuite/ApplicationCases/RenderparkApplication/src/
-  options/VulkanOptions            --vulkan, --vulkan-precision, --vulkan-method
-  device/DeviceRaytracing.h        picks the RayTracer of the device
-  device/DeviceRaytracingVulkan.cpp   with rpkVulkan
-  device/DeviceRaytracingAbsent.cpp   without it: --vulkan ends with an error
+  options/GpuOptions               the --gpu* options
+  device/DeviceStages.h            the device, its RayTracer and its Galerkin solve
+  device/DeviceStagesVulkan.cpp    with rpkVulkan
+  device/DeviceStagesAbsent.cpp    without it: --gpu ends with an error
 ```
 
 The planar faces, their hierarchy and ray queries, the camera rays, the random
@@ -110,7 +148,7 @@ Each stage has four variants (`// variant:` lines, VITRAL's
 | # | Decision |
 |---|---|
 | D1 | Compute shaders, core Vulkan 1.4, as povCpp. Hardware ray tracing is the same compute shaders with ray queries (D12). |
-| D2 | `--vulkan` runs the pixel-based method on the device; `--vulkan-precision` picks the number type of the shaders, `--vulkan-method` how they find faces. |
+| D2 | `--gpu` runs the pixel-based method on the device (`--gpu-stages`); `--gpu-precision` picks the number type of the shaders, `--gpu-method` how they find faces. |
 | D3 | No fallback to the CPU: what the device does not have ends with a message that names it. |
 | D4 | The image of the device goes through the same `ScreenBuffer` as the CPU one: same tone mapping, same writers, same file names. The device computes radiances (or matte values); the host adds them to the buffer. |
 | D5 | The face test is a GLSL copy of `PlanarFaceTable::rangeHit` and `PlanarFaceParametrization` with the same operations in the same order (`precise`, no contraction). It is VITRAL's `geometry/planarFaces.glsl`, a module of `PlanarFaceTable` and not of a `Geometry`. |
@@ -120,17 +158,30 @@ Each stage has four variants (`// variant:` lines, VITRAL's
 | D9 | The radiance methods of ray casting share one shader, `rayCasting.comp`; the specialization constant `RADIANCE_METHOD` keeps only the code of one method in each pipeline. What the host keeps out of the hot loop (values at vertices, material albedos, the shape of a kd-tree) is computed on the host with the C++ of rpkBase and VITRAL and uploaded. |
 | D10 | Stochastic raytracing computes each pixel as the parallel final pass of the CPU does (`StochasticRaytracer::traceRandomWalkInParallel`): the counter-based `SplitMix64Sequence` of the pixel, 64 bit words as `uvec2`. Against a serial CPU image (one `drand48` stream) it agrees in distribution only. |
 | D11 | Bidirectional path tracing draws from the `SplitMix64Sequence` of each pixel and is compared by the means of the images and the convergence of their difference with the samples. The contributions of the paths with one eye node land on any pixel: without atomic floating point in VITRAL's session, each sample writes them to a splat table of a band of rows and the host adds them in pixel and sample order, so the image is deterministic. |
-| D12 | `--vulkan-method rtx` keeps the compute shaders and replaces VITRAL's `planarFaceHierarchy.glsl` with `planarFaceRayQueries.glsl` (`GL_EXT_ray_query`): the acceleration structure holds one box per face (the padded box of `SceneQuery`, grown by 1e-5 of the size of the scene because the hardware walks a single precision copy of the ray), and each box it proposes is tested with `faceHit` in the precision of the shader. The faces are not given to the hardware as triangles: a quadrilateral split in two and the hit rule of the hardware would change the hits, and the parameters of the hit. So `rtx` also has a double precision variant, and gives the images of `gpu-compute`. On a tie at the same distance the face later in the table wins (the hierarchy takes the one it visits last); the images of the cases below show no such difference. VITRAL got `VulkanSession::isRayQueryEnabled` and a `VulkanComputePipeline::cmdBind` with an acceleration structure. |
+| D12 | `--gpu-method rtx` keeps the compute shaders and replaces VITRAL's `planarFaceHierarchy.glsl` with `planarFaceRayQueries.glsl` (`GL_EXT_ray_query`): the acceleration structure holds one box per face (the padded box of `SceneQuery`, grown by 1e-5 of the size of the scene because the hardware walks a single precision copy of the ray), and each box it proposes is tested with `faceHit` in the precision of the shader. The faces are not given to the hardware as triangles: a quadrilateral split in two and the hit rule of the hardware would change the hits, and the parameters of the hit. So `rtx` also has a double precision variant, and gives the images of `gpu-compute`. On a tie at the same distance the face later in the table wins (the hierarchy takes the one it visits last); the images of the cases below show no such difference. VITRAL got `VulkanSession::isRayQueryEnabled` and a `VulkanComputePipeline::cmdBind` with an acceleration structure. |
+| D13 | The refinement of the Galerkin solve sends the pairs of elements that it creates to the device in groups of 32768 (`RpkVulkanLinkEvaluator`, over VITRAL's `VulkanLinkEvaluator`). The device keeps a flat copy of the elements and returns the coupling coefficients, the error, the visibility and whether to subdivide; the host stores the links of a group while the device computes the next one. The ray tracer and the solve share one device, so `--gpu-memory-limit` covers both. |
+| D14 | The device also keeps the links and the radiance of the solve (VITRAL's `VulkanLightTransport`): it asks the oracle about the links that exist, gathers the light and pushes and pulls it. The host has its own copy of the links, because it changes them, and does not have the radiance until `RadianceMethod::readSolution`. For ray casting `RpkVulkanGalerkinTables` writes the hierarchy on the host with the places of the coefficients, and the device copies them from the buffer of the solve. |
 
 ## Verification
 
-`cpp/scripts/testVulkan.py` is the gate: 11 cases in the two precisions and
+`cpp/scripts/testVulkan.py` is the gate: 16 cases in the two precisions and
 with the two methods, against the CPU, within the limits of
 `cpp/scripts/vulkanLimits.txt` (metrics of VITRAL's
 `scripts/imageSimilarity.py`). Before a change that must not alter any image,
 `--capture`; after it, `--frozen`.
 
-The C++ corpus (`cpp/scripts/runAllParallel.sh`) does not run `--vulkan`.
+The C++ corpus (`cpp/scripts/runAllParallel.sh`) does not run `--gpu`.
+`cpp/scripts/runAllGpuVulkan.sh` runs the same scenes with `--gpu` and leaves
+the images and logs in `cpp/output/gpu`: the ray tracers run on the device;
+the radiosity solutions (`--raytracing-method none`) are computed on the
+device when it has their options, and the device makes their image by ray
+casting. By default it uses `rtx` in single precision, so its
+images differ from the golden ones in isolated pixels. With
+`--gpu-precision double` the radiosity images are the golden ones except for pixels
+on the edges of the faces in some scenes (the CPU finds the face of a pixel in
+a rasterized buffer). As that buffer, ray casting on the device starts at the
+near plane of the camera: scenes 03 and 04 look into a room through its wall.
+
 The cases of `floor_gloss.mgf` (cameras and options of `cpp/scripts/1x_*.sh`)
 and of the cube and the corridor were compared as follows (2026-12-25 to
 2026-12-26, RTX 3060).
@@ -166,6 +217,14 @@ and of the cube and the corridor were compared as follows (2026-12-25 to
   double precision images of 10 and 11 are their golden images and that of
   13 the image of the CPU with 72 threads (AE 0).
 - The image of the device is the same in every run.
+
+- **Galerkin solve**, scenes 01 to 08 at 72 threads (2026-12-27,
+  report in VITRAL's `doc/gpuGalerkinPlan.md`, Phase 7): in single precision with
+  `rtx` the solver is 2 to 3 times faster than the CPU in scenes 02 to 08, with at
+  most 0.035 % of the pixels over 1 %. Double precision gives the image of the CPU,
+  except for 4 pixels of scene 06 and 23 of scene 07. The solve of soda (22 M
+  links) needs 2.0 GB of device memory in single precision and 3.7 GB in double,
+  and 1.2 GB of RAM more than the CPU.
 
 The tables of the solution are filled by the C++ of rpkBase and VITRAL, which
 got read getters for it.

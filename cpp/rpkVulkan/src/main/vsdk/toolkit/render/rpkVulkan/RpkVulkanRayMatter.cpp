@@ -14,13 +14,12 @@ RpkVulkanRayMatter::RpkVulkanRayMatter(
     RayMatterState &inRayMatterState,
     ToneMappingContext *inToneMapOptions):
     device(inDevice), rayMatterState(inRayMatterState), toneMapOptions(inToneMapOptions),
-    lastImage(nullptr)
+    lastImage(nullptr), failed(false)
 {
 }
 
 RpkVulkanRayMatter::~RpkVulkanRayMatter() {
     terminate();
-    delete device;
 }
 
 void
@@ -47,13 +46,17 @@ RpkVulkanRayMatter::execute(
     const double epsilon) const
 {
     terminate();
+    // Until there is an image
+    failed = true;
     const long long start = java::System::nanoTime();
     RpkVulkanSceneTables tables;
     if ( !tables.build(*scene, epsilon) ) {
-        Logger::reportMessage("RpkVulkanRayMatter", Logger::ERROR, "", "--vulkan: " + tables.getProblem());
+        Logger::reportMessage("RpkVulkanRayMatter", Logger::ERROR, "", "--gpu: " + tables.getProblem());
         return;
     }
-    device->uploadScene(tables);
+    if ( !device->uploadScene(tables) ) {
+        return;
+    }
     const long long uploaded = java::System::nanoTime();
 
     const CameraRaySampler raySampler(*scene->camera);
@@ -78,6 +81,7 @@ RpkVulkanRayMatter::execute(
         }
     }
     lastImage = screenBuffer;
+    failed = false;
     java::System::out.printf(
         "Vulkan ray matting on %s (%s precision, %s): %d faces, scene %g secs, image %g secs.\n",
         device->getSession().getDeviceName().c_str(), device->isDoublePrecision() ? "double" : "single",
@@ -85,6 +89,7 @@ RpkVulkanRayMatter::execute(
         tables.getNumberOfFaces(), static_cast<double>(uploaded - start) / 1000000000.0,
         static_cast<double>(computed - uploaded) / 1000000000.0);
     pass.getTracingTime().print(getName());
+    device->printMemoryUsage();
     if ( ip != nullptr ) {
         screenBuffer->writeFile(ip);
     }
@@ -97,6 +102,11 @@ RpkVulkanRayMatter::saveImage(ImageOutputTarget *imageOutputTarget) const {
     }
     lastImage->writeFile(imageOutputTarget);
     return true;
+}
+
+bool
+RpkVulkanRayMatter::hasFailed() const {
+    return failed;
 }
 
 void

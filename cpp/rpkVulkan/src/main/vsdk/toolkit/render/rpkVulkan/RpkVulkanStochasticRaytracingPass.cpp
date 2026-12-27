@@ -66,11 +66,9 @@ RpkVulkanStochasticRaytracingPass::compute(
     if ( width <= 0 || height <= 0 ) {
         return true;
     }
-    const java::ArrayList<uint32_t> noWords;
-    VkCommandBuffer cmd = device.getSession().getCommandPool().createCommandBuffer();
-    shadingBuffers.upload(
-        cmd, raytracingTables.getNumbers(), raytracingTables.getIntegers(), noWords, device.isDoublePrecision());
-    device.getSession().submitAndWait(cmd);
+    if ( !device.uploadTables(shadingBuffers, raytracingTables.getNumbers(), raytracingTables.getIntegers(), 0) ) {
+        return false;
+    }
     const java::ArrayList<uint32_t> noSpecialization;
     if ( !device.createPipeline(
             pipeline, SHADER, VulkanTableBuffers::BINDING_COUNT + 1, sizeof(constants), noSpecialization) ) {
@@ -99,7 +97,7 @@ RpkVulkanStochasticRaytracingPass::compute(
     const void *valuesRef = radianceBuffer.map();
     if ( valuesRef == nullptr ) {
         Logger::reportMessage("RpkVulkanStochasticRaytracingPass", Logger::ERROR, "",
-            "--vulkan: the image cannot be read from the device");
+            "--gpu: the image cannot be read from the device");
         return false;
     }
     const long int missing = device.isDoublePrecision()
@@ -108,7 +106,7 @@ RpkVulkanStochasticRaytracingPass::compute(
     radianceBuffer.unmap();
     if ( missing > 0 ) {
         Logger::reportMessage("RpkVulkanStochasticRaytracingPass", Logger::ERROR, "",
-            java::String::format("--vulkan: the device did not compute %ld pixels", missing));
+            java::String::format("--gpu: the device did not compute %ld pixels", missing));
         return false;
     }
     return true;

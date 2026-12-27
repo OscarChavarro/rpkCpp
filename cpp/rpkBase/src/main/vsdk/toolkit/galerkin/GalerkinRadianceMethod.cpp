@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include "java/lang/Double.h"
+#include "java/lang/System.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -196,14 +197,34 @@ GalerkinRadianceMethod::doStep(Scene *scene, bool backfaceCulling, double epsilo
 
     const bool done = solver.doStep(directPotentialsUpdated, epsilon);
 
-    // Output: the colors of the faces, from the radiance of the solution
+    // Output: the colors of the faces, unless readSolution has to be called for them
+    if ( !solver.isSolutionOnDevice() ) {
+        updateColors(scene);
+    }
+    return done;
+}
+
+/** The colors of the faces, from the radiance of the solution */
+void
+GalerkinRadianceMethod::updateColors(const Scene *scene) {
     if ( solver.isRadianceChanged() ) {
         for ( int i = 0; i < faces.getNumberOfOrderedFaces(); i++ ) {
             recomputePatchColor(scene, faces.getFaceInOrder(i));
         }
         solver.acknowledgeRadianceChange();
     }
-    return done;
+}
+
+void
+GalerkinRadianceMethod::readSolution(const Scene *scene, const char *consumer) {
+    if ( !solver.isSolutionOnDevice() ) {
+        return;
+    }
+    const long long start = java::System::nanoTime();
+    solver.readSolution();
+    updateColors(scene);
+    java::System::out.printf("The solution was copied from the GPU for %s: %g secs.\n", consumer,
+        static_cast<double>(java::System::nanoTime() - start) / 1000000000.0);
 }
 
 void

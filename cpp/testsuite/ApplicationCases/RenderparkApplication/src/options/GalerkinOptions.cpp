@@ -50,6 +50,30 @@ GalerkinOptions::GalerkinOptions(const ChoiceOption &radianceMethod, int galerki
     setRequirement(radianceMethod, galerkinValue);
 }
 
+java::String
+GalerkinOptions::checkGpu() const {
+    if ( iterationMethod.getValue() != GalerkinIterationMethod::JACOBI
+      && iterationMethod.getValue() != GalerkinIterationMethod::PARALLEL_JACOBI ) {
+        for ( int i = 0; i < ITERATION_METHOD_COUNT; i++ ) {
+            if ( ITERATION_METHODS[i].getValue() == iterationMethod.getValue() ) {
+                return java::String("--galerkin-iteration-method ") + ITERATION_METHODS[i].getName();
+            }
+        }
+    }
+    if ( !clustering.getValue() ) {
+        return "--no-galerkin-clustering";
+    }
+    if ( clusteringStrategy.getValue() != GalerkinClusteringStrategy::ISOTROPIC ) {
+        return java::String("--galerkin-clustering-strategy ")
+            + (clusteringStrategy.getValue() == GalerkinClusteringStrategy::ORIENTED ? "oriented" : "z-visibility");
+    }
+    if ( shaftCulling.getValue() != GalerkinShaftCullMode::NEVER_DO_SHAFT_CULLING ) {
+        return java::String("--galerkin-shaft-culling ")
+            + (shaftCulling.getValue() == GalerkinShaftCullMode::ALWAYS_DO_SHAFT_CULLING ? "always" : "refinement");
+    }
+    return importance.getValue() ? "--galerkin-importance" : "";
+}
+
 void
 GalerkinOptions::applyTo(GalerkinState &state) const {
     if ( iterationMethod.isGiven() ) {

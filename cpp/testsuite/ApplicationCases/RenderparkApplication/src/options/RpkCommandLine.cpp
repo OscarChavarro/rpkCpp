@@ -24,7 +24,7 @@ RpkCommandLine::RpkCommandLine():
     rayMattingOptions(generalOptions.getRaytracingMethodOption(), GeneralOptions::RAY_MATTING),
     stochasticRaytracingOptions(generalOptions.getRaytracingMethodOption(), GeneralOptions::STOCHASTIC_RAYTRACING),
     bidirectionalPathTracingOptions(generalOptions.getRaytracingMethodOption(), GeneralOptions::BIDIRECTIONAL_PATH_TRACING),
-    vulkanOptions(),
+    gpuOptions(),
 #endif
 #ifdef OPEN_GL_ENABLED
     windowOptions(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE, false),
@@ -48,7 +48,8 @@ RpkCommandLine::RpkCommandLine():
     parser.addGroup(rayMattingOptions);
     parser.addGroup(stochasticRaytracingOptions);
     parser.addGroup(bidirectionalPathTracingOptions);
-    parser.addGroup(vulkanOptions);
+    parser.addGroup(gpuOptions);
+    GpuOptions::addRenamedOptions(parser);
 #endif
 #ifdef OPEN_GL_ENABLED
     parser.addGroup(windowOptions);
@@ -70,8 +71,11 @@ RpkCommandLine::checkValues(double epsilon) {
     if ( !expressionProblem.isEmpty() ) {
         diagnostics.addError(expressionProblem);
     }
-    if ( vulkanOptions.isVulkanEnabled() && generalOptions.getRaytracingMethod() == GeneralOptions::NO_RAYTRACING ) {
-        diagnostics.addError("--vulkan needs a --raytracing-method");
+    const java::String stagesProblem = gpuOptions.checkStages(
+        generalOptions.getRaytracingMethod() != GeneralOptions::NO_RAYTRACING,
+        generalOptions.getRadianceMethod() == GeneralOptions::GALERKIN, galerkinOptions.checkGpu());
+    if ( !stagesProblem.isEmpty() ) {
+        diagnostics.addError(stagesProblem);
     }
 #endif
     if ( diagnostics.hasErrors() ) {
@@ -159,9 +163,9 @@ RpkCommandLine::getBidirectionalPathTracingOptions() const {
     return bidirectionalPathTracingOptions;
 }
 
-const VulkanOptions &
-RpkCommandLine::getVulkanOptions() const {
-    return vulkanOptions;
+const GpuOptions &
+RpkCommandLine::getGpuOptions() const {
+    return gpuOptions;
 }
 #endif
 

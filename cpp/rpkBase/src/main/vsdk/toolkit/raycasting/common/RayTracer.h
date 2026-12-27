@@ -47,6 +47,13 @@ class RayTracer {
     // Terminate raytracing computations
     virtual void terminate() const = 0;
 
+    // Whether the last `execute` gave a message instead of an image
+    virtual bool hasFailed() const;
+
+    // Whether `execute` reads the solution of a radiance method where the GPU
+    // has it, so that RadianceMethod::readSolution is not needed before
+    virtual bool usesDeviceSolution() const;
+
     static void
     rayTrace(
         const char *fileName,
@@ -63,6 +70,16 @@ class RayTracer {
 
 inline
 RayTracer::~RayTracer() {
+}
+
+inline bool
+RayTracer::hasFailed() const {
+    return false;
+}
+
+inline bool
+RayTracer::usesDeviceSolution() const {
+    return false;
 }
 
 #endif

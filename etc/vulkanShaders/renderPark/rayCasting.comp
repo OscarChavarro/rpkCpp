@@ -38,6 +38,7 @@ layout(push_constant) uniform RayCastingConstants {
     ivec2 imageSize;
     int acceptBack;    // Not 0 without backface culling
     int smoothShading; // Not 0 with Gouraud shading
+    float nearPlaneDistance;
 } constants;
 
 // RayCaster::clipUv
@@ -80,8 +81,11 @@ void main()
     precise real y = real(pixel.y) + real(0.5);
     rvec3 direction = cameraDirection(x, y);
     rvec3 radiance = rvec3(real(0.0));
+    // The identifier buffer of the CPU clips the faces before the near plane,
+    // as the wall that a camera outside a room has in front
+    real nearest = real(constants.nearPlaneDistance) / dot(direction, readNumbers3(CAMERA_RAY_NUMBERS + CAMERA_FRONT));
     FaceHit hit;
-    if ( faceHierarchyClosestHit(cameraEye(), direction, true, constants.acceptBack != 0, real(0.0), REAL_MAX, hit) ) {
+    if ( faceHierarchyClosestHit(cameraEye(), direction, true, constants.acceptBack != 0, nearest, REAL_MAX, hit) ) {
         real u = hit.u;
         real v = hit.v;
         clipUv(faceVertexCount(hit.face), u, v, numbers[CAMERA_EPSILON]);

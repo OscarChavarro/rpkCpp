@@ -46,11 +46,11 @@ if(NOT WITH_RAYCASTING)
     list(FILTER RPK_SRC EXCLUDE REGEX "/Raytrace\\.cpp$")
 endif()
 
-# The ray tracers of --vulkan: rpkVulkan, when the superbuild has it
+# The stages of --gpu: rpkVulkan, when the superbuild has it
 if(TARGET rpkVulkan)
-    list(FILTER RPK_SRC EXCLUDE REGEX "/DeviceRaytracingAbsent\\.cpp$")
+    list(FILTER RPK_SRC EXCLUDE REGEX "/DeviceStagesAbsent\\.cpp$")
 else()
-    list(FILTER RPK_SRC EXCLUDE REGEX "/DeviceRaytracingVulkan\\.cpp$")
+    list(FILTER RPK_SRC EXCLUDE REGEX "/DeviceStagesVulkan\\.cpp$")
 endif()
 
 add_executable(rpk ${RPK_SRC})

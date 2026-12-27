@@ -22,10 +22,11 @@ class RpkVulkanRayMatter final : public RayTracer {
     ToneMappingContext *toneMapOptions;
     // The image of the last execute, or null: RayTracer::execute is const
     mutable ScreenBuffer *lastImage;
+    mutable bool failed;
 
   public:
     /**
-    /// OWN: `inDevice`: an open device, deleted with this ray tracer
+    /// BORROW: `inDevice`: an open device; outlives this ray tracer
     /// BORROW: `inRayMatterState`, `inToneMapOptions`: outlive this ray tracer
     */
     RpkVulkanRayMatter(RpkVulkanDevice *inDevice, RayMatterState &inRayMatterState, ToneMappingContext *inToneMapOptions);
@@ -47,6 +48,7 @@ class RpkVulkanRayMatter final : public RayTracer {
         double epsilon) const final;
     bool saveImage(ImageOutputTarget *imageOutputTarget) const final;
     void terminate() const final;
+    bool hasFailed() const final;
 };
 
 #endif

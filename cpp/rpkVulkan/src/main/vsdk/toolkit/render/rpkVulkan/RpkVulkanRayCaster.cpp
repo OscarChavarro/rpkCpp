@@ -17,13 +17,12 @@
 
 constexpr char RpkVulkanRayCaster::NAME[];
 
-RpkVulkanRayCaster::RpkVulkanRayCaster(RpkVulkanDevice *inDevice): device(inDevice), lastImage(nullptr)
+RpkVulkanRayCaster::RpkVulkanRayCaster(RpkVulkanDevice *inDevice): device(inDevice), lastImage(nullptr), failed(false)
 {
 }
 
 RpkVulkanRayCaster::~RpkVulkanRayCaster() {
     terminate();
-    delete device;
 }
 
 void
@@ -49,13 +48,14 @@ RpkVulkanRayCaster::createRadianceTables(
     const Scene &scene,
     const RadianceMethod *radianceMethod,
     const bool smoothShading,
-    const double epsilon)
+    const double epsilon) const
 {
     /// BORROW: `radianceMethod`; valid in this function; never deleted here.
     const GalerkinRadianceMethod *galerkinRef = dynamic_cast<const GalerkinRadianceMethod *>(radianceMethod);
     if ( galerkinRef != nullptr ) {
         RpkVulkanGalerkinTables *tables = new RpkVulkanGalerkinTables();
-        tables->build(scene, galerkinRef->getSolver());
+        tables->build(scene, galerkinRef->getSolver(),
+            galerkinRef->getSolver().isSolutionOnDevice() ? device->getLightTransport() : nullptr);
         return tables;
     }
     if ( dynamic_cast<const StochasticJacobiRadianceMethod *>(radianceMethod) != nullptr ||
@@ -77,7 +77,7 @@ RpkVulkanRayCaster::createRadianceTables(
     if ( photonMapRef != nullptr ) {
         RpkVulkanPhotonTables *tables = new RpkVulkanPhotonTables();
         if ( !tables->build(scene, *photonMapRef, epsilon) ) {
-            Logger::reportMessage("RpkVulkanRayCaster", Logger::ERROR, "", "--vulkan: " + tables->getProblem());
+            Logger::reportMessage("RpkVulkanRayCaster", Logger::ERROR, "", "--gpu: " + tables->getProblem());
             delete tables;
             return nullptr;
         }
@@ -106,29 +106,35 @@ RpkVulkanRayCaster::execute(
     const double epsilon) const
 {
     terminate();
+    // Until there is an image
+    failed = true;
     if ( !isSupported(radianceMethod) ) {
         Logger::reportMessage("RpkVulkanRayCaster", Logger::ERROR, "",
-            "--vulkan: ray casting on the device does not have this radiance method");
+            "--gpu: ray casting on the device does not have this radiance method");
         return;
     }
     const long long start = java::System::nanoTime();
     RpkVulkanSceneTables tables;
     if ( !tables.build(*scene, epsilon) ) {
-        Logger::reportMessage("RpkVulkanRayCaster", Logger::ERROR, "", "--vulkan: " + tables.getProblem());
+        Logger::reportMessage("RpkVulkanRayCaster", Logger::ERROR, "", "--gpu: " + tables.getProblem());
         return;
     }
     RpkVulkanRadianceTables *radianceTables = createRadianceTables(*scene, radianceMethod, smoothShading, epsilon);
     if ( radianceTables == nullptr ) {
         return;
     }
-    device->uploadScene(tables);
+    if ( !device->uploadScene(tables) ) {
+        delete radianceTables;
+        return;
+    }
     const long long uploaded = java::System::nanoTime();
 
     const CameraRaySampler raySampler(*scene->camera);
     const int width = static_cast<int>(raySampler.getViewportXSize());
     const int height = static_cast<int>(raySampler.getViewportYSize());
     RpkVulkanRayCastingPass pass(*device);
-    const bool computed = pass.compute(width, height, *radianceTables, backfaceCulling, smoothShading);
+    const bool computed = pass.compute(
+        width, height, *radianceTables, backfaceCulling, smoothShading, scene->camera->getNearPlaneDistance());
     const java::String description = radianceTables->describe();
     delete radianceTables;
     if ( !computed ) {
@@ -143,6 +149,7 @@ RpkVulkanRayCaster::execute(
         }
     }
     lastImage = screenBuffer;
+    failed = false;
     java::System::out.printf(
         "Vulkan ray casting on %s (%s precision, %s): %d faces, %s, scene %g secs, image %g secs.\n",
         device->getSession().getDeviceName().c_str(), device->isDoublePrecision() ? "double" : "single",
@@ -150,6 +157,7 @@ RpkVulkanRayCaster::execute(
         tables.getNumberOfFaces(), description.c_str(), static_cast<double>(uploaded - start) / 1000000000.0,
         static_cast<double>(finished - uploaded) / 1000000000.0);
     pass.getTracingTime().print(getName());
+    device->printMemoryUsage();
     if ( ip != nullptr ) {
         screenBuffer->writeFile(ip);
     }
@@ -161,6 +169,16 @@ RpkVulkanRayCaster::saveImage(ImageOutputTarget *imageOutputTarget) const {
         return false;
     }
     lastImage->writeFile(imageOutputTarget);
+    return true;
+}
+
+bool
+RpkVulkanRayCaster::hasFailed() const {
+    return failed;
+}
+
+bool
+RpkVulkanRayCaster::usesDeviceSolution() const {
     return true;
 }
 

@@ -10,7 +10,7 @@ endif()
 
 option(WITH_RAYTRACING "Enable raytracing modules" ON)
 option(WITH_OPENGL "Enable OpenGL modules" ON)
-option(WITH_VULKAN "Run the pixel-based methods on the GPU (--vulkan) when VITRAL has its Vulkan module" ON)
+option(WITH_VULKAN "Run the pixel-based methods on the GPU (--gpu) when VITRAL has its Vulkan module" ON)
 
 get_filename_component(RPK_ROOT_DIR ${CMAKE_CURRENT_LIST_DIR} REALPATH)
 set(RPK_BASE_BINARY_DIR "${RPK_ROOT_DIR}/rpkBase/build" CACHE PATH "Binary directory for the rpkBase library build")
@@ -49,7 +49,7 @@ endif()
 
 # rpkVulkan/ (the pixel-based methods on the GPU, doc/vulkan.md): only
 # with raytracing, when the shared tree of VITRAL has its Vulkan module and
-# the machine has the Vulkan SDK with glslc. Without it, --vulkan ends with an
+# the machine has the Vulkan SDK with glslc. Without it, --gpu ends with an
 # error and everything else is the same.
 set(RPK_HAS_VULKAN OFF)
 if(WITH_VULKAN AND WITH_RAYTRACING
@@ -62,7 +62,7 @@ if(WITH_VULKAN AND WITH_RAYTRACING
         set(RPK_HAS_VULKAN ON)
     endif()
 endif()
-message(STATUS "Pixel-based methods on the GPU (--vulkan): ${RPK_HAS_VULKAN}")
+message(STATUS "Pixel-based methods on the GPU (--gpu): ${RPK_HAS_VULKAN}")
 if(RPK_HAS_VULKAN)
     add_subdirectory(
         ${RPK_ROOT_DIR}/rpkVulkan

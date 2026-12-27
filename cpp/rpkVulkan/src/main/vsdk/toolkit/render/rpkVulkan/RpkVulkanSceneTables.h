@@ -3,6 +3,8 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.h"
+#include "vsdk/toolkit/environment/geometry/element/PlanarFaceTable.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanGeometryTables.h"
 #include "vsdk/toolkit/scene/Scene.h"
 
@@ -28,6 +30,18 @@ class RpkVulkanSceneTables final {
     @return false, with `getProblem`, when the device cannot hold the scene
     */
     bool build(const Scene &scene, double epsilon);
+    /**
+    The faces of the scene in the order of the leaves of the hierarchy of
+    SceneQuery
+    @param faces closed on return
+    @param faceIndices the index of each one in the face table of the scene
+    @param bounds as getFaceBounds
+    @param problem why there is no hierarchy
+    /// BORROW (return): the hierarchy, of the scene, or null; never deleted by the caller
+    */
+    static const BinnedSahHierarchy *collectFaces(
+        const Scene &scene, PlanarFaceTable &faces, java::ArrayList<int> &faceIndices,
+        java::ArrayList<double> &bounds, java::String &problem);
     const VulkanGeometryTables &getTables() const;
     /**
     The padded boxes of SceneQuery of the faces, in the order of the table:

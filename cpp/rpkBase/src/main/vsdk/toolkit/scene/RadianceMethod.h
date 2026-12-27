@@ -54,6 +54,11 @@ class RadianceMethod {
     // Returns a string with statistics information about the current run so far
     virtual char *getStats() const = 0;
 
+    // Brings to the CPU a solution that only the GPU has, before its use
+    // there: getRadiance, the colors of the faces and the hierarchy view give
+    // an old one otherwise. Without such a solution, the default, it does nothing
+    virtual void readSolution(const Scene *scene, const char *consumer);
+
     // Read-only view of the element hierarchy of the method, published with its
     // elements in the scene's RadianceElementTable, or nullptr (the default) when
     // the method gives none. Owned by the method

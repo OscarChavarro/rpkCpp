@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Image gate of --vulkan (doc/vulkan.md, section Verification).
+"""Image gate of --gpu (doc/vulkan.md, section Verification).
 
     scripts/testVulkan.py [--jobs N] [--capture | --frozen] [case ...]
 
@@ -9,6 +9,9 @@ image of etc/goldenImagesForTests, or an image that this script computes with
 the CPU and the same options. Double precision has to give the CPU image
 (AE 0) where the device draws the random numbers of the CPU. The other
 comparisons have the limits of vulkanLimits.txt, with their reason.
+
+It also runs what the device cannot do (REFUSALS): the program has to end with
+status 1 or 2 and a message that names the reason, and write no image.
 
 --capture keeps the images of the device in output/vulkan/frozen; --frozen
 also asks that each image is the kept one (AE 0): the gate of a change that
@@ -46,15 +49,16 @@ VIEW_A = " --camera-position 8.16 1.99 0.81 --camera-focus -1.72 2.63 -0.44"
 VIEW_B = " --camera-position 9.16 3.0 0.81 --camera-focus -2.72 1.63 -0.44"
 CUBE = ("../etc/cube.mgf --raytracing-method ray-casting"
         " --camera-position 4.78 -10.7 8 --camera-focus 4.8 -1 5.62 --width 640 --height 360 ")
+GALERKIN_FLOOR = (FLOOR + VIEW_A + " --iterations 9 --raytracing-method ray-casting --radiance-method galerkin"
+                  " --galerkin-iteration-method parallel-jacobi --galerkin-min-element-area 1e-8"
+                  " --galerkin-link-error-threshold 1e-7")
 STOCHASTIC = " --raytracing-method stochastic-raytracing --stochastic-raytracing-samples-per-pixel "
 
-# name: (options, golden image or None to compute it)
+# name: (options, golden image or None to compute it[, stages of the device])
 CASES = {
     "10": (FLOOR + VIEW_A + " --iterations 9 --raytracing-method ray-matting --radiance-method random-walk",
            "10_floorRayMatting"),
-    "11": (FLOOR + VIEW_A + " --iterations 9 --raytracing-method ray-casting --radiance-method galerkin"
-           " --galerkin-iteration-method parallel-jacobi --galerkin-min-element-area 1e-8"
-           " --galerkin-link-error-threshold 1e-7", "11_floorRayCasting"),
+    "11": (GALERKIN_FLOOR, "11_floorRayCasting"),
     # One sample per pixel in both: the noise of the mean of 2 M pixels
     "12": (FLOOR + VIEW_A + " --iterations 11 --raytracing-method bidirectional-path-tracing"
            " --radiance-method random-walk", "12_floorBidirectionalPathTracing"),
@@ -71,7 +75,53 @@ CASES = {
     "cubeRandomWalk": (CUBE + "--iterations 5 --radiance-method random-walk", None),
     "cubeMeshing": (CUBE + "--iterations 1 --radiance-method discontinuity-meshing", None),
     "cubePhotonMap": (CUBE + "--iterations 5 --radiance-method photon-map", None),
+    # The Galerkin solve on the device; with "radiance" the
+    # CPU makes the image, with "all" the device does
+    "11solve": (GALERKIN_FLOOR, "11_floorRayCasting", "all"),
+    "cubeSolve": (CUBE + "--iterations 11 --radiance-method galerkin", None, "all"),
+    "officeSolve": ("../etc/office2/office2.mgf --raytracing-method ray-casting --iterations 4"
+                    " --radiance-method galerkin --galerkin-iteration-method parallel-jacobi"
+                    " --camera-position 1.43 5.89 2 --camera-focus 4.11 -3.7 0.7"
+                    " --width 640 --height 360", None, "radiance"),
+    # The other place of the solution: "all" keeps it on the device by default,
+    # and "radiance" does not
+    "cubeSolveRead": (CUBE + "--iterations 11 --radiance-method galerkin --gpu-solution-transfer cpu", None, "all"),
+    "cubeSolveKept": (CUBE + "--iterations 11 --radiance-method galerkin --gpu-solution-transfer gpu", None, "radiance"),
 }
+
+SOLVE = CUBE + "--iterations 11 --radiance-method galerkin --gpu"
+# name: (options, text of the message[, environment])
+REFUSALS = {
+    "noDevice": (SOLVE, "there is no usable Vulkan 1.4 device", {"VK_DRIVER_FILES": os.devnull}),
+    "unknownDevice": (SOLVE + " --gpu-device noSuchDevice", "no usable Vulkan 1.4 device 'noSuchDevice'"),
+    # The tables of the elements and of the links grow while the solve runs
+    "memoryOfElements": (SOLVE + " --gpu-memory-limit 1", "do not fit in the device"),
+    "memoryOfTheSecondIteration": (SOLVE + " --gpu-memory-limit 3", "do not fit in the device"),
+    "memoryOfLinks": (SOLVE + " --gpu-memory-limit 5", "of the links do not fit in the device"),
+    "gaussSeidel": (SOLVE + " --galerkin-iteration-method gauss-seidel", "gauss-seidel"),
+    "southwell": (SOLVE + " --galerkin-iteration-method southwell", "southwell"),
+    "otherRadianceMethod": (CUBE + "--iterations 1 --radiance-method random-walk --gpu --gpu-stages radiance",
+                            "only --radiance-method galerkin runs on the GPU"),
+    "transferWithoutSolve": (SOLVE + " --gpu-stages raytracing --gpu-solution-transfer gpu", "--gpu-solution-transfer"),
+    "oldName": (CUBE + "--iterations 1 --radiance-method galerkin --vulkan", "--gpu"),
+}
+
+
+def refuse(name):
+    """@return the name, whether the program refused the options, and its message"""
+    options, expected = REFUSALS[name][:2]
+    environment = dict(os.environ, **(REFUSALS[name][2] if len(REFUSALS[name]) > 2 else {}))
+    image = os.path.join(OUTPUT, name + ".png")
+    if os.path.exists(image):
+        os.remove(image)
+    result = subprocess.run([RPK] + options.split() + ["--threads", "2", "--raytracing-image-output", image],
+                            cwd=CPP, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            universal_newlines=True)
+    with open(os.path.join(OUTPUT, name + ".log"), "w") as log:
+        log.write(result.stdout)
+    lines = [line for line in result.stdout.splitlines() if expected.lower() in line.lower()]
+    passed = result.returncode in (1, 2) and bool(lines) and not os.path.exists(image)
+    return name, passed, "status %d: %s" % (result.returncode, lines[-1] if lines else "no message with '%s'" % expected)
 
 
 def render(name, options, image, threads):
@@ -90,8 +140,9 @@ def run(case, precision, method, reference, arguments, threads):
     name = "%s.%s.%s" % (case, precision, method)
     image = os.path.join(OUTPUT, name + ".png")
     frozen = os.path.join(FROZEN, name + ".png")
-    problem = render(name, CASES[case][0] + " --vulkan --vulkan-precision %s --vulkan-method %s" % (precision, method),
-                     image, threads)
+    stages = CASES[case][2] if len(CASES[case]) > 2 else "raytracing"
+    problem = render(name, CASES[case][0] + " --gpu --gpu-stages %s --gpu-precision %s --gpu-method %s"
+                     % (stages, precision, method), image, threads)
     if problem:
         return name, False, problem
     limits = LIMITS["%s/%s" % (case, precision)]
@@ -116,15 +167,16 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--capture", action="store_true", help="keep the images of the device")
     group.add_argument("--frozen", action="store_true", help="ask for the kept images")
-    parser.add_argument("cases", nargs="*", metavar="case", help=" ".join(CASES))
+    parser.add_argument("cases", nargs="*", metavar="case", help=" ".join(list(CASES) + list(REFUSALS)))
     arguments = parser.parse_args()
-    unknown = [case for case in arguments.cases if case not in CASES]
+    unknown = [case for case in arguments.cases if case not in CASES and case not in REFUSALS]
     if unknown:
         parser.error("unknown case: " + " ".join(unknown))
     if not os.access(RPK, os.X_OK):
         parser.error("needs %s (scripts/compile.sh)" % RPK)
     os.makedirs(FROZEN, exist_ok=True)
-    cases = arguments.cases or list(CASES)
+    names = arguments.cases or list(CASES) + list(REFUSALS)
+    cases = [name for name in names if name in CASES]
     # More than one: the parallel passes of the CPU are the ones of the device
     threads = max(2, (os.cpu_count() or 2) // arguments.jobs)
     failures = 0
@@ -143,11 +195,12 @@ def main():
                 failures += 1
                 continue
             results += [pool.submit(run, case, p, m, image, arguments, threads) for p, m in MODES]
+        results += [pool.submit(refuse, name) for name in names if name in REFUSALS]
         for result in results:
             name, passed, text = result.result()
             print("%s %-34s %s" % ("pass" if passed else "FAIL", name, text), flush=True)
             failures += not passed
-    print("Test passed." if failures == 0 else "%d comparison(s) failed." % failures)
+    print("Test passed." if failures == 0 else "%d check(s) failed." % failures)
     return 1 if failures else 0
 
 

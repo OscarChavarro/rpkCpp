@@ -2,7 +2,8 @@
 #include "vsdk/toolkit/scene/SceneQuery.h"
 #include "vsdk/toolkit/render/rpkVulkan/RpkVulkanGalerkinTables.h"
 
-RpkVulkanGalerkinTables::RpkVulkanGalerkinTables(): numbers(), integers(), numberOfElements(0)
+RpkVulkanGalerkinTables::RpkVulkanGalerkinTables():
+    numbers(), integers(), numberOfElements(0), firstDeviceNumber(0), deviceStride(0), deviceNumbers(0)
 {
 }
 
@@ -19,6 +20,8 @@ RpkVulkanGalerkinTables::addElementsBelow(const int record, const GalerkinElemen
     integers.set(record + 1, basisSize);
     if ( coefficientsRef == nullptr ) {
         integers.set(record + 2, -1);
+    } else if ( deviceStride > 0 ) {
+        integers.set(record + 2, (int32_t)(firstDeviceNumber + (long int)deviceStride * elementRef->getNumber()));
     } else {
         integers.set(record + 2, (int32_t)numbers.size());
         for ( int i = 0; i < basisSize; i++ ) {
@@ -44,10 +47,16 @@ RpkVulkanGalerkinTables::addElementsBelow(const int record, const GalerkinElemen
 }
 
 void
-RpkVulkanGalerkinTables::build(const Scene &scene, const GalerkinSolver &solver) {
+RpkVulkanGalerkinTables::build(
+    const Scene &scene,
+    const GalerkinSolver &solver,
+    const VulkanLightTransport *transportRef)
+{
     numbers.clear();
     integers.clear();
     numberOfElements = 0;
+    deviceStride = transportRef != nullptr ? transportRef->getRadianceStride() : 0;
+    deviceNumbers = transportRef != nullptr ? (long int)deviceStride * transportRef->getNumberOfElements() : 0;
     /// BORROW: result of `getState`; valid in this function; never deleted here.
     const GalerkinState *stateRef = solver.getState();
     const PreparedScene &preparedScene = scene.getSceneQuery()->getPreparedScene();
@@ -74,6 +83,8 @@ RpkVulkanGalerkinTables::build(const Scene &scene, const GalerkinSolver &solver)
         integers.set(FACE_INTEGERS * i + 1, face.hasJacobian() ? 1 : 0);
         integers.set(FACE_INTEGERS * i + 2, useAmbient ? 1 : 0);
     }
+    // The coefficients of the host go after the faces too
+    firstDeviceNumber = numbers.size();
     for ( int i = 0; i < numberOfFaces; i++ ) {
         const int faceIndex = scene.getFace(preparedScene.getPrimitiveAt(i))->getFaceIndex();
         const int record = (int)integers.size();
@@ -100,7 +111,13 @@ RpkVulkanGalerkinTables::getRadianceMethod() const {
     return GALERKIN;
 }
 
+long int
+RpkVulkanGalerkinTables::getDeviceNumbers() const {
+    return deviceNumbers;
+}
+
 java::String
 RpkVulkanGalerkinTables::describe() const {
-    return java::String::format("%d Galerkin elements", numberOfElements);
+    return java::String::format(
+        "%d Galerkin elements%s", numberOfElements, deviceStride > 0 ? " of the solution on the device" : "");
 }

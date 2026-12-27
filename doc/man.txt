@@ -526,19 +526,36 @@ bidirectional-path-tracing):
       Regular expression of the paths of the indirect radiance. Default:
       (LX)(G|S)(X)*(EX),(LX)(EX).
 
-Pixel-based methods on the GPU:
-  --vulkan
-      Run the raytracing method on a Vulkan 1.4 GPU, without a window.
-  --vulkan-precision PRECISION
-      Number type of the shaders of --vulkan. Default: single.
+Computation on the GPU:
+  --gpu
+      Run the stages of --gpu-stages on a Vulkan 1.4 GPU, without a window.
+  --gpu-stages STAGES
+      What --gpu runs on the GPU. Default: all.
+        radiance    The radiance method: galerkin with Jacobi iterations
+        raytracing  The raytracing method
+        all         Every stage that has a GPU version
+  --gpu-precision PRECISION
+      Number type of the shaders of --gpu. Default: single.
         single  Shaders in single precision
         double  Shaders in double precision, as the CPU computes
-  --vulkan-method METHOD
-      How the shaders of --vulkan find the faces that a ray hits. Default:
+  --gpu-method METHOD
+      How the shaders of --gpu find the faces that a ray hits. Default:
       gpu-compute.
         gpu-compute  Compute shaders over a software hierarchy
         rtx          Hardware ray tracing: ray queries over an acceleration
                      structure
+  --gpu-device DEVICE
+      Device of --gpu: its index in the list of the Vulkan loader, or a part of
+      its name. Without it, the best one.
+  --gpu-memory-limit MB
+      Refuse the scenes whose tables need more device memory than this (0: what
+      the device has free). Default: 0.
+        Minimum: 0.
+  --gpu-solution-transfer PLACE
+      Where the solution of a radiance method on the GPU stays. Default: auto.
+        auto  gpu for ray-casting on the GPU, cpu for the others
+        cpu   Each iteration copies it to the CPU
+        gpu   It stays on the GPU; what needs it on the CPU copies it once
 
 Window system options:
   -display NAME

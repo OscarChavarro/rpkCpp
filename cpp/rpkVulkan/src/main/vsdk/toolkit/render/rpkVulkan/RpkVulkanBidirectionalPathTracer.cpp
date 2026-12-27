@@ -10,13 +10,12 @@ constexpr char RpkVulkanBidirectionalPathTracer::NAME[];
 
 RpkVulkanBidirectionalPathTracer::RpkVulkanBidirectionalPathTracer(
     RpkVulkanDevice *inDevice, BidirectionalPathTracingState &inState):
-    device(inDevice), state(inState), lastImage(nullptr)
+    device(inDevice), state(inState), lastImage(nullptr), failed(false)
 {
 }
 
 RpkVulkanBidirectionalPathTracer::~RpkVulkanBidirectionalPathTracer() {
     terminate();
-    delete device;
 }
 
 void
@@ -43,19 +42,23 @@ RpkVulkanBidirectionalPathTracer::execute(
     const double epsilon) const
 {
     terminate();
+    // Until there is an image
+    failed = true;
     const long long start = java::System::nanoTime();
     RpkVulkanSceneTables tables;
     if ( !tables.build(*scene, epsilon) ) {
-        Logger::reportMessage("RpkVulkanBidirectionalPathTracer", Logger::ERROR, "", "--vulkan: " + tables.getProblem());
+        Logger::reportMessage("RpkVulkanBidirectionalPathTracer", Logger::ERROR, "", "--gpu: " + tables.getProblem());
         return;
     }
     RpkVulkanBidirectionalPathTracingTables raytracingTables;
     if ( !raytracingTables.build(*scene, state) ) {
         Logger::reportMessage("RpkVulkanBidirectionalPathTracer", Logger::ERROR, "",
-            "--vulkan: " + raytracingTables.getProblem());
+            "--gpu: " + raytracingTables.getProblem());
         return;
     }
-    device->uploadScene(tables);
+    if ( !device->uploadScene(tables) ) {
+        return;
+    }
     const long long uploaded = java::System::nanoTime();
 
     const CameraRaySampler raySampler(*scene->camera);
@@ -78,6 +81,7 @@ RpkVulkanBidirectionalPathTracer::execute(
         }
     }
     lastImage = screenBuffer;
+    failed = false;
     java::System::out.printf(
         "Vulkan bidirectional path tracing on %s (%s precision, %s): %d faces, %s, %d samples per pixel, scene %g secs, "
         "image %g secs.\n",
@@ -87,6 +91,7 @@ RpkVulkanBidirectionalPathTracer::execute(
         static_cast<double>(uploaded - start) / 1000000000.0,
         static_cast<double>(finished - uploaded) / 1000000000.0);
     pass.getTracingTime().print(getName());
+    device->printMemoryUsage();
     if ( ip != nullptr ) {
         screenBuffer->writeFile(ip);
     }
@@ -99,6 +104,11 @@ RpkVulkanBidirectionalPathTracer::saveImage(ImageOutputTarget *imageOutputTarget
     }
     lastImage->writeFile(imageOutputTarget);
     return true;
+}
+
+bool
+RpkVulkanBidirectionalPathTracer::hasFailed() const {
+    return failed;
 }
 
 void

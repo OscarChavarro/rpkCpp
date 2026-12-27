@@ -22,9 +22,19 @@ class RpkVulkanRadianceTables {
     virtual int getRadianceMethod() const = 0;
     virtual const java::ArrayList<double> &getNumbers() const = 0;
     virtual const java::ArrayList<int32_t> &getIntegers() const = 0;
+    /**
+    How many numbers of the light transport of RpkVulkanDevice go after the ones
+    of `getNumbers`
+    */
+    virtual long int getDeviceNumbers() const;
     /** What the tables hold, for the report of an image */
     virtual java::String describe() const = 0;
 };
+
+inline long int
+RpkVulkanRadianceTables::getDeviceNumbers() const {
+    return 0;
+}
 
 inline
 RpkVulkanRadianceTables::~RpkVulkanRadianceTables() {

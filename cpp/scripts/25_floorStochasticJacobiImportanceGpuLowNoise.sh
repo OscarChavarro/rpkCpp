@@ -27,4 +27,4 @@ mkdir -p output
     --stochastic-raytracing-samples-per-pixel 2000 \
     --raytracing-image-output \
     ./output/25_floorStochasticJacobiImportanceGpuLowNoise.png \
-    --vulkan --vulkan-method rtx --vulkan-precision single --width 3840 --height 2160 "$@"
+    --gpu --gpu-method rtx --gpu-precision single --width 3840 --height 2160 "$@"

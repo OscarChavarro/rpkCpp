@@ -23,10 +23,11 @@ class RpkVulkanStochasticRaytracer final : public RayTracer {
     StochasticRayTracingState &state;
     // The image of the last execute, or null: RayTracer::execute is const
     mutable ScreenBuffer *lastImage;
+    mutable bool failed;
 
   public:
     /**
-    /// OWN: `inDevice`: an open device, deleted with this ray tracer
+    /// BORROW: `inDevice`: an open device; outlives this ray tracer
     /// BORROW: `inState`: the options of the raytracer, read at each execute; outlives this ray tracer.
     */
     RpkVulkanStochasticRaytracer(RpkVulkanDevice *inDevice, StochasticRayTracingState &inState);
@@ -48,6 +49,7 @@ class RpkVulkanStochasticRaytracer final : public RayTracer {
         double epsilon) const final;
     bool saveImage(ImageOutputTarget *imageOutputTarget) const final;
     void terminate() const final;
+    bool hasFailed() const final;
 };
 
 #endif

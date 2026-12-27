@@ -90,15 +90,13 @@ RpkVulkanBidirectionalPathTracingPass::compute(
     const long int pixels = (long int)width * height;
     if ( !device.isDoublePrecision() && pixels > SINGLE_PRECISION_PIXELS ) {
         Logger::reportMessage("RpkVulkanBidirectionalPathTracingPass", Logger::ERROR, "",
-            java::String::format("--vulkan: bidirectional path tracing in single precision has images of %ld pixels "
+            java::String::format("--gpu: bidirectional path tracing in single precision has images of %ld pixels "
                 "at most", SINGLE_PRECISION_PIXELS));
         return false;
     }
-    const java::ArrayList<uint32_t> noWords;
-    VkCommandBuffer cmd = device.getSession().getCommandPool().createCommandBuffer();
-    shadingBuffers.upload(
-        cmd, raytracingTables.getNumbers(), raytracingTables.getIntegers(), noWords, device.isDoublePrecision());
-    device.getSession().submitAndWait(cmd);
+    if ( !device.uploadTables(shadingBuffers, raytracingTables.getNumbers(), raytracingTables.getIntegers(), 0) ) {
+        return false;
+    }
     const java::ArrayList<uint32_t> noSpecialization;
     if ( !device.createPipeline(
             pipeline, SHADER, VulkanTableBuffers::BINDING_COUNT + 2, sizeof(constants), noSpecialization) ) {
@@ -148,7 +146,7 @@ RpkVulkanBidirectionalPathTracingPass::compute(
         const void *splatsRef = splatBuffer.map();
         if ( splatsRef == nullptr ) {
             Logger::reportMessage("RpkVulkanBidirectionalPathTracingPass", Logger::ERROR, "",
-                "--vulkan: the light tracing contributions cannot be read from the device");
+                "--gpu: the light tracing contributions cannot be read from the device");
             return false;
         }
         const long int splats = splatsPerRow * (bandEnd - band);
@@ -163,7 +161,7 @@ RpkVulkanBidirectionalPathTracingPass::compute(
     const void *valuesRef = radianceBuffer.map();
     if ( valuesRef == nullptr ) {
         Logger::reportMessage("RpkVulkanBidirectionalPathTracingPass", Logger::ERROR, "",
-            "--vulkan: the image cannot be read from the device");
+            "--gpu: the image cannot be read from the device");
         return false;
     }
     const long int missing = device.isDoublePrecision()
@@ -172,7 +170,7 @@ RpkVulkanBidirectionalPathTracingPass::compute(
     radianceBuffer.unmap();
     if ( missing > 0 ) {
         Logger::reportMessage("RpkVulkanBidirectionalPathTracingPass", Logger::ERROR, "",
-            java::String::format("--vulkan: the device did not compute %ld pixels", missing));
+            java::String::format("--gpu: the device did not compute %ld pixels", missing));
         return false;
     }
     return true;
