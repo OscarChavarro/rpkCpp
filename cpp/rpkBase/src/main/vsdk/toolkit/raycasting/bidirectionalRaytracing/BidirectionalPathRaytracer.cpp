@@ -12,7 +12,7 @@
 
 #include "java/lang/System.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/monteCarlo/StratifiedSampling2D.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/raytracing/EyeSampler.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightSampler.h"
@@ -21,7 +21,7 @@
 #include "vsdk/toolkit/raycasting/raytracing/ScreenIterate.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathRaytracer.h"
-#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 #include "vsdk/toolkit/raycasting/common/RayTracingTime.h"
 
 char BidirectionalPathRaytracer::name[27] = "Bidirectional Path Tracing";

@@ -1,9 +1,9 @@
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
-import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Niederreiter31 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
+import { Niederreiter31 } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Niederreiter31";
 import { RpkBackground } from "../../scene/RpkBackground";
 import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";

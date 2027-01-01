@@ -11,7 +11,7 @@ import vsdk.toolkit.common.commandLineOptions.CommandLineChoice;
 import vsdk.toolkit.common.commandLineOptions.CommandLineOptionGroup;
 import vsdk.toolkit.common.commandLineOptions.DoubleOption;
 import vsdk.toolkit.common.commandLineOptions.Vector2DdOption;
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 
 /**
 The tone mapping and the color space of the display

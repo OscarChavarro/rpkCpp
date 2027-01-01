@@ -1,7 +1,7 @@
 #ifndef __SCENE_QUERY__
 #define __SCENE_QUERY__
 
-#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/environment/geometry/element/PlanarFaceTable.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayExclusionSet.h"

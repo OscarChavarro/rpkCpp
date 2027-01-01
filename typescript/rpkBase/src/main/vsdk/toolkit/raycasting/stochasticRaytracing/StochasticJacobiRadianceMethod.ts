@@ -1,4 +1,4 @@
-import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { OutputStream } from "@vitral/base/java/io/OutputStream";
 import { String as JavaString } from "@vitral/base/java/lang/String";
 import { StringBuilder } from "@vitral/base/java/lang/StringBuilder";
@@ -6,7 +6,7 @@ import { System } from "../../../../java/lang/System";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../../scene/RadianceMethodAlgorithm";

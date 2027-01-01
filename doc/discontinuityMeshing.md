@@ -97,8 +97,8 @@ Owner, 2026-12-15, after the DM13 memory investigation (two system freezes):
     VE and EV segments is left unclassified, without segments (shadow
     rays). The emitters of one material that touch each other form a
     luminaire; one with more than 12 source polygons (a tessellated sphere
-    or cylinder) gets no source polygons. The phases run on a `WorkerPool`
-    created once per solver. A `MemoryGuard` stops the solve, exit status
+    or cylinder) gets no source polygons. The phases run in parallel loops
+    over the workers (`java::IntStream`). A `MemoryGuard` stops the solve, exit status
     3, when the resident memory passes
     `--discontinuity-meshing-memory-limit` (default half of the physical
     memory). Step 4, the isotropic cluster transport (cosine 1/4 at the
@@ -193,7 +193,7 @@ serial replay of the existing parallel Jacobi.
 - `RenderparkApplication/src/options/DiscontinuityMeshingOptions`: the new
   option group, declared with VITRAL's `commandLineOptions`.
 - `doc/man.txt`, checked with `scripts/usageDocs.sh --check`.
-- VITRAL's `genericPolygonClipper` and `polygonTriangulation` packages, from
+- VITRAL's `polygonClippers/genericPolygonClipper` and `polygonTriangulation` packages, from
   the checkout of `VITRAL_HOME` (the C++ port no longer keeps a VITRAL
   subset, 2026-12-21).
 - `rpkBase/CMakeLists.txt` takes the sources by `GLOB_RECURSE`: no change.
@@ -218,7 +218,7 @@ constants (ground rules of `vitralAlignmentPlan.md`). Names are indicative.
 | `hierarchy` | `TriangleElement`, `TriangleSplitter` | The element tree of each patch; splitting along a line or by bisection |
 | `linking` | `TriangleLink`, `InitialLinker` | Links stored with their receiver; initial patch-to-patch links |
 | `transport` | `PointFormFactor`, `TriangleFormFactor`, `VisibilityClassifier` | Analytic point-to-polygon form factor; element-to-element form factor and error bounds; exact visibility class from the shadow regions |
-| `solver` | `ParallelJacobiSolver`, `WorkerScratch`, `WorkerPool`, `MemoryGuard` | The phases of an iteration; per-worker buffers (one Weiler-Atherton clipper, ray hit store, shadow cache, cubature buffers); the threads of the phases, created once; the resident memory budget (decision 15) |
+| `solver` | `ParallelJacobiSolver`, `WorkerScratch`, `MemoryGuard` | The phases of an iteration; per-worker buffers (one Weiler-Atherton clipper, ray hit store, shadow cache, cubature buffers); the resident memory budget (decision 15) |
 | `reconstruction` | `LocalMesh`, `QuadraticTriangle`, `LinkShader` | Local pass: constrained triangulation per patch, quadratic interpolation, shading methods A, B, D |
 | `clustering` (phase 2) | Indicative: `ClusterNode`, `ClusterBuilder`, `ClusterTransport` | Cluster hierarchy over the patch roots, cluster error bounds and transport (step DM10) |
 
@@ -472,7 +472,7 @@ factor of the visible pieces, [DRET1994]) is step DM7, optional.
   than an absolute 1e-4 and then removes a vertex that does not exist when a
   loop is degenerate (spikes, collinear vertices, loops thinner than that).
   The location works around it without touching VITRAL: every polygon given
-  to the clipper is cleaned first (`PlanarClipping::sanitizePolygon`:
+  to the clipper is cleaned first (`PlanarPolygonClipper::sanitizePolygon`:
   vertices closer than 2e-4 merged, collinear vertices removed, loops
   thinner than 1e-3 dropped), and shadow pieces thinner than 1e-3 are
   dropped. A fix in VITRAL (a guard on the removal, and a tolerance relative
@@ -577,7 +577,7 @@ from the patches), which is scene data, or build its own.
 
 | Step | Work | Gate |
 |---|---|---|
-| DM9 | **Prerequisite, in VITRAL, by another agent**: `/tmp/clipperAndMarkEdgesOptimizationPlan.md` (Weiler-Atherton clipper without fatal aborts and with relative tolerances, union cost, `markEdges` near linear, profile of the constrained triangulation). Then here: `scripts/vitralSubset.sh --refresh` and `--check`; review whether `PlanarClipping::sanitizePolygon` before every clip is still needed | VITRAL plan's acceptance met and approved by the owner; subset identical; T0 without warnings; `discontinuityMeshingSegments.sh`; cube images at 1/2/72 threads identical; corpus TEST PASS |
+| DM9 | **Prerequisite, in VITRAL, by another agent**: `/tmp/clipperAndMarkEdgesOptimizationPlan.md` (Weiler-Atherton clipper without fatal aborts and with relative tolerances, union cost, `markEdges` near linear, profile of the constrained triangulation). Then here: `scripts/vitralSubset.sh --refresh` and `--check`; review whether `PlanarPolygonClipper::sanitizePolygon` before every clip is still needed | VITRAL plan's acceptance met and approved by the owner; subset identical; T0 without warnings; `discontinuityMeshingSegments.sh`; cube images at 1/2/72 threads identical; corpus TEST PASS |
 | DM10 | Clustering design, written in this plan before code: cluster hierarchy over the patch roots; links between clusters and elements, stored with the receiver; cluster error bound and transport (isotropic, as [SILL1995a]; the oriented variant of [SILL1995b] only if the measurements ask for it); visibility of cluster links (rays; shadow regions only for element receivers whose source element lies on a source polygon); which task owns which links in each phase so that parallel Jacobi stays deterministic (receivers are no longer only patch roots); how the local pass treats links whose source or receiver is a cluster | Design section reviewed by the owner |
 | DM11 | Clustered global pass: initial link(s) at the top of the hierarchy, refinement down through clusters to the triangle elements, gather and push-pull through clusters, in phases | Done: cube comparison and measurements below; 1/2/72 threads identical; ThreadSanitizer without reports. Owner approved the measured CPU and memory cost on 2026-12-14 |
 | DM12 | Local pass with clusters: node values from the links of the leaf, its ancestors and its clusters, without one analytic point form factor per far link | Measurement gate met: cube and classroom smooth images and local-pass times below; classroom has visible triangular artifacts whose cause remains to be investigated |

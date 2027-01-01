@@ -2,7 +2,7 @@ package vsdk.toolkit.raycasting.stochasticRaytracing;
 
 import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.environment.geometry.elements.FaceColorTable;
-import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
+import vsdk.toolkit.mathCore.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -10,7 +10,7 @@ import java.util.Locale;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;

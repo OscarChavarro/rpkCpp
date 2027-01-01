@@ -7,7 +7,7 @@ Generate and trace a local line
 
 #ifdef RAYTRACING_ENABLED
 
-#include "vsdk/toolkit/common/linealAlgebra/CoordinateSystem.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/CoordinateSystem.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Localline.h"
 

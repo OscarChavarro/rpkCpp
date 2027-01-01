@@ -5,7 +5,7 @@ Generate and trace a local line
 #ifndef __LOCALLINE__
 #define __LOCALLINE__
 
-#include "vsdk/toolkit/common/linealAlgebra/CoordinateSystem.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/CoordinateSystem.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"

@@ -1,11 +1,11 @@
-import { RenderRayStatistics } from "@vitral/base/vsdk/toolkit/common/statistics/RenderRayStatistics";
+import { RenderRayStatistics } from "@vitral/base/vsdk/toolkit/mathCore/statistics/RenderRayStatistics";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
-import { StratifiedSampling2D } from "@vitral/base/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D";
-import { SplitMix64Sequence } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { StratifiedSampling2D } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/monteCarlo/StratifiedSampling2D";
+import { SplitMix64Sequence } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import type { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";

@@ -1,12 +1,12 @@
-import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { PrintStream } from "@vitral/base/java/io/PrintStream";
 import { StringBuilder } from "@vitral/base/java/lang/StringBuilder";
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { KDTree } from "@vitral/base/vsdk/toolkit/common/dataStructures/KDTree";
-import { CoordinateSystem } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
+import { CoordinateSystem } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/CoordinateSystem";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import type { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
 import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";

@@ -69,7 +69,7 @@ class-by-class comparison.
   - `toolkit/raycasting` — the raytracer family: `simple` (RayCaster,
     RayMatter), `stochasticRaytracing`, `bidirectionalRaytracing`, `photonMap`,
     plus shared `common` machinery.
-  - `toolkit/numericalAnalysis` — quasi-Monte-Carlo (Niederreiter 31/63-bit).
+  - `toolkit/mathCore/numericalAnalysis` — quasi-Monte-Carlo (Niederreiter 31/63-bit).
   - `toolkit/io` — MGF scene reader, image writers, VRML export, binary
     readers/writers.
   - `toolkit/render` — `ScreenBuffer`, `Canvas`, software rasterizer (`sgl`),

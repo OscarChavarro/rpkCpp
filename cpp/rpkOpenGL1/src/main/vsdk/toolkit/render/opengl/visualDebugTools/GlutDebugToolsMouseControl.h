@@ -2,7 +2,7 @@
 #define __GLUT_DEBUG_TOOLS_MOUSE_CONTROL__
 
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugToolsModel.h"
 #include "vsdk/toolkit/scene/Scene.h"
 

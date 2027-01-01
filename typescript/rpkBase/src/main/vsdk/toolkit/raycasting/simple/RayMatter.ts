@@ -11,7 +11,7 @@ import { BoxFilter } from "../common/BoxFilter";
 import { NormalFilter } from "../common/NormalFilter";
 import { PixelFilter } from "../common/PixelFilter";
 import { RayTools } from "../common/RayTools";
-import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { RayTracer } from "../common/RayTracer";
 import { TentFilter } from "../common/TentFilter";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";

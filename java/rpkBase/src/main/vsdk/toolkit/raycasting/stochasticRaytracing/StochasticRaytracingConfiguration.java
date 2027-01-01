@@ -7,7 +7,7 @@ import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.ImportantLightSampler;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightList;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.UniformLightSampler;
-import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.SplitMix64Sequence;
+import vsdk.toolkit.mathCore.numericalAnalysis.pseudoRandomNumberGeneration.SplitMix64Sequence;
 import vsdk.toolkit.raycasting.photonMap.PhotonMapSampler;
 import vsdk.toolkit.raycasting.raytracing.BsdfSampler;
 import vsdk.toolkit.raycasting.raytracing.EyeSampler;

@@ -9,7 +9,7 @@ import { CommandLineChoice } from "@vitral/base/vsdk/toolkit/common/commandLineO
 import { CommandLineOptionGroup } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
 import { DoubleOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/DoubleOption";
 import { Vector2DdOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/Vector2DdOption";
-import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
+import { Vector2Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd";
 
 /**
 The tone map of the images and the color space of the display

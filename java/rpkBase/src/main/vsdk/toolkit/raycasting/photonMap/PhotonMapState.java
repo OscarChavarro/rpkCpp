@@ -1,6 +1,6 @@
 package vsdk.toolkit.raycasting.photonMap;
 
-import vsdk.toolkit.common.statistics.RenderRayStatistics;
+import vsdk.toolkit.mathCore.statistics.RenderRayStatistics;
 
 public class PhotonMapState {
     public static final int MAXIMUM_RECON_PHOTONS = 400;

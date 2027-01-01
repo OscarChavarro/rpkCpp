@@ -4,7 +4,7 @@
 #include <cstdlib>
 
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Seed.h"
-#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 class SeedConfig {
   private:

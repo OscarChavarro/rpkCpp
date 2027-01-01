@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.Locale;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.color.toneMapping.ToneMap;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 import vsdk.toolkit.environment.camera.CameraRaySampler;

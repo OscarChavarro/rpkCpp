@@ -6,10 +6,10 @@
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "java/lang/System.h"
-#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.h"
 #include "vsdk/toolkit/raycasting/raytracing/SamplerConfig.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 void
 SamplerConfig::init(bool inUseQmc, int inQmcDepth) {

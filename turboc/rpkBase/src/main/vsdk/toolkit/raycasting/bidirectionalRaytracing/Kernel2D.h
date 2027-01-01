@@ -5,7 +5,7 @@ Many routines borrowed from Density Estimation master thesis by Olivier Ceuleman
 #ifndef __KERNEL_2_D__
 #define __KERNEL_2_D__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
 
 class Kernel2D{

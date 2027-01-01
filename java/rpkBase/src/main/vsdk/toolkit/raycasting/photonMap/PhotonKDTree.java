@@ -4,7 +4,7 @@ import vsdk.toolkit.common.dataStructures.BalancedKDTreeNode;
 import vsdk.toolkit.common.dataStructures.KDTree;
 import vsdk.toolkit.common.dataStructures.KDTreeAdapter;
 import vsdk.toolkit.common.dataStructures.KDTreeVisitor;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 public final class PhotonKDTree {
     private static final class PhotonAdapter implements KDTreeAdapter<Photon> {

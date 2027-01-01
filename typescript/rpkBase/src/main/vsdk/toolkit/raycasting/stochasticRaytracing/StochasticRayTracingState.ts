@@ -2,7 +2,7 @@
 Options and runtime state for stochastic raytracing.
 */
 
-import { RenderRayStatistics } from "@vitral/base/vsdk/toolkit/common/statistics/RenderRayStatistics";
+import { RenderRayStatistics } from "@vitral/base/vsdk/toolkit/mathCore/statistics/RenderRayStatistics";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
 import { RayTracingLightMode } from "./RayTracingLightMode";
 import { RayTracingRadMode } from "./RayTracingRadMode";

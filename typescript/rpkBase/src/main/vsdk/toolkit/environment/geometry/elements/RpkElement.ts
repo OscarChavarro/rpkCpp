@@ -1,6 +1,6 @@
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
-import { Matrix2x2 } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
+import { Matrix2x2 } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Matrix2x2";
 import { ElementFlags } from "./ElementFlags";
 
 export class RpkElement {

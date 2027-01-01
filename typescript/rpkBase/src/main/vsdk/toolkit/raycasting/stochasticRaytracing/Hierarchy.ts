@@ -5,7 +5,7 @@ Hierarchical refinement stuff (includes Jan's elementP.h)
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { RpkGeometry } from "../../environment/geometry/patchHierarchy/RpkGeometry";
 import type { SceneRadiometry } from "../../scene/SceneRadiometry";
 import { Patch } from "../../environment/geometry/elements/Patch";

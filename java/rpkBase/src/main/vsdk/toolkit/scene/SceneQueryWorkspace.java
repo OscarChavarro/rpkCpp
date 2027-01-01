@@ -1,6 +1,6 @@
 package vsdk.toolkit.scene;
 
-import vsdk.toolkit.common.statistics.RenderRayStatistics;
+import vsdk.toolkit.mathCore.statistics.RenderRayStatistics;
 import vsdk.toolkit.environment.geometry.element.PlanarFaceTable;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialIndexWorkspace;
 import vsdk.toolkit.environment.scene.PreparedScene;

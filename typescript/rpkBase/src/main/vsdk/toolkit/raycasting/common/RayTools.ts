@@ -1,8 +1,8 @@
-import { CoordinateSystem } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
+import { CoordinateSystem } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/CoordinateSystem";
 import { RayExclusionSet } from "../../environment/geometry/elements/RayExclusionSet";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import type { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";

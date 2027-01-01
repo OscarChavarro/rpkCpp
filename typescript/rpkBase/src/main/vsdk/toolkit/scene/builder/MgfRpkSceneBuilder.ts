@@ -1,4 +1,4 @@
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RpkVertex } from "../../environment/geometry/elements/RpkVertex";
 import { MgfMaterialConverter } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter";

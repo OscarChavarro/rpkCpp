@@ -4,16 +4,16 @@
 
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
-import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
+import vsdk.toolkit.mathCore.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Faure;
-import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.FaureVariant;
-import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Halton;
-import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Niederreiter31;
-import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.ScrambledHalton;
-import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Sobol;
-import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.SobolDirectionNumbers;
+import vsdk.toolkit.mathCore.numericalAnalysis.lowDiscrepancySequences.Faure;
+import vsdk.toolkit.mathCore.numericalAnalysis.lowDiscrepancySequences.FaureVariant;
+import vsdk.toolkit.mathCore.numericalAnalysis.lowDiscrepancySequences.Halton;
+import vsdk.toolkit.mathCore.numericalAnalysis.lowDiscrepancySequences.Niederreiter31;
+import vsdk.toolkit.mathCore.numericalAnalysis.lowDiscrepancySequences.ScrambledHalton;
+import vsdk.toolkit.mathCore.numericalAnalysis.lowDiscrepancySequences.Sobol;
+import vsdk.toolkit.mathCore.numericalAnalysis.lowDiscrepancySequences.SobolDirectionNumbers;
 
 /**
 4D samples from the sequence chosen for stochastic relaxation and random walk

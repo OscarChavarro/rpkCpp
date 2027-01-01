@@ -2,7 +2,7 @@ package vsdk.toolkit.mgfReaderTrace;
 
 import java.io.PrintStream;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.PhongLobe;
 import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.io.geometry.mgf.MgfColor;

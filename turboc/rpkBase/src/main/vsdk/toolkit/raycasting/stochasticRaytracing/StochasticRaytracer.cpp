@@ -3,7 +3,7 @@
 
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/monteCarlo/StratifiedSampling2D.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapRadianceMethod.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
@@ -11,7 +11,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracerCallbackData.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracer.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 #include "vsdk/toolkit/render/sampling/MultipleImportanceSampling.h"
 
 class StochasticPixelCallback : public ScreenPixelCallback {

@@ -1,7 +1,7 @@
 #ifndef __PHOTON_CLASS__
 #define __PHOTON_CLASS__
 
-#include "vsdk/toolkit/common/linealAlgebra/CoordinateSystem.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/CoordinateSystem.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapState.h"
 

@@ -5,7 +5,7 @@ Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
 package vsdk.toolkit.raycasting.simple;
 
 import java.util.ArrayList;
-import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
+import vsdk.toolkit.mathCore.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.environment.geometry.element.Ray;

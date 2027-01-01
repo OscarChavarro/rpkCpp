@@ -209,7 +209,8 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
 19. RenderPark's software rasterizer (`render/sgl`) was removed, as in the cpp port
     (c2e31d2a): the convex polygon clipper of [SUTH1974b] and the polygon scan
     converter and visibility buffer of [HECK1990] and [BEKA1997] are VITRAL's
-    turboc port's (`environment/geometry/geometricProcessing/convexPolygonClipper`,
+    turboc port's
+    (`environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper`,
     `render/raster/polygonScanConverter`)
    - ID rendering draws face indices into a `FaceVisibilityBuffer`
      (`PolygonVisibilityBuffer<FaceIndexSample>`), and the Z-visibility clustering
@@ -247,7 +248,7 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      `ColorRgb`, as in the cpp port, and those methods convert at the return
 21. Lineal algebra and persistence support moved into VITRAL, as in the cpp port
     (19b6fc7b): `CoordinateAxis` and `CoordinateSystem` are VITRAL's turboc port's
-    (`common/linealAlgebra`), with the epsilon of `setFromZAxis` and
+    (`mathCore/linealAlgebra`), with the epsilon of `setFromZAxis` and
     `rectangularToSphericalCoord` a parameter (`VSDK::EPSILON` and
     `Numeric::EPSILON`, the values they used), and so is `PersistenceElement`
     (`io/`, no longer `io/wrapper/`); RenderPark's `Numeric` is in
@@ -356,8 +357,8 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      `GalerkinElement::renderMode`, which nothing called (the cpp port has it in
      its OpenGL renderer), and the never read `frustumCulling` flag were removed
 27. The cubature rules and low-discrepancy sequences are VITRAL's, as in the cpp
-    port (4ddc8846): `numericalAnalysis/cubatureRules` and
-    `numericalAnalysis/lowDiscrepancySequences` come from VITRAL's turboc port,
+    port (4ddc8846): `mathCore/numericalAnalysis/cubatureRules` and
+    `mathCore/numericalAnalysis/lowDiscrepancySequences` come from VITRAL's turboc port,
     immutable instances with getters, and RenderPark's `numericalAnalysis/`
     package was removed; `PatchVisitor` (now `PatchRadiometry`) moved to
     `environment/geometry/elements/`

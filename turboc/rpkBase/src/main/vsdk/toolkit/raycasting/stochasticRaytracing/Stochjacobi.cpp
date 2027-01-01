@@ -26,7 +26,7 @@ TODO: lines and line bundles.
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Ccr.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Localline.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
-#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 StochasticJacobi::GetRadianceCallback StochasticJacobi::getRadianceCallback = NULL;
 StochasticJacobi::GetImportanceCallback StochasticJacobi::getImportanceCallback = NULL;

@@ -1,6 +1,6 @@
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import type { FaceColorTable } from "./FaceColorTable";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { VertexCompareFlags } from "./VertexCompareFlags";
 import type { RpkElement } from "./RpkElement";
 import type { Patch } from "./Patch";

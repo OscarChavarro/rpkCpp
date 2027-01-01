@@ -1,9 +1,9 @@
 import { String as JavaString } from "@vitral/base/java/lang/String";
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
-import { CoordinateSystem } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
+import { CoordinateSystem } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/CoordinateSystem";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 // Non-compact photon representation

@@ -2,7 +2,7 @@
 #define __MGF_RPK_SCENE_BUILDER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder.h"
 #include "vsdk/toolkit/environment/material/PhongMaterial.h"

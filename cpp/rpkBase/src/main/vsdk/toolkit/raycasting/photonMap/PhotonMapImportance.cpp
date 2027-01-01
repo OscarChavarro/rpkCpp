@@ -12,7 +12,7 @@ Importon tracing
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapConfig.h"
 #include "vsdk/toolkit/raycasting/photonMap/Importon.h"
 #include "vsdk/toolkit/raycasting/photonMap/ScreenSampler.h"
-#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 /**
 Store a importon/poton. Some acceptance tests are performed first
 **/

@@ -6,13 +6,13 @@ package vsdk.toolkit.raycasting.stochasticRaytracing;
 
 import vsdk.toolkit.common.color.ColorRgb;
 
-import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
+import vsdk.toolkit.mathCore.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.element.Ray;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.environment.geometry.elements.Patch;

@@ -1,15 +1,15 @@
 package vsdk.toolkit.raycasting.photonMap;
 
 import vsdk.toolkit.environment.material.PhongMaterial;
-import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
+import vsdk.toolkit.mathCore.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import java.io.PrintStream;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.linealAlgebra.CoordinateSystem;
+import vsdk.toolkit.mathCore.linealAlgebra.CoordinateSystem;
 import vsdk.toolkit.environment.geometry.elements.Numeric;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.environment.camera.CameraRaySampler;

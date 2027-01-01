@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.elements;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Tests whether two floating point numbers are equal within the given tolerance

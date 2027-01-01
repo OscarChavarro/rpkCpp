@@ -11,7 +11,7 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.jogl.visualDebugTools.GlutDebugState;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.scene.RadianceMethod;

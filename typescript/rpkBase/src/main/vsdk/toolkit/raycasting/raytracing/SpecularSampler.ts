@@ -6,7 +6,7 @@ import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { SurfaceSampler } from "./SurfaceSampler";
 import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
-import type { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import type { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 import { ScatteringFrame } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringFrame";
 import { PathRayType } from "@vitral/base/vsdk/toolkit/render/sampling/PathRayType";

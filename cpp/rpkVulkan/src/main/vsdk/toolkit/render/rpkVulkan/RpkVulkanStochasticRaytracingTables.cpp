@@ -1,5 +1,5 @@
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/monteCarlo/StratifiedSampling2D.h"
 #include "vsdk/toolkit/render/rpkVulkan/RpkVulkanStochasticRaytracingTables.h"
 
 RpkVulkanStochasticRaytracingTables::RpkVulkanStochasticRaytracingTables():

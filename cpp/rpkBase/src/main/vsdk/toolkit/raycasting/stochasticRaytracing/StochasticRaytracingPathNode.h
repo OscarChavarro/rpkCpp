@@ -1,7 +1,7 @@
 #ifndef __STOCHASTIC_RAYTRACING_PATH_NODE__
 #define __STOCHASTIC_RAYTRACING_PATH_NODE__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
 /**

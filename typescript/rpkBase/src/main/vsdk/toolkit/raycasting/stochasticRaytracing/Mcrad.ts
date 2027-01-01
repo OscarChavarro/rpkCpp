@@ -6,7 +6,7 @@ import { String as JavaString } from "@vitral/base/java/lang/String";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { PatchRadiometry } from "../../environment/geometry/elements/PatchRadiometry";
 import { Potential } from "../../render/Potential";

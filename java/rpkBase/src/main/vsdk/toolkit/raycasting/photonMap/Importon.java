@@ -1,7 +1,7 @@
 package vsdk.toolkit.raycasting.photonMap;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 // Importon: identical to IrrPhoton, but with some extra functions
 public class Importon extends IrrPhoton {

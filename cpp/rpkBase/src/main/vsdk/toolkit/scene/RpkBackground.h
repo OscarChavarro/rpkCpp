@@ -1,7 +1,7 @@
 #ifndef __RPK_BACKGROUND__
 #define __RPK_BACKGROUND__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 

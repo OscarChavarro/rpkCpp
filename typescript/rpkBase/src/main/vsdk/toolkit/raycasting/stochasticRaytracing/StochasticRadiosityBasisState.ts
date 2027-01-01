@@ -1,5 +1,5 @@
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
-import { Matrix2x2 } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
+import { Matrix2x2 } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Matrix2x2";
 import { ApproximationTypeDescription } from "./ApproximationTypeDescription";
 import { Basismcrad } from "./Basismcrad";
 import { Basistrimcrad } from "./Basistrimcrad";

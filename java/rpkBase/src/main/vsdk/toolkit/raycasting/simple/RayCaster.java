@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.element.Ray;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.raycasting.common.RayTracer;
 import vsdk.toolkit.scene.builder.ScreenBuffer;

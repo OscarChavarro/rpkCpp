@@ -1,7 +1,7 @@
 package vsdk.toolkit.scene;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 
 public class RpkBackground {

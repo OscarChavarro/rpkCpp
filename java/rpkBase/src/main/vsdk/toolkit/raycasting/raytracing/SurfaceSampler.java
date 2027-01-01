@@ -2,7 +2,7 @@ package vsdk.toolkit.raycasting.raytracing;
 
 import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;

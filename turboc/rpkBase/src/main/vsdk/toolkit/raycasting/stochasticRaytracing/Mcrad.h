@@ -7,7 +7,7 @@ Monte Carlo radiosity
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkElement.h"
 #include "vsdk/toolkit/environment/geometry/patchHierarchy/RpkGeometry.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"

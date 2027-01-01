@@ -1,4 +1,4 @@
-import type { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import type { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import type { PhongLobe } from "@vitral/base/vsdk/toolkit/environment/material/PhongLobe";
 import { MgfColor } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfColor";
 import type { MgfMaterialComponent } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfMaterialComponent";

@@ -1,7 +1,7 @@
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix2x2;
 
 public class StochasticRadiosityBasisState {
     public static final int NUMBER_OF_APPROXIMATION_TYPES = 5;

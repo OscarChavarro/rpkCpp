@@ -11,16 +11,16 @@ TODO: lines and line bundles.
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
 import vsdk.toolkit.environment.geometry.elements.Numeric;
-import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
+import vsdk.toolkit.mathCore.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.element.Ray;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
-import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Niederreiter63;
+import vsdk.toolkit.mathCore.numericalAnalysis.lowDiscrepancySequences.Niederreiter63;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.environment.geometry.elements.RpkElement;

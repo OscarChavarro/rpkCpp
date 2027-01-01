@@ -4,7 +4,7 @@
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/io/PrintStream.h"
-#include "vsdk/toolkit/common/linealAlgebra/CoordinateSystem.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/CoordinateSystem.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
 #include "vsdk/toolkit/environment/material/PhongMaterial.h"

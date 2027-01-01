@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.h"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/TriangleCubatureRule.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basismcrad.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basistrimcrad.h"
 

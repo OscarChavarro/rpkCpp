@@ -2,7 +2,7 @@
 Non diffuse first shot
 */
 
-import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import type { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
@@ -21,7 +21,7 @@ import { Localline } from "./Localline";
 import { Mcrad } from "./Mcrad";
 import { McradP } from "./McradP";
 import { StochasticRelaxation } from "./StochasticRelaxation";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class Nondiff {

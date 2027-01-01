@@ -23,7 +23,7 @@ import { GeometryClassId } from "rpk-base/dist/vsdk/toolkit/environment/geometry
 import { MeshSurface } from "rpk-base/dist/vsdk/toolkit/environment/geometry/patchHierarchy/MeshSurface";
 import { Patch } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Patch";
 import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { Adaptation } from "./Adaptation";
 import { Radiance } from "./Radiance";
 import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";

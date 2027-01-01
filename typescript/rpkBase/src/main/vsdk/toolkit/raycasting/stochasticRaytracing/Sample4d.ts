@@ -4,14 +4,14 @@
 
 import { String as JavaString } from "@vitral/base/java/lang/String";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
-import { Faure } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Faure";
-import { FaureVariant } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/FaureVariant";
-import { Halton } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Halton";
-import { Niederreiter31 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31";
-import { ScrambledHalton } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton";
-import { Sobol } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol";
-import { SobolDirectionNumbers } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolDirectionNumbers";
-import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { Faure } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Faure";
+import { FaureVariant } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/FaureVariant";
+import { Halton } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Halton";
+import { Niederreiter31 } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Niederreiter31";
+import { ScrambledHalton } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton";
+import { Sobol } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Sobol";
+import { SobolDirectionNumbers } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/SobolDirectionNumbers";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { Sampler4DSequence } from "./Sampler4DSequence";
 
 /**

@@ -6,8 +6,8 @@ Higher order approximations for Galerkin radiosity
 #define __BASISMCRAD__
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix2x2.h"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix2x2.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureRule.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Mcrad.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityBasis.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/ApproximationTypeDescription.h"

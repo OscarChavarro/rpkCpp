@@ -18,7 +18,7 @@ Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
 #include "vsdk/toolkit/raycasting/common/TentFilter.h"
 #include "vsdk/toolkit/raycasting/common/NormalFilter.h"
 #include "vsdk/toolkit/raycasting/simple/RayMatter.h"
-#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 RayMatter *RayMatter::rayMatter = NULL;
 

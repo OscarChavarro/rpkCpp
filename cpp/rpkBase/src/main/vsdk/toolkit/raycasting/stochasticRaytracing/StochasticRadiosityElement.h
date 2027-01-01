@@ -6,7 +6,7 @@ Monte Carlo radiosity element type
 #define __STOCHASTIC_RADIOSITY_ELEMENT__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Niederreiter63.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkElement.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basismcrad.h"
 

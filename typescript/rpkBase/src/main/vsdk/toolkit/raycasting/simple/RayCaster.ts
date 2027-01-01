@@ -8,7 +8,7 @@ import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import { RayTracer } from "../common/RayTracer";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";

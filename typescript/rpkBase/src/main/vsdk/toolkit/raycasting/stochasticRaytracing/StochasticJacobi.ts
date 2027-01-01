@@ -9,14 +9,14 @@ TODO: lines and line bundles.
 */
 
 import { String as JavaString } from "@vitral/base/java/lang/String";
-import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
-import { Niederreiter63 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63";
+import { Niederreiter63 } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Niederreiter63";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { RpkElement } from "../../environment/geometry/elements/RpkElement";

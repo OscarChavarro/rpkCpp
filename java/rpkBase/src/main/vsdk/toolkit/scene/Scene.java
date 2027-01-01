@@ -2,7 +2,7 @@ package vsdk.toolkit.scene;
 
 import vsdk.toolkit.environment.geometry.spatialIndex.GridSpatialIndex;
 import java.util.ArrayList;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.common.logging.Logger;

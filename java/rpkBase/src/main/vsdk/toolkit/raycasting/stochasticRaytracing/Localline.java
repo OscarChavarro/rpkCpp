@@ -5,9 +5,9 @@ Generate and trace a local line
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
 import vsdk.toolkit.environment.geometry.elements.RayExclusionSet;
-import vsdk.toolkit.common.linealAlgebra.CoordinateSystem;
+import vsdk.toolkit.mathCore.linealAlgebra.CoordinateSystem;
 import vsdk.toolkit.environment.geometry.element.Ray;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.environment.geometry.elements.Patch;

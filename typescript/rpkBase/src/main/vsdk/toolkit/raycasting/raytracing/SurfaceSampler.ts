@@ -1,5 +1,5 @@
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import type { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
 import type { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";

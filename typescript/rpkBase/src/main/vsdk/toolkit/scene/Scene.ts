@@ -12,7 +12,7 @@ import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/L
 import { RpkBackground } from "./RpkBackground";
 import { Camera } from "@vitral/base/vsdk/toolkit/environment/camera/Camera";
 import { AxisAlignedBoundingBox } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { DirectPotentialTable } from "./DirectPotentialTable";
 import { FaceBoundsTable } from "./FaceBoundsTable";
 import { FaceColorTable } from "../environment/geometry/elements/FaceColorTable";

@@ -1,7 +1,7 @@
 #ifndef __NORMAL_QUERY__
 #define __NORMAL_QUERY__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/raycasting/photonMap/IrrPhoton.h"
 
 class NormalQuery {

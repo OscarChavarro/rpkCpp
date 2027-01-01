@@ -7,7 +7,7 @@
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Sample4d.h"
-#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 Sample4d::Sample4d(Sampler4DSequence sequence):
     sequence(sequence),

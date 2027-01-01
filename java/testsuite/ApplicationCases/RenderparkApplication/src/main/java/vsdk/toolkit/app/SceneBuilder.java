@@ -27,7 +27,7 @@ import vsdk.toolkit.environment.geometry.patchHierarchy.GeometryClassId;
 import vsdk.toolkit.environment.geometry.patchHierarchy.MeshSurface;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 public final class SceneBuilder {
     private SceneBuilder() {

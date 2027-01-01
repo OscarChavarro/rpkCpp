@@ -1,5 +1,5 @@
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import type { SplitMix64Sequence } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence";
+import type { SplitMix64Sequence } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
 import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";

@@ -1,8 +1,8 @@
 package vsdk.toolkit.raycasting.photonMap;
 
 import vsdk.toolkit.environment.material.PhongMaterial;
-import vsdk.toolkit.common.statistics.RenderRayStatistics;
-import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
+import vsdk.toolkit.mathCore.statistics.RenderRayStatistics;
+import vsdk.toolkit.mathCore.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -10,7 +10,7 @@ import java.util.Locale;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.ScatteringComponent;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.BiPath;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightDirSampler;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightList;

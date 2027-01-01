@@ -19,7 +19,7 @@
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapRadianceMethod.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapConfig.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapImportance.h"
-#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 // To adjust photonMapGetRadiance returns
 bool PhotonMapRadianceMethod::doingLocalRayCasting = false;

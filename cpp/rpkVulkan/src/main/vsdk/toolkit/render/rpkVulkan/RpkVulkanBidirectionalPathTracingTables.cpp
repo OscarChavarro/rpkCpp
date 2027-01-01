@@ -1,5 +1,5 @@
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/monteCarlo/StratifiedSampling2D.h"
 #include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/render/rpkVulkan/RpkVulkanBidirectionalPathTracingTables.h"
 

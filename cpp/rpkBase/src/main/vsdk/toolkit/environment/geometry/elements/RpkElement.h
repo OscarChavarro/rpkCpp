@@ -2,7 +2,7 @@
 #define __RPK_ELEMENT__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix2x2.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix2x2.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/geometry/elements/ElementFlags.h"
 #include "vsdk/toolkit/environment/geometry/elements/ElementTypes.h"

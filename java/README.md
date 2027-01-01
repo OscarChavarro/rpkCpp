@@ -73,11 +73,11 @@ historical serial render uses a different sequence.
 
 The stochastic methods (ray matting, stratified sampling, stochastic raytracing and Jacobi, Random
 Walk, bidirectional path tracing, photon maps) draw from VITRAL's
-`vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48`, a pure Java version of the C
+`vsdk.toolkit.mathCore.numericalAnalysis.pseudoRandomNumberGeneration.Rand48`, a pure Java version of the C
 library's `drand48`/`srand48`/`seed48`/`erand48`, bit identical to glibc (multiplier `0x5DEECE66D`,
 addend `0xB`, 48-bit state starting at zero, as glibc's unseeded state), as the C++, TypeScript and
 TurboC ports do, so the Java images can match the C++ golden images. Stratified sampling is VITRAL's
-`vsdk.toolkit.numericalAnalysis.monteCarlo.StratifiedSampling2D`; a pixel traced in parallel takes
+`vsdk.toolkit.mathCore.numericalAnalysis.monteCarlo.StratifiedSampling2D`; a pixel traced in parallel takes
 its samples from its own `SplitMix64Sequence`.
 
 The former native generator (`vsdk.toolkit.common.Random`, glibc's functions called through

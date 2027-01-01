@@ -1,7 +1,7 @@
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
-import { Matrix4x4d } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Matrix4x4d";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Matrix4x4d } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { Camera } from "@vitral/base/vsdk/toolkit/environment/camera/Camera";
 import { WriterWrl } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WriterWrl";
 import { WrlBuiltInNodeTypes } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes";

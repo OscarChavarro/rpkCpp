@@ -1,6 +1,6 @@
 import { OutputStream } from "@vitral/base/java/io/OutputStream";
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { RpkElement } from "../environment/geometry/elements/RpkElement";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";

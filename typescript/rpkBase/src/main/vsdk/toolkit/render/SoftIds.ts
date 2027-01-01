@@ -3,7 +3,7 @@ Software ID rendering: because hardware ID rendering is tricky due to frame buff
 formats, etc.
 */
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { PolygonVisibilityBuffer } from "@vitral/base/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
 import type { Camera } from "@vitral/base/vsdk/toolkit/environment/camera/Camera";
 import { Scene } from "../scene/Scene";

@@ -9,11 +9,11 @@
 #ifndef __SAMPLE_4_D__
 #define __SAMPLE_4_D__
 
-#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Faure.h"
-#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Halton.h"
-#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.h"
-#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.h"
-#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Faure.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Halton.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Sobol.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Sampler4DSequence.h"
 
 /**

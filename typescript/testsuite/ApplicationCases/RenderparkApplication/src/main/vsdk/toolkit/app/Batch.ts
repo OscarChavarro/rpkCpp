@@ -21,7 +21,7 @@ import { WriterWrl } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WriterWrl"
 import { RadianceModelWrl } from "./RadianceModelWrl";
 import { RadianceMethodAlgorithm } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethodAlgorithm";
 import { ToneMap } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMap";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 type ProcessFileCallback = (

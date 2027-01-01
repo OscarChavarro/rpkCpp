@@ -1,5 +1,5 @@
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
 import type { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
 import { RayHitFlag } from "../environment/geometry/elements/RayHitFlag";
@@ -10,7 +10,7 @@ import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/L
 import { PlanarFaceTable, type PlanarFaceTableArrays } from "@vitral/base/vsdk/toolkit/environment/geometry/element/PlanarFaceTable";
 import { SpatialGroupTree } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree";
 import { SpatialIndexWorkspace } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace";
-import type { RenderRayStatistics } from "@vitral/base/vsdk/toolkit/common/statistics/RenderRayStatistics";
+import type { RenderRayStatistics } from "@vitral/base/vsdk/toolkit/mathCore/statistics/RenderRayStatistics";
 import { PreparedScene, type PreparedSceneArrays } from "@vitral/base/vsdk/toolkit/environment/scene/PreparedScene";
 import { SceneIndexMethod } from "@vitral/base/vsdk/toolkit/environment/scene/SceneIndexMethod";
 import { SceneRayQuery } from "@vitral/base/vsdk/toolkit/environment/scene/SceneRayQuery";

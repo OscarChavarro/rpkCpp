@@ -2,7 +2,7 @@ package vsdk.toolkit.environment.geometry.elements;
 
 import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 public class RpkVertex {
     // Vertices alive; a new vertex takes it as its id. Ids are dense while no

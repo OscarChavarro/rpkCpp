@@ -2,7 +2,7 @@ package vsdk.toolkit.environment.geometry.elements;
 
 import java.util.ArrayList;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix2x2;
 
 /**
 The data common to the element types of the radiance methods. Java deviation

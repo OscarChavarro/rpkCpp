@@ -6,9 +6,9 @@ used as a parameter for BSDF/EDF queries
 #ifndef __RPK_RAY_HIT__
 #define __RPK_RAY_HIT__
 
-#include "vsdk/toolkit/common/linealAlgebra/CoordinateSystem.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/CoordinateSystem.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/material/SurfaceShadingPoint.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
 

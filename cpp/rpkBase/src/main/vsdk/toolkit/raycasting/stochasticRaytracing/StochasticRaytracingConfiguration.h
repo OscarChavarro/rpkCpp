@@ -15,7 +15,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StorageReadout.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 #include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
-#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.h"
 
 class StochasticRaytracingConfiguration {
   private:

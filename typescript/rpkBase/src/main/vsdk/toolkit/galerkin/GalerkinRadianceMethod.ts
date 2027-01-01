@@ -2,7 +2,7 @@ import { String as JavaString } from "@vitral/base/java/lang/String";
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { ToneMap } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMap";
 import type { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
-import type { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import type { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import type { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { GalerkinErrorNorm } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/configuration/GalerkinErrorNorm";

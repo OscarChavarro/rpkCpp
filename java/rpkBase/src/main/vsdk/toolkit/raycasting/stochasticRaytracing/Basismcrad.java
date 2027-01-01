@@ -6,13 +6,13 @@ package vsdk.toolkit.raycasting.stochasticRaytracing;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureDegree;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureFamily;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureRule;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.QuadrilateralCubatureRule;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.TriangleCubatureRule;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix2x2;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.CubatureDegree;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.CubatureFamily;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.CubatureRule;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.QuadrilateralCubatureRule;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.TriangleCubatureRule;
 
 public final class Basismcrad {
     private Basismcrad() {

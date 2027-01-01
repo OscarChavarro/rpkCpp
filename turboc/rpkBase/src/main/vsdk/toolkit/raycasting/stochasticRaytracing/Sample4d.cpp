@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Sample4d.h"
-#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 const char *Sample4d::RANDOM_NAME = "drand48";
 const char *Sample4d::HALTON_NAME = "Halton";

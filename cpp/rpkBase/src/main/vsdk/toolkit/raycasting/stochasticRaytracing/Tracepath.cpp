@@ -19,7 +19,7 @@ Random walk generation
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Tracepath.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Localline.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
-#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 Tracepath::PatchProbabilityCallback Tracepath::birthProbability = nullptr;
 double Tracepath::sumProbabilities = 0.0;

@@ -80,10 +80,10 @@ threads, 7,750 TLB shootdowns and 2.5 s of system time
    (one lock per block, not per link or element). The serial commit already
    fixes the final element ids ("Element ids out of the serial order"
    check), which must keep holding.
-3. **A persistent worker pool** instead of `runWorkers` creating and joining
-   72 threads per call, like `WorkerPool` in the discontinuity meshing
-   solver. Minor by itself (864 threads per corridor run), but it also
-   removes the thread stack `mmap`/`munmap` churn.
+3. **A persistent worker pool: done in VITRAL** (793f83de1, 2026-12-31). The
+   refinement no longer creates and joins 72 threads per call: its loops are
+   `java::IntStream` parallel loops, which run in the persistent threads of
+   the common pool. Its effect on the times of this plan is not measured.
 4. **One `RefinementTask` array per iteration** instead of a `new` per
    interaction (millions per iteration on large scenes).
 5. **NUMA:** decide whether the runners use `numactl --interleave=all`. It

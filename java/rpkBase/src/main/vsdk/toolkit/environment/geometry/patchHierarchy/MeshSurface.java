@@ -9,7 +9,7 @@ import vsdk.toolkit.environment.geometry.elements.RpkVertex;
 
 import java.util.ArrayList;
 import vsdk.toolkit.environment.geometry.element.Ray;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.PhongMaterial;
 
 /**

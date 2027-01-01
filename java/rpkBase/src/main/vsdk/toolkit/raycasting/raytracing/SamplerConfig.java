@@ -5,18 +5,18 @@ procedure of a monte carlo ray tracing like algorithm
 
 package vsdk.toolkit.raycasting.raytracing;
 
-import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
+import vsdk.toolkit.mathCore.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import java.util.concurrent.ThreadLocalRandom;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.render.sampling.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
-import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Niederreiter31;
+import vsdk.toolkit.mathCore.numericalAnalysis.lowDiscrepancySequences.Niederreiter31;
 import vsdk.toolkit.scene.RpkBackground;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;

@@ -3,7 +3,7 @@ package vsdk.toolkit.app.options;
 import vsdk.toolkit.common.commandLineOptions.CommandLineOptionGroup;
 import vsdk.toolkit.common.commandLineOptions.DoubleOption;
 import vsdk.toolkit.common.commandLineOptions.Vector3DdOption;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 
 /**
